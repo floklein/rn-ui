@@ -52,11 +52,7 @@ const sections = [
 const fade = (progress: Animated.Value, toValue: number) =>
   Animated.timing(progress, { toValue, duration: 150, useNativeDriver: true })
 
-function Panel({
-  links,
-}: {
-  links: (typeof sections)[number]["links"]
-}) {
+function Panel({ links }: { links: (typeof sections)[number]["links"] }) {
   const [progress] = useState(() => new Animated.Value(0))
   useEffect(() => {
     fade(progress, 1).start()

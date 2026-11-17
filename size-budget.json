@@ -448,6 +448,7 @@
   "@ui-sdk/react-native/input": 14691,
   "@ui-sdk/react-native/label": 11656,
   "@ui-sdk/react-native/meter": 12288,
+  "@ui-sdk/react-native/navigation-menu": 37076,
   "@ui-sdk/react-native/number-input": 23206,
   "@ui-sdk/react-native/observe": 1534,
   "@ui-sdk/react-native/otp-input": 17943,

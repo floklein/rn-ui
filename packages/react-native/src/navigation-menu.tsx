@@ -1,7 +1,4 @@
-import {
-  navigationMenuNative,
-  nativeNavigationMenu,
-} from "@ui-sdk/core/native"
+import { navigationMenuNative, nativeNavigationMenu } from "@ui-sdk/core/native"
 import {
   navigationMenu,
   type NavigationMenuContentProps,
@@ -115,18 +112,10 @@ type Contents = {
   subscribe: (listener: () => void) => () => void
 }
 
-// The contents the viewport shows, by item, and the views placement and the
-// indicator measure: each trigger, the list and the current page's links.
-type Menu = {
-  contents: Contents
-  triggers: Map<string, HostInstance>
-  list: { current: HostInstance | null }
-  current: Map<string, HostInstance>
-  laidOut: Set<() => void>
-  sizes: Map<string, { width: number; height: number }>
-}
-
-function createMenu(): Menu {
+// The contents the viewport shows, by item, and what placement, the
+// indicator and the viewport measure: each trigger, the list, the current
+// page's links and each content's size.
+function createMenu() {
   let shown = new Map<string, React.ReactNode>()
   const listeners = new Set<() => void>()
   const contents: Contents = {
@@ -152,13 +141,15 @@ function createMenu(): Menu {
   }
   return {
     contents,
-    triggers: new Map(),
-    list: { current: null },
-    current: new Map(),
-    laidOut: new Set(),
-    sizes: new Map(),
+    triggers: new Map<string, HostInstance>(),
+    list: { current: null as HostInstance | null },
+    current: new Map<string, HostInstance>(),
+    laidOut: new Set<() => void>(),
+    sizes: new Map<string, { width: number; height: number }>(),
   }
 }
+
+type Menu = ReturnType<typeof createMenu>
 
 const MenuContext = carry(
   "NavigationMenu",
@@ -667,8 +658,7 @@ function NavigationMenuLink({
  * flips it when the app runs right to left.
  * @experimental
  */
-const NavigationMenuLinkIcon: NavigationMenuParts["LinkIcon"] =
-  parts.LinkIcon
+const NavigationMenuLinkIcon: NavigationMenuParts["LinkIcon"] = parts.LinkIcon
 
 /**
  * Covers the open trigger, or the current page's link while every panel is
