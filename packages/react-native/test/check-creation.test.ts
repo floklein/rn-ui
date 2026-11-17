@@ -9,6 +9,7 @@ import { drawer } from "@ui-sdk/core/drawer"
 import { popover } from "@ui-sdk/core/popover"
 import { tooltip } from "@ui-sdk/core/tooltip"
 import { hoverCard } from "@ui-sdk/core/hover-card"
+import { imageCropper } from "@ui-sdk/core/image-cropper"
 import { input, inputGroup, textarea } from "@ui-sdk/core/input"
 import { label } from "@ui-sdk/core/label"
 import { meter } from "@ui-sdk/core/meter"
@@ -35,6 +36,7 @@ import { switchPrimitive } from "@ui-sdk/core/switch"
 import { tabs } from "@ui-sdk/core/tabs"
 import { createToaster, toastRegion } from "@ui-sdk/core/toast"
 import { toggle, toggleGroup } from "@ui-sdk/core/toggle"
+import { timeline } from "@ui-sdk/core/timeline"
 import { toolbar } from "@ui-sdk/core/toolbar"
 import { checkCreation } from "../src/testing"
 
@@ -54,6 +56,18 @@ describe("checkCreation", () => {
     expect(() => checkCreation(toolbar, {})).not.toThrow()
     expect(() =>
       checkCreation(toolbar, { orientation: "vertical", disabled: true })
+    ).not.toThrow()
+  })
+
+  test("passes on a timeline, a list or a busy horizontal feed", () => {
+    expect(() => checkCreation(timeline, {})).not.toThrow()
+    expect(() =>
+      checkCreation(timeline, {
+        orientation: "horizontal",
+        feed: true,
+        busy: true,
+        loop: false,
+      })
     ).not.toThrow()
   })
 
@@ -98,6 +112,23 @@ describe("checkCreation", () => {
           defaultValue: "oklch(0.62 0.19 259)",
         },
         { "swatch-item": { value: "#ef4444" } }
+      )
+    ).not.toThrow()
+  })
+
+  test("passes on an image cropper, in a box or a frame", () => {
+    expect(() =>
+      checkCreation(
+        imageCropper,
+        { src: "photo.png" },
+        { handle: { position: "se" } }
+      )
+    ).not.toThrow()
+    expect(() =>
+      checkCreation(
+        imageCropper,
+        { src: "photo.png", mode: "frame", aspectRatio: 1 },
+        { handle: { position: "n" } }
       )
     ).not.toThrow()
   })
