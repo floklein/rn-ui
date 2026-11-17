@@ -37,6 +37,7 @@ import {
 } from "./navigation-menu-dom"
 import { createFocus } from "./navigation-menu-focus"
 import { opensElsewhere } from "./navigation-menu-keyboard"
+import { inOrder } from "./navigation-menu-order"
 import { deriveFromOptions } from "../../foundation/kernel/derive"
 import type { ChangeOptions } from "../../foundation/kernel/details"
 import { isComposing, on } from "../../foundation/kernel/events"
@@ -47,6 +48,7 @@ import type {
 } from "../../foundation/kernel/primitive-types"
 import { createChange } from "../../foundation/kernel/input-source"
 import { elements } from "../../foundation/kernel/elements"
+import { focusPart } from "../../foundation/focus/focus-part"
 import { whenKept } from "../../foundation/kernel/keep"
 import type {
   NavigationMenuContentProps,
@@ -155,7 +157,7 @@ function navigationMenuApiBody(
     if (state.value === null) {
       return { previous: null, forward: null }
     }
-    const order = elements(context, "trigger").map((entry) => entry.key)
+    const order = inOrder(context, "trigger").map((entry) => entry.key)
     const switching = from !== null
     return {
       active: state.value,
@@ -311,7 +313,7 @@ function navigationMenuApiBody(
         return mountedPatch(open, next)
       }
     )
-    return { ...popup, show: steps.show, hide: steps.hide }
+    return { ...popup, show: steps.show, hide: steps.hide, store: lens }
   }
 
   type Surface = ReturnType<typeof createSurface>
@@ -470,10 +472,10 @@ function navigationMenuApiBody(
   function triggerPress(
     key: string,
     el: HTMLElement | undefined,
-    event?: Event
+    event?: Event,
+    by = openerOf(event)
   ) {
     focusPressedTrigger(el)
-    const by = openerOf(event)
     if (store.get().value !== key) {
       return open(key, { reason: "trigger-press", event, by })
     }
@@ -502,7 +504,10 @@ function navigationMenuApiBody(
   const topLevel = keys.topLevel
 
   // A link was pressed: the menu closes, and so does every menu it's nested in.
-  function linkPress(event: Event, closeOnSelect: boolean | undefined) {
+  function linkPress(
+    event: Event | undefined,
+    closeOnSelect: boolean | undefined
+  ) {
     if (opensElsewhere(event)) {
       return
     }
@@ -818,11 +823,9 @@ function navigationMenuApiBody(
       close({ reason, event }),
     /** Moves focus to an item's trigger: the open one, or the first one, without a value. */
     focus(value?: string) {
-      const key = value ?? store.get().value
-      ;(key === null
-        ? elements(context, "trigger")[0]?.el
-        : triggerOf(key)
-      )?.focus()
+      const key =
+        value ?? store.get().value ?? inOrder(context, "trigger")[0]?.key
+      focusPart(() => triggerOf(key ?? null), context.parts, "trigger", key)
     },
     internal: {
       options,

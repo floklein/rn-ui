@@ -34,6 +34,12 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "../src/hover-card"
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuLink,
+  NavigationMenuViewport,
+} from "../src/navigation-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "../src/tooltip"
 import type * as TooltipEntry from "../src/tooltip"
 
@@ -303,6 +309,19 @@ const hoverCards = [
   <HoverCardTrigger href="https://example.com" />,
 ]
 
+const navigationMenus = [
+  <NavigationMenu delay={50} closeDelay={100} openOnHover={false} />,
+  <NavigationMenuLink current closeOnSelect={false} onPress={() => {}} />,
+  // @ts-expect-error `container` is a DOM element.
+  <NavigationMenu container={null} />,
+  // @ts-expect-error `container` is a DOM element.
+  <NavigationMenuContent container={null} />,
+  // @ts-expect-error `container` is a DOM element.
+  <NavigationMenuViewport container={null} />,
+  // @ts-expect-error A native link has no `href`; its `onPress` follows it.
+  <NavigationMenuLink href="https://example.com" />,
+]
+
 export {
   codes,
   numbers,
@@ -317,6 +336,7 @@ export {
   type FileInputHiddenInput,
   files,
   hoverCards,
+  navigationMenus,
   NativeDialog,
   NativeSwitch,
   paginations,

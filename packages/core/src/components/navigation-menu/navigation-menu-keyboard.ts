@@ -102,8 +102,8 @@ function motionOf(
 
 // Whether a link press should leave the page alone: a modifier or the middle
 // button opens it somewhere else, so the menu stays as it was.
-function opensElsewhere(event: Event) {
-  if (!("button" in event)) {
+function opensElsewhere(event: Event | undefined) {
+  if (!event || !("button" in event)) {
     return false
   }
   const press = event as MouseEvent
