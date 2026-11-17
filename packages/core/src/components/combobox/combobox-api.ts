@@ -63,6 +63,7 @@ import { log } from "../../foundation/kernel/change"
 import { watchers } from "../../foundation/kernel/watchers"
 import { elements } from "../../foundation/kernel/elements"
 import { deriveFromOptions } from "../../foundation/kernel/derive"
+import { focusPart } from "../../foundation/focus/focus-part"
 
 // The create option's key in the highlight. Never a real item's.
 const CREATE = "\u0000create"
@@ -783,7 +784,7 @@ function comboboxApiBody(
     remove,
     itemLabelled,
     commitCustom,
-    hasCreate: () => elements(context, "create").length > 0,
+    hasCreate: () => !!listbox.find(CREATE),
     focusInput: () => {
       store.set({ focusInList: false })
       inputElement()?.focus({ preventScroll: true })
@@ -845,9 +846,11 @@ function comboboxApiBody(
       settleHighlight()
       return changed
     },
-    focus: () => inputElement()?.focus(),
+    focus: () => focusPart(inputElement, context.parts, "input"),
     // Internal. Used by slots and adapters.
     internal: {
+      // The popup's own internals, which the native host reads.
+      popupCore: kit.internal,
       options,
       listbox,
       selection,
@@ -875,6 +878,7 @@ function comboboxApiBody(
       typed,
       onInput: (event: Event) =>
         typed((event.target as HTMLInputElement).value, event),
+      enter: keyboard.enter,
       onInputKeyDown: keyboard.onInputKeyDown,
       onListKeyDown: keyboard.onListKeyDown,
       onChipKeyDown: keyboard.onChipKeyDown,

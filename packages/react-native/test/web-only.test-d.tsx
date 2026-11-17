@@ -9,6 +9,7 @@ import { switchPrimitive } from "@ui-sdk/core/switch"
 import { Pressable, TextInput, View } from "react-native"
 import { AlertDialog } from "../src/alert-dialog"
 import { Checkbox, CheckboxGroup, CheckboxIndicator } from "../src/checkbox"
+import { Combobox } from "../src/combobox"
 import { Dialog, DialogContent, DialogTrigger } from "../src/dialog"
 import type * as DialogEntry from "../src/dialog"
 import { Drawer, DrawerContent, DrawerTrigger } from "../src/drawer"
@@ -84,6 +85,20 @@ createParts(select, { "value-input": View })
 const { Input: ComboboxInput } = createParts(combobox, {
   input: TextInput,
 })
+
+const comboboxes = [
+  <Combobox items={["Apple"]} multiple defaultValue={["Apple"]} />,
+  // @ts-expect-error `name` has no native meaning.
+  <Combobox name="fruit" />,
+  // @ts-expect-error `form` has no native meaning.
+  <Combobox form="order" />,
+  // @ts-expect-error A native combobox validates nothing on submit.
+  <Combobox required />,
+  // @ts-expect-error The list never takes the keyboard from the input.
+  <Combobox modal />,
+  // @ts-expect-error Native has no DOM container.
+  <Combobox container={null} />,
+]
 
 const dialog = createParts(dialogPrimitive, {
   trigger: Pressable,
@@ -318,6 +333,7 @@ export {
   codes,
   numbers,
   segmented,
+  comboboxes,
   ComboboxInput,
   dialogEntries,
   type DialogShortcut,

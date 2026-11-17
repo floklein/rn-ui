@@ -77,7 +77,8 @@ function createComboboxKeyboard({
     switch (event.key) {
       case "Enter":
         if (open) {
-          onEnter(event)
+          event.preventDefault()
+          enter(event)
         }
         return
       case "Tab":
@@ -125,13 +126,12 @@ function createComboboxKeyboard({
 
   // Enter in the open list: the highlighted item, else an item whose label
   // is the text, else the create option, else the text itself with `allowCustomValue`.
-  function onEnter(event: KeyboardEvent) {
+  function enter(event?: Event) {
     const { highlighted, query, multiple } = store.get()
-    event.preventDefault()
     if (highlighted !== null) {
       const el = listbox.element(highlighted)
       // Links follow themselves, so routers and modifier keys work.
-      if (el?.matches("a[href]")) {
+      if (el?.localName === "a" && el.getAttribute("href") !== null) {
         return el.click()
       }
       return choose(highlighted, event)
@@ -232,7 +232,13 @@ function createComboboxKeyboard({
     show({ event, by: "keyboard" })
   }
 
-  return { onInputKeyDown, onListKeyDown, onChipKeyDown, onTriggerKeyDown }
+  return {
+    enter,
+    onInputKeyDown,
+    onListKeyDown,
+    onChipKeyDown,
+    onTriggerKeyDown,
+  }
 }
 
 export { createComboboxKeyboard }

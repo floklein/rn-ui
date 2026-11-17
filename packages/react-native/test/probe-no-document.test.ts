@@ -14,16 +14,13 @@ const probe = (args: string[] = []) =>
   )
 
 describe("the no-document probe", () => {
-  test("lists the press throws of core as native resolves it, each against its component, and none for switch, input, password input, field, otp input, number input, date input, time input or autocomplete", () => {
+  test("lists the press throws of core as native resolves it, each against its component, and none for switch, input, password input, field, otp input, number input, date input, time input, autocomplete or combobox", () => {
     const { status, stdout } = probe()
     const throws = stdout
       .split("\n")
       .filter((line) => line.includes(" throws "))
       .map((line) => line.replace(/ throws .*/, ""))
-    expect(throws).toEqual([
-      "combobox (pending): combobox label press",
-      "tree (pending): tree item press",
-    ])
+    expect(throws).toEqual(["tree (pending): tree item press"])
     expect(stdout).not.toMatch(/^switch/m)
     expect(stdout).not.toMatch(/^input/m)
     expect(stdout).not.toMatch(/^password-input/m)
@@ -32,6 +29,7 @@ describe("the no-document probe", () => {
     expect(stdout).not.toMatch(/^date-input/m)
     expect(stdout).not.toMatch(/^time-input/m)
     expect(stdout).not.toMatch(/^autocomplete.* throws /m)
+    expect(stdout).not.toMatch(/^combobox.* throws /m)
     expect(stdout).not.toMatch(/^field/m)
     expect(status).toBe(0)
   })

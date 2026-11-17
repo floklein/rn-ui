@@ -14,6 +14,13 @@ export {
 } from "./components/autocomplete/autocomplete-native"
 export { calendarNative } from "./components/calendar/calendar-native"
 export {
+  comboboxNative,
+  fitComboboxChips,
+  pressComboboxTrigger,
+  submitCombobox,
+  typeCombobox,
+} from "./components/combobox/combobox-native"
+export {
   carouselNative,
   nativeCarousel,
   type NativeCarousel,
