@@ -169,6 +169,25 @@ describe("with the sheet entry", () => {
     size.mockRestore()
   })
 
+  test("presentation auto open from the start presents as a sheet on a phone", async () => {
+    const window = Dimensions.get("window")
+    const size = jest.spyOn(Dimensions, "get")
+    size.mockReturnValue({ ...window, width: 390, height: 844 })
+    await render(<Edit presentation="auto" defaultOpen />)
+    expect(detector().props.handlerTags).toBeDefined()
+    size.mockRestore()
+  })
+
+  test("a sheet taller than the screen is capped below the top inset, so its content can shrink and scroll", async () => {
+    await render(
+      <OverlayHost insets={{ top: 50 }}>
+        <Edit presentation="sheet" defaultOpen />
+      </OverlayHost>
+    )
+    await layOut(1600)
+    expect(StyleSheet.flatten(sheetView().props.style).maxHeight).toBe(750)
+  })
+
   test("a popover presented as a sheet is modal, unplaced, and its dim takes an outside press", async () => {
     const onOpenChange = jest.fn()
     await render(

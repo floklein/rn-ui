@@ -9,6 +9,7 @@ import {
   StyleSheet,
 } from "react-native"
 import { layerInput } from "./native-host"
+import { useHost } from "./overlay-host"
 import { sheetPresentation } from "./popup-parts"
 import {
   motions,
@@ -35,7 +36,9 @@ function PresentedSheet({
 }) {
   const { api } = handle
   const motion = useSheetMotion(api)
-  const range = useLayout(motion).ranges.dim
+  const { container, ranges } = useLayout(motion)
+  const range = ranges.dim
+  const top = useHost()?.insets().top ?? 0
   const view = React.useRef<HostInstance>(null)
   const dimming = React.useMemo(
     () =>
@@ -82,7 +85,11 @@ function PresentedSheet({
       <SheetFrame api={api} motion={motion} side="bottom" content={view}>
         <Animated.View
           ref={view}
-          style={{ opacity, transform: [{ translateY: translate }] }}
+          style={{
+            maxHeight: container ? container - top : undefined,
+            opacity,
+            transform: [{ translateY: translate }],
+          }}
           onLayout={(event: LayoutChangeEvent) => {
             motion.lay({ content: event.nativeEvent.layout.height })
             nativeSheet(api).input?.layout()

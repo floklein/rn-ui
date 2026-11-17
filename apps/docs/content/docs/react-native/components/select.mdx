@@ -178,7 +178,7 @@ A value can be an object. `itemToValue` returns the string that identifies it, `
 
 ## Long Lists
 
-Cap the content's height with its state's `availableHeight` and put the items in a `ScrollView`. For a very long list, render the content state's `items` with a `FlatList`, giving each `SelectItem` its full-list `index`.
+Cap the content's height with its state's `availableHeight` and put the items in a `ScrollView`. A list presented as a sheet has no `availableHeight`: the sheet caps it at the screen, so give the content `flexShrink: 1` and the `ScrollView` scrolls the rest. For a very long list, render the content state's `items` with a `FlatList`, giving each `SelectItem` its full-list `index`.
 
 <ComponentExample
   name="select/scrollable"

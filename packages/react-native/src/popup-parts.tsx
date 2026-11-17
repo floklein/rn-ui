@@ -116,7 +116,7 @@ function PopupLayer({
     </Sheet>
   ) : (
     <>
-      {pressOutside && (
+      {pressOutside && modal && (
         <Pressable
           accessible={false}
           style={StyleSheet.absoluteFill}

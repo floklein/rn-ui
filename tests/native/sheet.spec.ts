@@ -69,6 +69,7 @@ async function expectResting(id: string) {
 test("a dialog presented as a sheet rises from the bottom, across the screen, and rests at its own size", async () => {
   await device.press("open-dialog")
   await expectResting("dialog")
+  await device.screenshot("dialog-sheet")
   await device.press("close-dialog")
   await expectText("dialog-readout", /^closed by close-press$/)
 })

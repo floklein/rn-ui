@@ -40,7 +40,8 @@ function createPresentation<Default extends string>(
     return value === "sheet" || phone ? "sheet" : fallback
   }
   const open = () => store.set({ presentation: resolve() })
-  if (setting() === "sheet") {
+  // An initial open never reaches `open()`, and no hydration waits for `"auto"`.
+  if (setting() === "sheet" || setting() === "auto") {
     open()
   }
   return {
