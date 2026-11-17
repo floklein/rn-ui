@@ -1,0 +1,345 @@
+---
+title: Waterfall
+description: Show a trace or a page's requests as bars on a shared time axis, with spans that expand to show what they started.
+---
+
+Use a Waterfall for anything with a start and a duration that nests: a browser's network requests, an OpenTelemetry trace, the steps of a build. Each span is a row with its own bar, placed on one time axis. A screen reader reads each row as one element, with its span's name and when its bar starts and how long it lasts.
+
+<ComponentExample
+  name="waterfall/network"
+  caption="With VoiceOver or TalkBack on, swipe through the requests. Each row reads its name, its size, then when it starts and how long it takes."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/react-native @ui-sdk/core
+```
+
+## Composition
+
+Use the following composition to build a `Waterfall`:
+
+```text
+Waterfall
+├── WaterfallHeaderRow
+│   ├── WaterfallColumnHeader
+│   └── WaterfallColumnHeader
+│       ├── WaterfallAxis
+│       │   └── WaterfallTick
+│       └── WaterfallMark
+├── WaterfallRow
+│   ├── WaterfallRowHeader
+│   │   └── WaterfallIndicator
+│   ├── WaterfallCell
+│   └── WaterfallBar
+└── WaterfallRow
+    ├── WaterfallRowHeader
+    └── WaterfallBar
+```
+
+Pass every span as `items` and render a `WaterfallRow` for each with the span's `value`. The rows are flat siblings: the waterfall reads each one's level and children from `items`. Give the waterfall an accessible name.
+
+`WaterfallRow` and `WaterfallIndicator` render a `Pressable`, `WaterfallTick` a `Text`, and the other parts a `View`. `WaterfallRowHeader` names the span, and holds the `WaterfallIndicator` of a span with children. `WaterfallBar` is the cell on the time axis. `WaterfallCell` is any other column, like a status or a size. The header row, the axis and marks are optional.
+
+## Usage
+
+Each span has a `value`, a `label`, a `start` and a `duration` in milliseconds, and the spans it started as `children`:
+
+```tsx
+import {
+  Waterfall,
+  WaterfallBar,
+  WaterfallRow,
+  WaterfallRowHeader,
+  type WaterfallData,
+} from "@ui-sdk/react-native/waterfall"
+import { StyleSheet, Text, View } from "react-native"
+
+const requests: WaterfallData = [
+  { value: "document", label: "/", start: 0, duration: 182 },
+  { value: "script", label: "app.js", start: 192, duration: 410 },
+]
+
+function Example() {
+  return (
+    <Waterfall aria-label="Network requests" items={requests}>
+      {requests.map((request) => (
+        <WaterfallRow
+          key={request.value}
+          value={request.value}
+          style={styles.row}
+        >
+          <WaterfallRowHeader style={styles.name}>
+            <Text>{request.label}</Text>
+          </WaterfallRowHeader>
+          <WaterfallBar style={styles.timeline}>
+            {({ start, size }) => (
+              <View
+                style={[styles.bar, { start: `${start}%`, width: `${size}%` }]}
+              />
+            )}
+          </WaterfallBar>
+        </WaterfallRow>
+      ))}
+    </Waterfall>
+  )
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", minHeight: 44 },
+  name: { width: 96 },
+  timeline: { flex: 1, alignSelf: "stretch", justifyContent: "center" },
+  bar: { position: "absolute", height: 10, backgroundColor: "steelblue" },
+})
+
+export { Example }
+```
+
+Every row and every part inside it receives `start` and `size` in its state: where the span begins and how much of the axis it covers, from 0 to 100. They're the web's `--waterfall-start` and `--waterfall-size`. Place the bar with them as percentages, with `start` rather than `left` so the axis runs right to left when the app does.
+
+Without children, the waterfall renders a row for every span, with its header and bar.
+
+## Network Requests
+
+The first example adds a header row. `WaterfallAxis` renders a `WaterfallTick` at round times, at most `maxTicks` of them, and `WaterfallMark` draws a moment across every row, like DOMContentLoaded. Each one's state has its `position` from 0 to 100, the web's `--waterfall-tick` and `--waterfall-mark`. The axis is hidden from screen readers, who hear each bar's own times instead. `getBarLabel` changes what a bar says; this one adds the request's size.
+
+## Nested Spans
+
+Spans with `children` expand and collapse. Tap a span's indicator, or use the screen reader's expand and collapse actions on its row: TalkBack's from its actions menu, VoiceOver's from the Actions rotor. To render only the rows that show, keep `expanded` in state and pass it to `visibleWaterfallRows(items, expanded)`, which flattens the open spans in order.
+
+Tapping a row selects it. `value` and `onValueChange` hold the selected span, like the one a details panel shows. `format` changes how times read, here as narrow milliseconds.
+
+<ComponentExample
+  name="waterfall/trace"
+  caption="Tap the arrow beside payments.charge, then tap gateway.capture. The console logs the selected span. Collapse All closes every span."
+/>
+
+The indicator is hidden from screen readers, which open a span from its row, so give it a `hitSlop` or a size of about 44 points for fingers. VoiceOver names its actions Expand and Collapse in English. Pass `accessibilityActions` with an `expand` or `collapse` action of your own to name it in the app's language:
+
+```tsx
+<WaterfallRow
+  value={span.value}
+  accessibilityActions={[{ name: "expand", label: "Déplier" }]}
+/>
+```
+
+You can also render every row and let the waterfall hide the ones inside a collapsed span: rows it hides get `display: "none"`, so `expanded` can stay uncontrolled.
+
+## Zoom
+
+`range` sets the stretch of time the axis shows, as `[start, end]`. Change it to zoom or pan: the bars and ticks follow, and a bar outside the range shrinks to its edge. Without it, the axis runs from the earliest start to the latest end.
+
+`WaterfallAxis` also takes a function of its `ticks`, for ticks of your own.
+
+<ComponentExample
+  name="waterfall/zoom"
+  caption="Tap Zoom In twice. The axis shows smaller steps, and the metrics span stretches past the edges."
+/>
+
+## Large Traces
+
+A trace can have thousands of spans. Render only the rows in view: flatten the open spans with `visibleWaterfallRows`, and hand them to a `FlatList` inside the waterfall. `onHighlight` reports the index of a row the controller's `reveal()` moves to: scroll it into view there, so a row that isn't rendered yet takes the screen reader's focus once it is.
+
+<ComponentExample
+  name="waterfall/virtualized"
+  caption="Scroll through the build: the trace has 10,000 spans, but only nearby rows render."
+/>
+
+## Inside a Scroll View
+
+A row is a `Pressable`, which hands a touch that moves to the scroll view around it, so a swipe that starts on a row scrolls the `ScrollView` or [Scroll Area](./scroll-area) around the waterfall, along either axis. A waterfall has no drag, so it needs none of the scroll wiring a [Slider](./slider#inside-a-scroll-view) does.
+
+## Controlled
+
+Selection and expanded spans are independent:
+
+| Value      | Shape                    | Change Notification |
+| ---------- | ------------------------ | ------------------- |
+| `value`    | A string or `null`.      | `onValueChange`     |
+| `expanded` | An array of span values. | `onExpandedChange`  |
+
+Supply a value and its change callback to control it, or use `defaultValue` and `defaultExpanded` for starting state. Call `details.cancel()` in a change callback to reject a change.
+
+## Controller
+
+A `createWaterfallController()` instance can expand or collapse spans, change the selection, or move the screen reader to a row. `reveal(value)` opens a span's ancestors and moves VoiceOver's or TalkBack's focus to its row. The Nested Spans example uses one for Expand All and Collapse All.
+
+## Custom Rendering
+
+Every part takes `render`, an element or a function of the native props, the part's state and `{ pressed, hovered, focused }`. Spread the props on the host so the part keeps its role and names.
+
+## Styling
+
+Style each part with a function of its state, like `(state) => [styles.row, state.selected && styles.selected]`. A row's `selected`, `expanded`, `branch` and `level`, the web's `data-selected`, `data-expanded`, `data-branch` and `data-level`, reach its header, indicator, cells and bar too: indent a header with `level`, and turn an indicator with `expanded`. Each part receives the fields listed under [Part State](#part-state).
+
+## Part State
+
+### Waterfall [#part-state-waterfall]
+
+<PartStateTable
+  component="waterfall"
+  part="root"
+  path="../../packages/core/src/components/waterfall/waterfall.ts"
+  name="WaterfallState"
+/>
+
+### WaterfallAxis [#part-state-waterfallaxis]
+
+<PartStateTable
+  component="waterfall"
+  part="axis"
+  path="../../packages/core/src/components/waterfall/waterfall.ts"
+  name="WaterfallAxisState"
+/>
+
+### WaterfallTick [#part-state-waterfalltick]
+
+<PartStateTable
+  component="waterfall"
+  part="tick"
+  path="../../packages/core/src/components/waterfall/waterfall.ts"
+  name="WaterfallTimeState"
+/>
+
+### WaterfallMark [#part-state-waterfallmark]
+
+<PartStateTable
+  component="waterfall"
+  part="mark"
+  path="../../packages/core/src/components/waterfall/waterfall.ts"
+  name="WaterfallTimeState"
+/>
+
+### WaterfallRow [#part-state-waterfallrow]
+
+<PartStateTable
+  component="waterfall"
+  part="row"
+  path="../../packages/core/src/components/waterfall/waterfall.ts"
+  name="WaterfallRowState"
+/>
+
+With where its span's bar sits, which every part inside the row receives too:
+
+| Field   | Type     | Description                                         |
+| ------- | -------- | --------------------------------------------------- |
+| `start` | `number` | Where the bar starts on the axis, from 0 to 100.    |
+| `size`  | `number` | How much of the axis the bar covers, from 0 to 100. |
+
+### WaterfallRowHeader [#part-state-waterfallrowheader]
+
+<PartStateTable
+  component="waterfall"
+  part="row-header"
+  path="../../packages/core/src/components/waterfall/waterfall.ts"
+  name="WaterfallRowState"
+/>
+
+### WaterfallIndicator [#part-state-waterfallindicator]
+
+<PartStateTable
+  component="waterfall"
+  part="indicator"
+  path="../../packages/core/src/components/waterfall/waterfall.ts"
+  name="WaterfallRowState"
+/>
+
+### WaterfallCell [#part-state-waterfallcell]
+
+<PartStateTable
+  component="waterfall"
+  part="cell"
+  path="../../packages/core/src/components/waterfall/waterfall.ts"
+  name="WaterfallRowState"
+/>
+
+### WaterfallBar [#part-state-waterfallbar]
+
+<PartStateTable
+  component="waterfall"
+  part="bar"
+  path="../../packages/core/src/components/waterfall/waterfall.ts"
+  name="WaterfallRowState"
+/>
+
+## API Reference
+
+Props are the same as below, as React Native props. `WaterfallRow` and `WaterfallIndicator` also take `Pressable`'s props, `WaterfallTick` `Text`'s, and the others `View`'s.
+
+### Waterfall
+
+<TypeTable
+  path="../../packages/core/src/components/waterfall/waterfall.ts"
+  name="WaterfallOptions"
+/>
+
+`onHighlight` reports only the rows the controller's `reveal()` moves to, since native builds no arrow keys.
+
+### WaterfallAxis
+
+<TypeTable
+  path="../../packages/core/src/components/waterfall/waterfall.ts"
+  name="WaterfallAxisProps"
+/>
+
+### WaterfallTick and WaterfallMark
+
+<TypeTable
+  path="../../packages/core/src/components/waterfall/waterfall.ts"
+  name="WaterfallTimeProps"
+/>
+
+### WaterfallRow
+
+<TypeTable
+  path="../../packages/core/src/components/waterfall/waterfall.ts"
+  name="WaterfallRowProps"
+/>
+
+### Items as Data
+
+Each span in `items`:
+
+<TypeTable
+  path="../../packages/core/src/components/waterfall/waterfall.ts"
+  name="WaterfallDataItem"
+/>
+
+Each row `visibleWaterfallRows(items, expanded)` returns:
+
+<TypeTable
+  path="../../packages/core/src/components/waterfall/waterfall.ts"
+  name="WaterfallDataRow"
+/>
+
+### Reasons
+
+Why spans expanded or collapsed. A screen reader's expand and collapse actions report `"trigger-press"`, like a tap on the indicator:
+
+<ReasonTable
+  path="../../packages/core/src/components/waterfall/waterfall.ts"
+  name="WaterfallExpandedChangeReason"
+/>
+
+Why the selection changed:
+
+<ReasonTable
+  path="../../packages/core/src/components/waterfall/waterfall.ts"
+  name="WaterfallValueChangeReason"
+/>
+
+### Controller
+
+<ControllerTable
+  path="../../packages/core/src/components/waterfall/waterfall.ts"
+  name="WaterfallController"
+/>
+
+## Accessibility
+
+Neither OS has a treegrid or a row role. The waterfall is a `View` with the `grid` role, named with `aria-label`, and each row a button read as one element: its span's name, its cells, then its bar's times, like "Starts at 120 ms, lasts 340 ms". The selected row reads as selected, and a span with children as expanded or collapsed, with expand and collapse actions. Cells have no role of their own, and the axis, its ticks and the indicator are hidden from both screen readers. A row's level and its place among its siblings aren't announced, so say the nesting in a label when it matters. Times are formatted with `Intl` in the device's language, or `locale`.
+
+### Keyboard
+
+With a hardware keyboard, with iOS Full Keyboard Access or on Android, Tab moves between the rows, and Enter or Space selects one. Tab also reaches an indicator, where Enter or Space expands or collapses its span. React Native delivers no arrow keys to views, so the web's single tab stop, its arrow keys between rows and cells, Home, End, Page Up, Page Down and typeahead aren't built: a long trace is a long row of Tab stops.

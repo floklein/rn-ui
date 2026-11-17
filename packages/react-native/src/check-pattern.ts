@@ -28,6 +28,7 @@ import {
  * A toast's buttons and links each dismiss it, as action and close parts do
  * unless told otherwise; render some toasts before the check.
  * A tooltip's triggers are its buttons, each named or described by its text.
+ * A treegrid's rows are the buttons in its grid view, each read as one element.
  * A hover card's triggers are its links, which activating never opens.
  * @experimental
  */
@@ -59,6 +60,7 @@ type NativePattern =
   | "toast"
   | "toolbar"
   | "tooltip"
+  | "treegrid"
   | "window-splitter"
 
 function createContext(root: HostNode, options: CheckOptions) {
@@ -1076,6 +1078,81 @@ async function toolbarPattern(context: Context) {
   }
 }
 
+// Native has no row role: each row is a button read as one element, which
+// activating selects, so a span with children opens and closes from the
+// expand and collapse actions instead.
+async function treegridPattern(context: Context) {
+  const grids = shownNodes(context.root).filter(
+    (node) => roleOf(node) === "grid"
+  )
+  if (!grids.length) {
+    context.problem(
+      context.root,
+      "has no view with the grid role, so it isn't a treegrid (APG treegrid)."
+    )
+    return
+  }
+  for (const grid of grids) {
+    if (context.elements().includes(grid)) {
+      context.problem(
+        grid,
+        "is one accessible element; each row of a treegrid is read on its own."
+      )
+      continue
+    }
+    const rows = () =>
+      shownNodes(grid).filter(
+        (node) => roleOf(node) === "button" && context.elements().includes(node)
+      )
+    if (!rows().length) {
+      context.problem(grid, "holds no row a screen reader can read.")
+      continue
+    }
+    for (const row of rows()) {
+      requireName(context, row, "row")
+    }
+    for (const name of rows().map(nameOf)) {
+      const row = () => rows().find((node) => nameOf(node) === name)
+      if (!name || !row() || isDisabled(row()!)) {
+        continue
+      }
+      if (!stateOf(row()!).selected) {
+        await performWatched(row()!, "activate", context.act)
+        if (row() && stateOf(row()!).selected !== true) {
+          context.problem(
+            row()!,
+            "isn't selected after the activate action; activating a row selects its span."
+          )
+        }
+      }
+      const expanded = row() && stateOf(row()!).expanded
+      if (typeof expanded !== "boolean") {
+        continue
+      }
+      const actions: Action[] = expanded
+        ? ["collapse", "expand"]
+        : ["expand", "collapse"]
+      for (const action of actions) {
+        if (!actionsOf(row()!).includes(action)) {
+          context.problem(
+            row()!,
+            `has no ${action} action; activating a row selects it, so a screen reader opens and closes a span with its actions.`
+          )
+          break
+        }
+        await performWatched(row()!, action, context.act)
+        if (stateOf(row()!).expanded !== (action === "expand")) {
+          context.problem(
+            row()!,
+            `stays ${action === "expand" ? "collapsed" : "expanded"} after the ${action} action.`
+          )
+          break
+        }
+      }
+    }
+  }
+}
+
 // Without value text, VoiceOver reads the value as a share of max minus min.
 async function barPattern(context: Context, pattern: "progressbar" | "meter") {
   const bars = shownNodes(context.root).filter(
@@ -1444,6 +1521,7 @@ const patterns: Record<NativePattern, (context: Context) => Promise<void>> = {
   toast: toastPattern,
   toolbar: toolbarPattern,
   tooltip: tooltipPattern,
+  treegrid: treegridPattern,
   "window-splitter": adjustablePattern("window splitter"),
 }
 

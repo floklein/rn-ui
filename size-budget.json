@@ -483,5 +483,6 @@
   "@ui-sdk/react-native/toolbar": 16246,
   "@ui-sdk/react-native/popover": 36187,
   "@ui-sdk/react-native/popover (lazy)": 6067,
-  "@ui-sdk/react-native/tooltip": 34626
+  "@ui-sdk/react-native/tooltip": 34626,
+  "@ui-sdk/react-native/waterfall": 21282
 }
