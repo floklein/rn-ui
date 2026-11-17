@@ -94,12 +94,15 @@ function PopupLayer({
   pressOutside,
   modal = handle.state.modal !== false,
   Root = React.Fragment,
+  sheet = presentsAsSheet(handle),
 }: {
   handle: PopupHandle
   outlet: Outlet
   pressOutside?: boolean
   modal?: boolean
   Root?: React.ComponentType<{ children: React.ReactNode }>
+  /** Whether it presents in the sheet entry's sheet. Drawer is a sheet of its own. */
+  sheet?: boolean
 }) {
   const { backdrop, content } = React.useSyncExternalStore(
     outlet.subscribe,
@@ -109,7 +112,7 @@ function PopupLayer({
     handle.instance.subscribe,
     () => handle.state.mounted
   )
-  const Sheet = presentsAsSheet(handle) ? sheetPresentation.Sheet! : undefined
+  const Sheet = sheet ? sheetPresentation.Sheet! : undefined
   const shown = Sheet ? (
     <Sheet handle={handle} backdrop={backdrop}>
       {content}

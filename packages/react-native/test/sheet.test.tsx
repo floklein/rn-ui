@@ -22,6 +22,7 @@ import {
   DatePickerInput,
   DatePickerTrigger,
 } from "../src/date-picker"
+import { Drawer, DrawerContent, DrawerTitle } from "../src/drawer"
 import { OverlayHost } from "../src/overlays"
 import {
   Popover,
@@ -186,6 +187,27 @@ describe("with the sheet entry", () => {
     )
     await layOut(1600)
     expect(StyleSheet.flatten(sheetView().props.style).maxHeight).toBe(750)
+  })
+
+  test("a drawer, a sheet of its own, isn't presented in a second sheet", async () => {
+    await render(
+      <Drawer defaultOpen>
+        <DrawerContent testID="content">
+          <DrawerTitle>Notes</DrawerTitle>
+        </DrawerContent>
+      </Drawer>
+    )
+    type Node = { props: any; children: (Node | string)[] }
+    const all = (node: Node): Node[] => [
+      node,
+      ...node.children.flatMap((child) =>
+        typeof child === "string" ? [] : all(child)
+      ),
+    ]
+    const detectors = all(screen.container as unknown as Node).filter(
+      (node) => node.props.handlerTags
+    )
+    expect(detectors).toHaveLength(1)
   })
 
   test("a popover presented as a sheet is modal, unplaced, and its dim takes an outside press", async () => {

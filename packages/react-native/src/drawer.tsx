@@ -109,6 +109,7 @@ function Drawer({ children, ...options }: DrawerProps) {
           outlet={outlet}
           modal={motion.modal}
           Root={SheetRoot}
+          sheet={false}
         />
       </OutletContext.Provider>
     </HandleScope>
