@@ -235,9 +235,9 @@ function WaterfallRow({
         ? "collapse"
         : "expand"
   )
-  const own = accessibilityActions?.map((given) => given.name) ?? []
+  const named = accessibilityActions?.map((given) => given.name) ?? []
   const actions: readonly AccessibilityActionInfo[] | undefined =
-    action && !own.includes(action)
+    action && !named.includes(action)
       ? [
           { name: action, label: actionLabels[action] },
           ...(accessibilityActions ?? []),
