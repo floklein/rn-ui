@@ -2,6 +2,34 @@
   "upstream": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
   "entries": [
     {
+      "kind": "behavior",
+      "file": "packages/core/src/components/autocomplete/autocomplete-native.ts",
+      "mirrors": [
+        "packages/core/src/components/autocomplete/autocomplete-parts.ts",
+        "packages/core/src/components/autocomplete/autocomplete-api.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "What the label, content, list, item and group-label slots' bind orchestrate: the flags they set while mounted, a suggestion's registration with the engine (listbox-native.ts), the popup's layer and exit (popup-native.ts) with focus left in the field, the highlight announced while focus stays there, and focus back in the field after a screen reader chooses or escapes; and what the field's input and keydown events and the trigger's press do on the web, from the TextInput's text, its return key and the press source (typeAutocomplete, submitAutocomplete, pressAutocompleteTrigger)."
+    },
+    {
+      "kind": "reroute",
+      "file": "packages/core/src/components/autocomplete/autocomplete-api.ts",
+      "mirrors": [
+        "packages/core/src/components/autocomplete/autocomplete-api.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "typed(input, event) hands the text and whether it was inserted at the end to internal.typeText, which the native host calls with a TextInput's text and writes an inline completion back through a callback; internal.popupCore holds the popup's own internals, which popup-native.ts and the adapter's placement read; the controller's focus() calls focusPart instead of focusing the input. None of it changes the web."
+    },
+    {
+      "kind": "edit",
+      "file": "packages/core/src/components/autocomplete/autocomplete-parts.ts",
+      "mirrors": [
+        "packages/core/src/components/autocomplete/autocomplete-parts.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The label's press checks for a native <label> by its localName instead of instanceof HTMLLabelElement, a global React Native doesn't have, so the press threw there."
+    },
+    {
       "kind": "twin",
       "file": "packages/core/src/foundation/platform/announce.native.ts",
       "mirrors": ["packages/core/src/foundation/platform/announce.ts"],
@@ -628,7 +656,7 @@
       "file": "packages/core/src/foundation/popups/index.ts",
       "mirrors": ["packages/core/src/foundation/popups/index.ts"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
-      "why": "Exports popupNative and partIn, which Dialog's native behavior file imports."
+      "why": "Exports popupNative, partIn and openerBySource, which the native behavior files of Dialog, Popover, Drawer, Tooltip and Select import."
     },
     {
       "kind": "behavior",
@@ -666,7 +694,7 @@
       "file": "size-budget.json",
       "mirrors": ["size-budget.json"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
-      "why": "Budgets for @ui-sdk/react-native/primitive, switch, button, checkbox, collapsible, accordion, toggle, avatar, radio, rating, segmented-control, tabs, testing, input, textarea, password-input, otp-input, slider, color, color-picker, dialog, alert-dialog, popover, file-input, overlays and toast."
+      "why": "Budgets for @ui-sdk/react-native/primitive, switch, button, checkbox, collapsible, accordion, toggle, avatar, radio, rating, segmented-control, tabs, testing, input, textarea, password-input, otp-input, slider, color, color-picker, dialog, alert-dialog, popover, file-input, overlays, toast, select, async-options, text-match, autocomplete and listbox."
     },
     {
       "kind": "behavior",
@@ -1004,6 +1032,35 @@
       "why": "The api spreads nativeTouch(...) from color-picker-touch.ts, which has a native twin, into internal, and the controller's focus() calls focusPicker, which on the web focuses the same elements as before."
     },
     {
+      "kind": "behavior",
+      "file": "packages/core/src/components/image-cropper/image-cropper-native.ts",
+      "mirrors": [
+        "packages/core/src/components/image-cropper/image-cropper-parts.ts",
+        "packages/core/src/components/image-cropper/image-cropper-api.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "What the viewport's, selection's and handles' pointerdown, the zoom input's input and change, and the viewport's and image's binds orchestrate: in a box the selection and each handle follow the responder's touches from the first move, in a frame the viewport pans with one finger and pinches with two from every finger the responder reports, the zoom track follows touches, and the selection, handles and zoom take a screen reader's increment and decrement as one step. A cancelled, taken or unmounted responder puts the crop back and commits nothing. nativeImageCropper(api) reports the image's load and the viewport's laid-out content box, and restates the inline styles the image and selection attrs write, and --image-cropper-aspect-ratio, as numbers and transforms."
+    },
+    {
+      "kind": "twin",
+      "file": "packages/core/src/components/image-cropper/image-cropper-touch.native.ts",
+      "mirrors": [
+        "packages/core/src/components/image-cropper/image-cropper-touch.ts",
+        "packages/core/src/components/image-cropper/image-cropper-api.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "internal.setBox, dragStart, dragTo, dragEnd and dragCancel: the box the viewport's bind measures and the startFrom, setCrop and commit the web's pointer handlers make, for native touches, with a cancel that puts the crop back and commits nothing and a disable that ends a drag where it is. focusSelection asks the host to focus the mounted selection. The web module returns no methods."
+    },
+    {
+      "kind": "reroute",
+      "file": "packages/core/src/components/image-cropper/image-cropper-api.ts",
+      "mirrors": [
+        "packages/core/src/components/image-cropper/image-cropper-api.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The api spreads nativeTouch(...) from image-cropper-touch.ts, which has a native twin, into internal, and the controller's focus() calls focusSelection, which on the web focuses the selection's element as before."
+    },
+    {
       "kind": "twin",
       "file": "packages/core/src/components/number-input/number-input-field.native.ts",
       "mirrors": [
@@ -1141,9 +1198,165 @@
       "mirrors": ["packages/core/src/components/carousel/carousel-motion.ts"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
       "why": "onRelease's event is optional, since a native release has none."
+    },
+    {
+      "kind": "edit",
+      "file": "packages/core/src/foundation/lists/index.ts",
+      "mirrors": ["packages/core/src/foundation/lists/index.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "Exports announceHighlight and nativeItem from listbox-native.ts, which Select's native behavior imports, and Combobox's, Autocomplete's and Command's will."
+    },
+    {
+      "kind": "behavior",
+      "file": "packages/core/src/foundation/lists/listbox-native.ts",
+      "mirrors": [
+        "packages/core/src/foundation/lists/listbox-engine.ts",
+        "packages/core/src/foundation/lists/listbox-parts.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The listbox engine on the native host, for Select now and Combobox, Autocomplete, Command and Trigger Menu after it: an option registers a stand-in from nativeElement that reads as connected, sorted by the order twin and focused through the host, with the label the adapter reads from its text where the engine reads the element's; and the highlighted option is announced while focus stays in a search field, where the web points aria-activedescendant at it."
+    },
+    {
+      "kind": "behavior",
+      "file": "packages/core/src/components/listbox/listbox-root-native.ts",
+      "mirrors": [
+        "packages/core/src/components/listbox/listbox-root-parts.ts",
+        "packages/core/src/components/listbox/listbox-root-api.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "What the item, item-icon and group-label slots' bind orchestrate: an option's registration with the engine (listbox-native.ts) and the selected label it learns, an icon's registration with its item and the labeled groups; and focusListboxItem, what the root's focusin and focusout do for one option, from the focus and blur the native host reports on the option's view."
+    },
+    {
+      "kind": "behavior",
+      "file": "packages/core/src/components/select/select-native.ts",
+      "mirrors": [
+        "packages/core/src/components/select/select-parts.ts",
+        "packages/core/src/components/select/select-api.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "What the label, trigger, content, list, input, item, select-all, group-label and item-icon slots' bind orchestrate: the flags they set while mounted, an option's registration with the engine (listbox-native.ts), the popup's layer, focus and exit (popup-native.ts) with focus on the item initialFocus picks, the settled flag, and the trigger's press with the opener its source stands for (pressSelectTrigger), where the trigger slot's press reads it from the event."
+    },
+    {
+      "kind": "reroute",
+      "file": "packages/core/src/components/select/select-api.ts",
+      "mirrors": ["packages/core/src/components/select/select-api.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "internal.popupCore holds the popup's own internals (createPopup's preset, parts, rules, label, trigger slot), which popup-native.ts and the adapter's placement read; spreading them into Select's internal instead left the web content detached in leaks.spec. The controller's focus() calls focusPart instead of focusing the trigger element. Neither changes the web."
+    },
+    {
+      "kind": "edit",
+      "file": "packages/core/src/foundation/text/match.ts",
+      "mirrors": ["packages/core/src/foundation/text/match.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "Listens for languagechange only where window has addEventListener: React Native's window is the global object, with no events, so filtering threw on native."
+    },
+    {
+      "kind": "twin",
+      "file": "packages/core/src/components/date-input/date-input-field.native.ts",
+      "mirrors": [
+        "packages/core/src/components/date-input/date-input-api.ts",
+        "packages/core/src/components/date-input/date-input-parts.ts",
+        "packages/core/src/components/date-input/date-input-field.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "internal.typeText, pressKey, selectText, leaveText, adjust and mountSegment: a segment's beforeinput, input, keydown (Backspace, the arrow keys) and focusout restated for a native TextInput's onChangeText, onKeyPress, onSelectionChange and onBlur and a screen reader's increment and decrement, where bind and the on handlers read the <input>. An edit that puts in nothing the segment takes is written back with its selection (foundation/text/corrected-edit.ts). segmentElements lists the mounted segments as native element stand-ins in render order, where the DOM module reads the bound elements. The web module returns no methods, so the web bundle doesn't carry them."
+    },
+    {
+      "kind": "behavior",
+      "file": "packages/core/src/components/date-input/date-input-native.ts",
+      "mirrors": [
+        "packages/core/src/components/date-input/date-input-parts.ts",
+        "packages/core/src/components/date-input/date-input-api.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "What the root's and the segments' bind orchestrate: the root reads the locale through bindRoot, and each segment you type in is listed while mounted (internal.mountSegment), so typing moves on and the controller focuses it, and a screen reader's increment and decrement step it."
+    },
+    {
+      "kind": "reroute",
+      "file": "packages/core/src/components/date-input/date-input-api.ts",
+      "mirrors": ["packages/core/src/components/date-input/date-input-api.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The segments come from segmentElements in date-input-field.ts, which has a native twin, instead of elements(context, \"segment\"), and internal spreads nativeField(...) from the same module. paste's body is pasteText(text, event), which the native field calls with pasted text; step, insert and remove take an optional event. Additive: the state's selection, which a native corrected edit writes back."
+    },
+    {
+      "kind": "twin",
+      "file": "packages/core/src/components/timeline/timeline-order.native.ts",
+      "mirrors": [
+        "packages/core/src/components/timeline/timeline.ts",
+        "packages/core/src/components/timeline/timeline-order.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "Native has no CSS variables or markup order, so every event gets its position and the timeline its size in state, where the DOM module writes --timeline-count and --timeline-index and leaves a list's positions to its markup."
+    },
+    {
+      "kind": "behavior",
+      "file": "packages/core/src/components/timeline/timeline-native.ts",
+      "mirrors": ["packages/core/src/components/timeline/timeline.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "What the item, time, title and description slots' binds orchestrate: an event joins the roving group while it's mounted, so the timeline knows its events in render order, measures them and its controller focuses one, and a time, title or description adds its event's key to times, titles or descriptions while mounted, which names and describes the event."
+    },
+    {
+      "kind": "reroute",
+      "file": "packages/core/src/components/timeline/timeline.ts",
+      "mirrors": ["packages/core/src/components/timeline/timeline.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "measure() writes the count and indexes through timeline-order.ts (orderEvents), which has a native twin, instead of setting the CSS variables itself, and writes positions and size when it returns true."
     }
   ],
   "components": {
+    "autocomplete": {
+      "entry": "packages/react-native/src/autocomplete.tsx",
+      "slots": {
+        "autocomplete.label": {
+          "covered": "packages/core/src/components/autocomplete/autocomplete-native.ts",
+          "reason": "Its bind marks the autocomplete labeled while it's mounted, which autocomplete-native.ts does, so the field takes the label as its name. Its press focuses the field through the controller's focus(), which goes through focusPart."
+        },
+        "autocomplete.input": {
+          "covered": "packages/core/src/components/autocomplete/autocomplete-native.ts",
+          "reason": "Its bind writes the text into the <input>, which AutocompleteInput's value prop follows, warns about a missing name, and joins forms (reset, a disabled fieldset) and the sheet header, none of which exists on native: a disabled FieldSet reaches it through useInheritedDisabled, and the sheet is the sheet entry's (ticket 16). Its input event is the TextInput's onChangeText, which typeAutocomplete hands to typeText with whether the caret was at the end, and an inline completion's rest comes back as the TextInput's selection. Its keydown takes arrow keys, Enter, Escape and Tab, which React Native never reports from a TextInput: the return key's onSubmitEditing runs submitAutocomplete, Android's expand and collapse actions open and close the list, and keyboard focus reaches the suggestions as their own elements. Its focusin opens the list with openOnFocus, which the TextInput's onFocus does; its focusout closes the list, which native leaves to an outside press, back and VoiceOver's escape. aria-activedescendant has no native counterpart: while focus stays in the field, autocomplete-native.ts announces the highlighted suggestion through listbox-native.ts."
+        },
+        "autocomplete.trigger": {
+          "covered": "packages/core/src/components/autocomplete/autocomplete-native.ts",
+          "reason": "Its pointerdown and mousedown keep focus in the field, which a touch on a Pressable never takes; its press goes through pressAutocompleteTrigger, which moves a screen reader's focus to the first suggestion, as a touch screen reader's tap does on the web."
+        },
+        "autocomplete.clear": {
+          "needs": "nothing",
+          "reason": "Its pointerdown and mousedown keep focus in the field, which a touch on a Pressable never takes."
+        },
+        "autocomplete.content": {
+          "covered": "packages/core/src/components/autocomplete/autocomplete-native.ts",
+          "reason": "Its bind shows the list: the layer, focus left in the field as it opens and the exit, which popup-native.ts and autocomplete-native.ts restate, with focus moved to the first suggestion after a screen reader's press on the trigger and back to the field when a screen reader chooses or escapes, and its placement against the field, which placement-native.ts computes from the boxes packages/react-native/src/placement.ts measures. It settles whether the list is empty a microtask after it mounts, which autocomplete-native.ts does. It loads more when the list scrolls near its end, which needs the app's own ScrollView on native, so only the highlight reaching the last suggestion calls onLoadMore. The sheet presentation is the sheet entry's (ticket 16). Its keydown takes the list's keys while a screen reader moved focus there, which React Native never reports; its pointerdown keeps focus in the field. Its connect registers the element for Escape's ownership, which native has no element for."
+        },
+        "autocomplete.list": {
+          "covered": "packages/core/src/components/autocomplete/autocomplete-native.ts",
+          "reason": "Its bind marks the autocomplete listed while it's mounted, which autocomplete-native.ts does."
+        },
+        "autocomplete.item": {
+          "covered": "packages/core/src/foundation/lists/listbox-native.ts",
+          "reason": "Its bind registers the suggestion with the listbox engine, which autocomplete-native.ts does with the stand-in listbox-native.ts makes, sorted by the order twin; the adapter passes the suggestion's text as its label, where the DOM host reads the element's text. Its pointermove highlights under a mouse and its pointerdown and mousedown keep focus in the field, none of which a touch does; a suggestion's Pressable takes focus from Android's keyboard, which highlights it."
+        },
+        "autocomplete.item-text": {
+          "needs": "nothing",
+          "reason": "Its bind writes the marked segments into a web component's element, which native never needs: AutocompleteItemText renders from its state's segments in a Text."
+        },
+        "autocomplete.item-icon": {
+          "needs": "nothing",
+          "reason": "Its bind adds the stylesheet that mirrors an icon and checks in development that an item with only an icon is named; on native the translation flips a mirrored icon right to left, and an icon is hidden from screen readers."
+        },
+        "autocomplete.group-label": {
+          "covered": "packages/core/src/components/autocomplete/autocomplete-native.ts",
+          "reason": "Its bind lists the group's key among the labeled groups while it's mounted, which autocomplete-native.ts does, so the group is named by its label."
+        },
+        "autocomplete.empty": {
+          "needs": "nothing",
+          "reason": "Its bind stashes a web component's message while the list has suggestions, which AutocompleteEmpty does by rendering its children only while its state says empty."
+        },
+        "autocomplete.arrow": {
+          "covered": "packages/core/src/foundation/popups/placement-native.ts",
+          "reason": "Its bind asks for a placement check, so an arrow that binds late points at the field; the adapter measures the arrow with the content on every check, and placement-native.ts places it."
+        }
+      }
+    },
     "avatar": {
       "entry": "packages/react-native/src/avatar.tsx",
       "slots": {
@@ -1876,6 +2089,31 @@
         }
       }
     },
+    "image-cropper": {
+      "entry": "packages/react-native/src/image-cropper.tsx",
+      "slots": {
+        "imageCropper.viewport": {
+          "covered": "packages/core/src/components/image-cropper/image-cropper-native.ts",
+          "reason": "Its pointerdown pans and pinches a frame, which image-cropper-native.ts does from the responder's touches. Its bind measures the content box, which the adapter reads from an inner view's onLayout and hands nativeImageCropper(api).measure. Its wheel zooms under a mouse, which native has none of."
+        },
+        "imageCropper.image": {
+          "covered": "packages/react-native/src/image-cropper.tsx",
+          "reason": "Its bind hears the <img> load and fail, which ImageCropperImage hears from the Image's onLoad and onError and reports through nativeImageCropper(api)."
+        },
+        "imageCropper.selection": {
+          "covered": "packages/core/src/components/image-cropper/image-cropper-native.ts",
+          "reason": "Its pointerdown drags the crop in a box, which image-cropper-native.ts does from the responder's touches. Its keydown moves, zooms and turns it with keys, which native doesn't build (spec, Hardware keyboards): a screen reader's increment and decrement move it."
+        },
+        "imageCropper.handle": {
+          "covered": "packages/core/src/components/image-cropper/image-cropper-native.ts",
+          "reason": "Its pointerdown resizes the crop in a box, which image-cropper-native.ts does from the responder's touches. Its keydown moves its edges with arrow keys, which native doesn't build: a screen reader's increment grows the crop from it."
+        },
+        "imageCropper.zoom": {
+          "covered": "packages/core/src/components/image-cropper/image-cropper-native.ts",
+          "reason": "Its input and change follow a range <input>, and its bind writes its value, where image-cropper-native.ts follows touches on the track and a screen reader's increment and decrement, and ImageCropperZoom gives the value."
+        }
+      }
+    },
     "number-input": {
       "entry": "packages/react-native/src/number-input.tsx",
       "slots": {
@@ -1982,20 +2220,162 @@
           "reason": "Its bind joins the indicators' roving group, which orders the indicators that take their page from their order; carousel-native.ts joins it with a stand-in. Its development name check reads the DOM."
         }
       }
+    },
+    "select": {
+      "entry": "packages/react-native/src/select.tsx",
+      "slots": {
+        "select.root": {
+          "needs": "nothing",
+          "reason": "Its bind makes a web component's root take part in a form (ElementInternals, restore, reset, a disabled fieldset) and names the trigger from the <label>s pointing at the element, none of which exists on native: a Field's label names the trigger through useFieldControl, and a disabled FieldSet reaches it through usePart."
+        },
+        "select.label": {
+          "covered": "packages/core/src/components/select/select-native.ts",
+          "reason": "Its bind marks the select labeled while it's mounted, which select-native.ts does, so the trigger takes the label as its name."
+        },
+        "select.trigger": {
+          "covered": "packages/core/src/components/select/select-native.ts",
+          "reason": "Its bind settles whether a label is bound and sets the first trigger's key, which select-native.ts does while the trigger is mounted; it also prepares the hidden list so a value's label is known, which the adapter's learnLabels does from its children, and warns about a missing name. Its keydown handles arrow keys, Home, End, Enter, Space and typeahead, which React Native never reports; its pointerdown opens on a mouse press, which native has none of; its press goes through pressSelectTrigger, which passes the opener a touch or a screen reader stands for. Its pointerenter and focusin prepare the list early, which nothing needs on native."
+        },
+        "select.value": {
+          "needs": "nothing",
+          "reason": "Its bind writes the label into a web component's element, which native never needs: SelectValue renders the label from its state in a Text."
+        },
+        "select.content": {
+          "covered": "packages/core/src/components/select/select-native.ts",
+          "reason": "Its bind shows the list: the layer, focus on the selected item as it opens and back to the trigger as it closes, and the exit, which popup-native.ts and select-native.ts restate, and its placement against the trigger, which placement-native.ts computes from the boxes packages/react-native/src/placement.ts measures. It settles whether the list is empty a microtask after it mounts, which select-native.ts does. It loads more when the list scrolls near its end, which needs the app's own ScrollView on native, so only the highlight reaching the last item calls onLoadMore. The sheet presentation is the sheet entry's (ticket 16). Its keydown handles the list's keys, which React Native never reports; VoiceOver's escape gesture and Android's back close it. Its connect registers the element for Escape's ownership, which native has no element for."
+        },
+        "select.list": {
+          "covered": "packages/core/src/components/select/select-native.ts",
+          "reason": "Its bind marks the select listed while it's mounted, which select-native.ts does."
+        },
+        "select.input": {
+          "covered": "packages/core/src/components/select/select-native.ts",
+          "reason": "Its bind marks the select searchable while the field is mounted, which select-native.ts does, and writes the query into the <input>, which SelectInput's value prop follows; its input event is the TextInput's onChangeText, which calls setQuery with the input-change reason. aria-activedescendant has no native counterpart: while focus stays in the field, select-native.ts announces the highlighted option through listbox-native.ts."
+        },
+        "select.item": {
+          "covered": "packages/core/src/foundation/lists/listbox-native.ts",
+          "reason": "Its bind registers the option with the listbox engine, which select-native.ts does with the stand-in listbox-native.ts makes, sorted by the order twin; the adapter passes the option's text as its label, where the DOM host reads the element's text. Its pointermove highlights under a mouse and its pointerdown and mousedown keep focus in the search field, none of which a touch does; an option's Pressable takes focus from Android's keyboard, which highlights it."
+        },
+        "select.item-text": {
+          "needs": "nothing",
+          "reason": "Its bind writes the marked segments into a web component's element, which native never needs: SelectItemText renders from its state's segments in a Text."
+        },
+        "select.item-indicator": {
+          "needs": "nothing",
+          "reason": "Its bind starts the web's enter animation as an option turns selected; on native the indicator's presence is the adapter's, with startingStyle in its state."
+        },
+        "select.group-label": {
+          "covered": "packages/core/src/components/select/select-native.ts",
+          "reason": "Its bind lists the group's key among the labeled groups while it's mounted, which select-native.ts does, so the group is named by its label."
+        },
+        "select.empty": {
+          "needs": "nothing",
+          "reason": "Its bind stashes a web component's message while the list has items, which SelectEmpty does by rendering its children only while its state says empty."
+        },
+        "select.arrow": {
+          "covered": "packages/core/src/foundation/popups/placement-native.ts",
+          "reason": "Its bind asks for a placement check, so an arrow that binds late points at the trigger; the adapter measures the arrow with the content on every check, and placement-native.ts places it."
+        },
+        "select.form-input": {
+          "needs": "nothing",
+          "reason": "The hidden input a form submits, resets and autofills: native has no forms, so it isn't rendered, and name, form and autoComplete are left out of the native types."
+        }
+      }
+    },
+    "date-input": {
+      "entry": "packages/react-native/src/date-input.tsx",
+      "slots": {
+        "dateInput.root": {
+          "covered": "packages/core/src/components/date-input/date-input-native.ts",
+          "reason": "Its bind reads the page's language, which date-input-native.ts reads through bindRoot as the root mounts, watches fieldsets (a disabled FieldSet hands its state down through context) and makes the input take part in a form, which native doesn't have. Its mousedown and click focus the nearest segment; the root View's responder release calls internal.nearestSegment with the touch's pageX."
+        },
+        "dateInput.segment": {
+          "covered": "packages/core/src/components/date-input/date-input-field.native.ts",
+          "reason": "Its bind writes the segment's text and selects it, adopts digits typed before the page ran, and listens to beforeinput and input; its keydown handles the arrow keys, Page Up and Down, Home, End, Backspace, Delete and Enter, its paste sets the value and its focusout keeps the digits typed. The TextInput's onChangeText, onKeyPress, onSelectionChange, onBlur and onSubmitEditing hand them to internal.typeText (pasted text included), pressKey, selectText, leaveText and blur, and the value and selection props follow the state. A screen reader's increment and decrement step it (date-input-native.ts). The arrow keys, Page Up and Down, Home, End and Delete, which TextInput doesn't report, and text typed before the app runs have no native counterpart."
+        },
+        "dateInput.hidden-input": {
+          "needs": "nothing",
+          "reason": "The hidden input part isn't rendered on native, which has no forms."
+        }
+      }
+    },
+    "time-input": {
+      "entry": "packages/react-native/src/time-input.tsx",
+      "slots": {
+        "timeInput.root": {
+          "covered": "packages/core/src/components/date-input/date-input-native.ts",
+          "reason": "Its bind reads the page's language, which date-input-native.ts reads through bindRoot as the root mounts, watches fieldsets (a disabled FieldSet hands its state down through context) and makes the input take part in a form, which native doesn't have. Its mousedown and click focus the nearest segment; the root View's responder release calls internal.nearestSegment with the touch's pageX."
+        },
+        "timeInput.segment": {
+          "covered": "packages/core/src/components/date-input/date-input-field.native.ts",
+          "reason": "Its bind writes the segment's text and selects it, adopts digits typed before the page ran, and listens to beforeinput and input; its keydown handles the arrow keys, Page Up and Down, Home, End, Backspace, Delete and Enter, its paste sets the value and its focusout keeps the digits typed. The TextInput's onChangeText, onKeyPress, onSelectionChange, onBlur and onSubmitEditing hand them to internal.typeText (pasted text included), pressKey, selectText, leaveText and blur, and the value and selection props follow the state. A screen reader's increment and decrement step it (date-input-native.ts). The arrow keys, Page Up and Down, Home, End and Delete, which TextInput doesn't report, and text typed before the app runs have no native counterpart."
+        },
+        "timeInput.hidden-input": {
+          "needs": "nothing",
+          "reason": "The hidden input part isn't rendered on native, which has no forms."
+        }
+      }
+    },
+    "timeline": {
+      "entry": "packages/react-native/src/timeline.tsx",
+      "slots": {
+        "timeline.root": {
+          "needs": "nothing",
+          "reason": "Its bind checks a feed's name in development, measures the events and watches the DOM for events moved without binding again. On native each event joins the roving group as it mounts (timeline-native.ts), whose item change measures them, the order twin sorts by the views on each read, and the adapter's root (packages/react-native/src/timeline.tsx) measures again after each render, which catches events moved without joining or leaving."
+        },
+        "timeline.item": {
+          "covered": "packages/core/src/components/timeline/timeline-native.ts",
+          "reason": "Its bind joins the roving group, which timeline-native.ts does while the event is mounted, and removes --timeline-index, which native never writes. Its keydown moves between events with arrow keys, Home, End, Page Down and Page Up, which native doesn't build: each event is reached by swiping."
+        },
+        "timeline.time": {
+          "covered": "packages/core/src/components/timeline/timeline-native.ts",
+          "reason": "Its bind adds its event's key to times while mounted, which timeline-native.ts does."
+        },
+        "timeline.title": {
+          "covered": "packages/core/src/components/timeline/timeline-native.ts",
+          "reason": "Its bind adds its event's key to titles while mounted, which timeline-native.ts does."
+        },
+        "timeline.description": {
+          "covered": "packages/core/src/components/timeline/timeline-native.ts",
+          "reason": "Its bind adds its event's key to descriptions while mounted, which timeline-native.ts does."
+        }
+      }
+    },
+    "listbox": {
+      "entry": "packages/react-native/src/listbox.tsx",
+      "slots": {
+        "listbox.root": {
+          "covered": "packages/react-native/src/listbox.tsx",
+          "reason": "Its bind makes a web component's root take part in a form (ElementInternals, restore, reset, a disabled fieldset) and warns about a missing name; native has no forms, so name and form are left out of the native types, and a Field's label and a disabled FieldSet reach it through useFieldControl and usePart, a press on the label focusing the option with the tab stop. Its keydown handles arrow keys, Home, End, Space, Enter, typeahead and select all, which React Native never reports (spec, Hardware keyboards). Its focusin hands focus to the tab stop and its focusout clears the highlight, which ListboxItem does from each option's own focus and blur through focusListboxItem."
+        },
+        "listbox.item": {
+          "covered": "packages/core/src/components/listbox/listbox-root-native.ts",
+          "reason": "Its bind registers the option with the listbox engine, which listbox-root-native.ts does with the stand-in listbox-native.ts makes, sorted by the order twin; the adapter passes the option's text as its label, where the DOM host reads the element's text. Its focusin highlights the option and gives it the tab stop, which focusListboxItem does from the Pressable's onFocus, and its mousedown keeps Shift from selecting text, which a touch never does."
+        },
+        "listbox.item-indicator": {
+          "needs": "nothing",
+          "reason": "Its bind starts the web's enter animation as an option turns selected; on native the indicator's presence is the adapter's, with startingStyle in its state."
+        },
+        "listbox.item-icon": {
+          "covered": "packages/core/src/components/listbox/listbox-root-native.ts",
+          "reason": "Its bind registers the icon with its item, which listbox-root-native.ts does while it's mounted, and flips a mirrored icon right to left, which the translation does when the app runs right to left. Its missing-name check reads the DOM."
+        },
+        "listbox.group-label": {
+          "covered": "packages/core/src/components/listbox/listbox-root-native.ts",
+          "reason": "Its bind lists the group's key among the labeled groups while it's mounted, which listbox-root-native.ts does, so the group is named by its label."
+        },
+        "listbox.form-input": {
+          "needs": "nothing",
+          "reason": "The hidden input a form submits, resets and autofills: native has no forms, so it isn't rendered, and name and form are left out of the native types."
+        }
+      }
     }
   },
   "pending": [
-    "autocomplete",
     "combobox",
     "command",
-    "date-input",
-    "image-cropper",
-    "listbox",
     "menu",
     "menubar",
-    "select",
-    "time-input",
-    "timeline",
     "token-input",
     "tree",
     "trigger-menu",
@@ -2153,12 +2533,6 @@
       "reason": "Menu has no native entry yet (ticket 57); the example comes with it."
     },
     {
-      "component": "toolbar",
-      "example": "select",
-      "feature": "A select opened from a toolbar button",
-      "reason": "Select has no native entry yet (ticket 13); the example comes with it."
-    },
-    {
       "component": "collapsible",
       "example": "find-in-page",
       "feature": "Find in page revealing a hidden panel",
@@ -2313,18 +2687,6 @@
       "example": "rtl",
       "feature": "A direction for part of the screen",
       "reason": "React Native has one direction for the whole app, from I18nManager."
-    },
-    {
-      "component": "calendar",
-      "example": "month-year-select",
-      "feature": "Native selects of the months and years",
-      "reason": "Native has no select element, so the month and year select parts aren't rendered."
-    },
-    {
-      "component": "calendar",
-      "example": "custom-select",
-      "feature": "A styled Select for the month and year",
-      "reason": "Select has no native entry yet (ticket 13); the example comes with it."
     },
     {
       "component": "accordion",
@@ -2493,6 +2855,90 @@
       "example": "rtl",
       "feature": "A direction for part of the screen",
       "reason": "React Native has one direction for the whole app, from I18nManager; a right-to-left app pages from the right with no prop."
+    },
+    {
+      "component": "autocomplete",
+      "example": "form",
+      "feature": "Form submission and reset",
+      "reason": "Native has no forms: name, form and required are left out of the native types, and the app reads the text from onValueChange or onSubmit."
+    },
+    {
+      "component": "autocomplete",
+      "example": "presentation",
+      "feature": "Presenting as a sheet",
+      "reason": "The sheet presentation is the /sheet entry (ticket 16); without it the suggestions present as a popover."
+    },
+    {
+      "component": "autocomplete",
+      "example": "rtl",
+      "feature": "A direction for part of the screen",
+      "reason": "React Native has one direction for the whole app, from I18nManager."
+    },
+    {
+      "component": "listbox",
+      "example": "activation",
+      "feature": "Selection that follows arrow keys, with Ctrl or ⌘ adding and Shift ranges",
+      "reason": "Native builds no arrow keys inside a composite and reports no modifier keys: a press always toggles an option of a multiple list."
+    },
+    {
+      "component": "listbox",
+      "example": "form",
+      "feature": "Form submission, reset and required",
+      "reason": "Native has no forms: name and form are left out of the native types, and the app reads the value from onValueChange."
+    },
+    {
+      "component": "listbox",
+      "example": "manual",
+      "feature": "Arrow keys moving focus without selecting",
+      "reason": "Native builds no arrow keys inside a composite: an option selects when it's activated."
+    },
+    {
+      "component": "listbox",
+      "example": "rtl",
+      "feature": "A direction for part of the screen",
+      "reason": "React Native has one direction for the whole app, from I18nManager."
+    },
+    {
+      "component": "select",
+      "example": "align-item",
+      "feature": "The selected item lined up over the trigger",
+      "reason": "alignItemWithTrigger falls back to opening below for touch, and native is all touch, so it's left out of the native content props."
+    },
+    {
+      "component": "select",
+      "example": "container",
+      "feature": "A portal container for the list",
+      "reason": "Native has no portals: a non-modal list renders in the app's OverlayHost, a modal one in a Modal."
+    },
+    {
+      "component": "select",
+      "example": "form",
+      "feature": "Form submission, reset and autofill",
+      "reason": "Native has no forms: name, form and autoComplete are left out of the native types, and the app reads the value from onValueChange."
+    },
+    {
+      "component": "select",
+      "example": "invalid",
+      "feature": "Validity from a required select on submit, with a field's error",
+      "reason": "Native has no forms and computes no validity."
+    },
+    {
+      "component": "select",
+      "example": "presentation",
+      "feature": "Presenting as a sheet",
+      "reason": "The sheet presentation is the /sheet entry (ticket 16); without it a select presents as a popover."
+    },
+    {
+      "component": "select",
+      "example": "rtl",
+      "feature": "A direction for part of the screen",
+      "reason": "React Native has one direction for the whole app, from I18nManager."
+    },
+    {
+      "component": "date-input",
+      "example": "form",
+      "feature": "Form submission and reset",
+      "reason": "Native has no forms: the app reads values from change callbacks."
     }
   ]
 }

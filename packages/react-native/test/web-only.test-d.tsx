@@ -4,6 +4,7 @@ import { dialog as dialogPrimitive } from "@ui-sdk/core/dialog"
 import { radioGroup } from "@ui-sdk/core/radio"
 import { rating } from "@ui-sdk/core/rating"
 import { segmentedControl } from "@ui-sdk/core/segmented-control"
+import { listbox } from "@ui-sdk/core/listbox"
 import { select } from "@ui-sdk/core/select"
 import { switchPrimitive } from "@ui-sdk/core/switch"
 import { Pressable, TextInput, View } from "react-native"
@@ -16,6 +17,8 @@ import type * as DrawerEntry from "../src/drawer"
 import { Field, FieldError, FieldLabel } from "../src/field"
 import { FileInput, FileInputTrigger } from "../src/file-input"
 import type * as FileInputEntry from "../src/file-input"
+import { DateInput } from "../src/date-input"
+import { Listbox } from "../src/listbox"
 import { NumberInput } from "../src/number-input"
 import { OTPInput } from "../src/otp-input"
 import { Pagination } from "../src/pagination"
@@ -27,6 +30,7 @@ import {
   SegmentedControlItem,
 } from "../src/segmented-control"
 import type * as SwitchEntry from "../src/switch"
+import { TimeInput } from "../src/time-input"
 import { Switch, SwitchThumb } from "../src/switch"
 import { Toggle } from "../src/toggle"
 import {
@@ -84,6 +88,16 @@ createParts(segmentedControl, { input: View })
 createParts(checkboxGroup, { "group-input": View })
 // @ts-expect-error A select's hidden value input can't be given a host.
 createParts(select, { "value-input": View })
+// @ts-expect-error A listbox's hidden form input can't be given a host.
+createParts(listbox, { "form-input": View })
+
+const listboxes = [
+  <Listbox aria-label="Fruit" multiple defaultValue={["apple"]} readOnly />,
+  // @ts-expect-error `name` has no native meaning.
+  <Listbox aria-label="Fruit" name="fruit" />,
+  // @ts-expect-error `form` has no native meaning.
+  <Listbox aria-label="Fruit" form="order" />,
+]
 
 const { Input: ComboboxInput } = createParts(combobox, {
   input: TextInput,
@@ -194,6 +208,15 @@ const numbers = [
   <NumberInput form="order" />,
   // @ts-expect-error there's no mouse wheel to step with.
   <NumberInput wheel />,
+]
+
+const segmented = [
+  <DateInput min="2026-01-01" granularity="minute" required />,
+  <TimeInput hourCycle={12} />,
+  // @ts-expect-error `name` has no native meaning.
+  <DateInput name="start" />,
+  // @ts-expect-error `form` has no native meaning.
+  <TimeInput form="booking" />,
 ]
 
 const fields = [
@@ -325,6 +348,7 @@ const navigationMenus = [
 export {
   codes,
   numbers,
+  segmented,
   ComboboxInput,
   dialogEntries,
   type DialogShortcut,
@@ -336,6 +360,7 @@ export {
   type FileInputHiddenInput,
   files,
   hoverCards,
+  listboxes,
   navigationMenus,
   NativeDialog,
   NativeSwitch,

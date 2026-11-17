@@ -6,6 +6,12 @@
  * @module
  */
 export { accordionNative } from "./components/accordion/accordion-native"
+export {
+  autocompleteNative,
+  pressAutocompleteTrigger,
+  submitAutocomplete,
+  typeAutocomplete,
+} from "./components/autocomplete/autocomplete-native"
 export { calendarNative } from "./components/calendar/calendar-native"
 export {
   carouselNative,
@@ -18,6 +24,7 @@ export {
   nativeColorPicker,
 } from "./components/color-picker/color-picker-native"
 export { collapsibleNative } from "./components/collapsible/collapsible-native"
+export { dateInputNative } from "./components/date-input/date-input-native"
 export {
   datePickerNative,
   datePickerText,
@@ -27,6 +34,10 @@ export {
   bindTransferList,
   bindTransferItem,
 } from "./foundation/drag-and-drop/drag-and-drop-native"
+export {
+  imageCropperNative,
+  nativeImageCropper,
+} from "./components/image-cropper/image-cropper-native"
 export { gaugeNative } from "./foundation/gauge/gauge-native"
 export { hoverCardNative } from "./components/hover-card/hover-card-native"
 export {
@@ -42,6 +53,10 @@ export { drawerNative } from "./components/drawer/drawer-native"
 export { fieldNative } from "./components/field/field-native"
 export { ratingNative } from "./components/rating/rating-native"
 export {
+  focusListboxItem,
+  listboxNative,
+} from "./components/listbox/listbox-root-native"
+export {
   nativeResizable,
   resizableNative,
 } from "./components/resizable/resizable-native"
@@ -52,6 +67,10 @@ export {
   type NativeThumb,
   nativeScrollView,
 } from "./components/scroll-area/scroll-area-native"
+export {
+  pressSelectTrigger,
+  selectNative,
+} from "./components/select/select-native"
 export { segmentedControlNative } from "./components/segmented-control/segmented-control-native"
 export { sliderNative } from "./components/slider/slider-native"
 export { tabsNative } from "./components/tabs/tabs-native"
@@ -61,6 +80,7 @@ export {
   type NativeToastSwipe,
   toastNative,
 } from "./components/toast/toast-native"
+export { timelineNative } from "./components/timeline/timeline-native"
 export { toggleNative } from "./components/toggle/toggle-native"
 export { toolbarNative } from "./components/toolbar/toolbar-native"
 export {

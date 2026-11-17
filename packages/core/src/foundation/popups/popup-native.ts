@@ -59,6 +59,12 @@ function pressTrigger(part: Part<any, PopupApi>, source: ChangeSource) {
   )
 }
 
+// A component whose api keeps its own internals, like Select, holds the
+// popup's under `popupCore`.
+const popupCoreOf = (api: PopupParts) =>
+  (api.internal as { popupCore?: PopupParts["internal"] }).popupCore ??
+  api.internal
+
 function partIn(internal: PopupParts["internal"], slot: string, key?: string) {
   let first: Part | undefined
   for (const part of internal.parts()) {
@@ -78,14 +84,14 @@ function partIn(internal: PopupParts["internal"], slot: string, key?: string) {
  * layer, back, escape and outside press from the host's input, the flags
  * the title, description and trigger set, focus on open and its return on
  * close, and the content held mounted until its exit ends. `focus` picks the
- * part focus goes to on open; `escape` restates a popup's own Escape rule,
+ * part focus goes to on open, or null to leave it; `escape` restates a popup's own Escape rule,
  * with whether the gesture reached its content.
  */
 function popupNative<Api extends PopupParts>({
   focus,
   escape,
 }: {
-  focus?: (api: Api, plan: FocusPlan) => Part | undefined
+  focus?: (api: Api, plan: FocusPlan) => Part | null | undefined
   escape?: (api: Api, inside: boolean) => void
 } = {}) {
   const behavior: NativeBehavior<Api> = {
@@ -95,7 +101,7 @@ function popupNative<Api extends PopupParts>({
       flagWhileBound(part.store, "described", { now: true }),
     content(part) {
       const { api, store } = part
-      const { internal } = api
+      const internal = popupCoreOf(api)
       const rules = resolveBehavior(internal.preset.behavior, {})
       settleFlag(store, "titled")
       const release = holdExit(store)
@@ -126,7 +132,11 @@ function popupNative<Api extends PopupParts>({
         ) {
           return
         }
-        nativeHost()?.focus(focus?.(api, plan) ?? part)
+        const target = focus?.(api, plan)
+        if (target === null) {
+          return
+        }
+        nativeHost()?.focus(target ?? part)
         entered = true
       }
 
@@ -233,4 +243,4 @@ function popupNative<Api extends PopupParts>({
   return behavior
 }
 
-export { partIn, popupNative, pressTrigger }
+export { openerBySource, partIn, popupNative, pressTrigger }
