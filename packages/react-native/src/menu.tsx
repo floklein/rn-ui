@@ -46,6 +46,7 @@ import {
   Text,
   View,
 } from "react-native"
+import { carry } from "./carried-context"
 import {
   hasChild,
   itemLabel,
@@ -115,14 +116,23 @@ type Clashing = "value" | "defaultValue" | "onChange" | "onSelect"
 
 type MenuHandle = PrimitiveHandle<MenuPrimitive>
 
-const GroupContext = React.createContext<string | null>(null)
-const RadioGroupContext = React.createContext<string | null>(null)
+const GroupContext = carry(
+  "MenuGroup",
+  React.createContext<string | null>(null)
+)
+const RadioGroupContext = carry(
+  "MenuRadioGroup",
+  React.createContext<string | null>(null)
+)
 // The checkbox or radio item an indicator belongs to.
-const ItemContext = React.createContext<{
-  item: "checkbox-item" | "radio-item"
-  itemKey: string
-  group?: string
-} | null>(null)
+const ItemContext = carry(
+  "MenuItem",
+  React.createContext<{
+    item: "checkbox-item" | "radio-item"
+    itemKey: string
+    group?: string
+  } | null>(null)
+)
 
 const useMenu = () => useHandle(menu) as MenuHandle
 

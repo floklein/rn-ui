@@ -1188,7 +1188,7 @@
       "file": "packages/core/src/components/menu/menu-api.ts",
       "mirrors": ["packages/core/src/components/menu/menu-api.ts"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
-      "why": "internal.popupCore holds the popup's own internals (createPopup's preset, parts, rules, label, trigger slot), which popup-native.ts and the adapter's placement read; Menu's own internal replaces createPopup's, as Select's does. The controller's focus() calls focusPart, which focuses the trigger element as before on the web and the trigger part through the native host."
+      "why": "internal.popupCore holds the popup's own internals (createPopup's preset, parts, rules, label, trigger slot), which popup-native.ts and the adapter's placement read; Menu's own internal replaces createPopup's, as Select's does. contextOpen names its trigger-press reason, which the web derives from the event and a native long press has none of. The controller's focus() calls focusPart, which focuses the trigger element as before on the web and the trigger part through the native host."
     }
   ],
   "components": {

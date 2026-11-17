@@ -1055,6 +1055,7 @@ function menuApiBody(
       focus: by === "keyboard" ? "first" : "popup",
       event,
       by,
+      reason: "trigger-press",
       anchor: at,
       trigger: key,
       payload,

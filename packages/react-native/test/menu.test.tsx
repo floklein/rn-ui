@@ -270,9 +270,10 @@ test("a submenu opens beside its trigger item, and its item closes the whole men
 })
 
 test("a long press on a context area opens the menu at the touch", async () => {
+  const onOpenChange = jest.fn()
   await render(
     <OverlayHost>
-      <Menu>
+      <Menu onOpenChange={onOpenChange}>
         <MenuContextTrigger testID="area">
           <Text>Photo</Text>
         </MenuContextTrigger>
@@ -290,6 +291,10 @@ test("a long press on a context area opens the menu at the touch", async () => {
   })
   expect(screen.getByTestId("content").props.style).toEqual(
     expect.objectContaining({ left: 50, top: 304 })
+  )
+  expect(onOpenChange).toHaveBeenCalledWith(
+    true,
+    expect.objectContaining({ reason: "trigger-press" })
   )
 })
 
