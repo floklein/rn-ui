@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native"
 import { createRef } from "react"
-import { type HostInstance, Text, View } from "react-native"
+import { AccessibilityInfo, type HostInstance, Text, View } from "react-native"
 import {
   createNavigationMenuController,
   NavigationMenu,
@@ -635,4 +635,36 @@ test("without a viewport, kept-mounted content stays in its item while closed an
   expect(screen.getByTestId("screen")).not.toContainElement(
     screen.getByText("Introduction")
   )
+})
+
+test("a screen reader's open moves it into the panel, and back closes it onto the trigger", async () => {
+  const focused = jest.mocked(AccessibilityInfo.sendAccessibilityEvent)
+  const screenReader = jest
+    .mocked(AccessibilityInfo.addEventListener)
+    .mock.calls.find(([event]) => event === "screenReaderChanged")![1] as (
+    on: boolean
+  ) => void
+  await act(() => screenReader(true))
+  try {
+    await render(<Example />)
+    focused.mockClear()
+    const lastFocused = () =>
+      (focused.mock.lastCall?.[0] as { props: { testID?: string } } | undefined)
+        ?.props.testID
+    await press("trigger-guides")
+    expect(lastFocused()).toBe("content-guides")
+    await act(() => layerInput()!.back())
+    expect(lastFocused()).toBe("trigger-guides")
+  } finally {
+    await act(() => screenReader(false))
+  }
+})
+
+test("a touch open leaves the screen reader where it is", async () => {
+  const focused = jest.mocked(AccessibilityInfo.sendAccessibilityEvent)
+  await render(<Example />)
+  focused.mockClear()
+  await press("trigger-guides")
+  await act(() => layerInput()!.back())
+  expect(focused).not.toHaveBeenCalled()
 })

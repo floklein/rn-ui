@@ -1,5 +1,8 @@
 import { type ChangeSource, withSource } from "../../foundation/kernel/details"
-import type { NativeBehavior } from "../../foundation/kernel/native-host"
+import {
+  type NativeBehavior,
+  nativeHost,
+} from "../../foundation/kernel/native-host"
 import type { Part } from "../../foundation/kernel/primitive-types"
 import { holdExit, onSettled } from "../../foundation/motion/presence-native"
 import { activeLayers, pushLayer } from "../../foundation/platform/layers"
@@ -22,6 +25,9 @@ const openerBySource: Partial<Record<ChangeSource, PopupOpener>> = {
   virtual: "keyboard",
 }
 
+// Menus whose panel the screen reader was moved into, so closing returns it.
+const entered = new WeakSet<NavigationMenuApi>()
+
 const dismiss = (
   api: NavigationMenuApi,
   reason: PopupCloseReason,
@@ -31,9 +37,10 @@ const dismiss = (
 /**
  * Navigation Menu's behavior on the native host. While a panel is open the
  * menu is one layer, which back, the escape gesture and an outside press
- * close; focus goes back to the trigger only after the escape gesture
- * reached the panel. A content holds its surface's close until the adapter's
- * presence ends its exit, and one another item took over leaves then.
+ * close. A screen reader's open moves it into the panel, which renders after
+ * the rest of the screen; back or the escape gesture then returns it to the
+ * trigger. A content holds its surface's close until the adapter's presence
+ * ends its exit, and one another item took over leaves then.
  * @experimental
  */
 const navigationMenuNative: NativeBehavior<NavigationMenuApi> = {
@@ -42,9 +49,18 @@ const navigationMenuNative: NativeBehavior<NavigationMenuApi> = {
   root(part: MenuPart) {
     const { api, store } = part
     let hide: (() => void) | undefined
+    const closeOntoTrigger = (reason: PopupCloseReason, inside: boolean) => {
+      const open = store.get().value
+      const returns = inside || entered.has(api)
+      dismiss(api, reason, reason === "back" ? "touch" : "virtual")
+      if (returns && open !== null && store.get().value === null) {
+        api.focus(open)
+      }
+    }
     const sync = () => {
       const { value } = store.get()
       if (value === null) {
+        entered.delete(api)
         hide?.()
         hide = undefined
         return
@@ -59,14 +75,9 @@ const navigationMenuNative: NativeBehavior<NavigationMenuApi> = {
         component: "navigation-menu",
         id: part.id,
         contains: () => false,
-        onBack: () => dismiss(api, "back", "touch"),
-        onEscapeGesture(within) {
-          const open = store.get().value
-          dismiss(api, "escape-key", "virtual")
-          if (within === api && open !== null && store.get().value === null) {
-            api.focus(open)
-          }
-        },
+        onBack: () => closeOntoTrigger("back", false),
+        onEscapeGesture: (within) =>
+          closeOntoTrigger("escape-key", within === api),
         api,
         onPressOutside: () => dismiss(api, "outside-press", "touch"),
       }
@@ -103,6 +114,13 @@ const navigationMenuNative: NativeBehavior<NavigationMenuApi> = {
       }
     })
     hold()
+    if (
+      store.get().value === key &&
+      api.internal.surface().opener() === "keyboard"
+    ) {
+      nativeHost()?.focus(part)
+      entered.add(api)
+    }
     const unsubscribe = store.subscribe(hold)
     return () => {
       unsubscribe()

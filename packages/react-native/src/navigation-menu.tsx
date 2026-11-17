@@ -322,6 +322,7 @@ function NavigationMenuTrigger({
     mergeProps(
       {
         ref: register(menu.triggers, value),
+        onLayout: () => menu.laidOut.forEach((listener) => listener()),
         onPointerEnter: (event: PointerEvent) =>
           internal.hoverEnter(pointer(event), value, disabled),
         onPointerLeave: (event: PointerEvent) =>

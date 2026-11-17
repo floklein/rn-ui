@@ -1065,7 +1065,7 @@
         "packages/core/src/foundation/popups/popup-features.ts"
       ],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
-      "why": "What the surfaces' bind orchestrates through the popup layer: while a panel is open the menu is one layer, which back, the escape gesture and an outside press close, with focus back on the trigger only after the escape gesture reached the panel; a content holds its surface's close (the lens's afterExit) until the adapter's presence ends its exit, and one another item took over leaves the exiting list then, where bindInViewport's animateOut removed it. nativeNavigationMenu stands for bindViewport's viewport flag, the link's click listener (bindLink), the trigger's press with its opener, and the placement defaults placement() reads from the orientation."
+      "why": "What the surfaces' bind orchestrates through the popup layer: while a panel is open the menu is one layer, which back, the escape gesture and an outside press close; a keyboard open (a screen reader's press) moves focus into the content, which the DOM host leaves to Tab from the trigger, and back or the escape gesture then returns it to the trigger; a content holds its surface's close (the lens's afterExit) until the adapter's presence ends its exit, and one another item took over leaves the exiting list then, where bindInViewport's animateOut removed it. nativeNavigationMenu stands for bindViewport's viewport flag, the link's click listener (bindLink), the trigger's press with its opener, and the placement defaults placement() reads from the orientation."
     },
     {
       "kind": "twin",

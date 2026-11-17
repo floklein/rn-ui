@@ -178,7 +178,7 @@ A [controller](#controller), from `createNavigationMenuController()`, opens, clo
 
 ## Keep Mounted
 
-Closed contents leave by default. `keepMounted` keeps one in its item, hidden and out of screen readers' reach, and it moves into the viewport when it opens. `hiddenUntilFound` does the same: native has no find in page.
+Closed contents leave by default. `keepMounted` keeps one in its item, hidden and out of screen readers' reach, and it moves into the viewport when it opens, mounting again there, as it does in React on the web: state inside it starts over. `hiddenUntilFound` does the same: native has no find in page.
 
 ## Custom Rendering
 
@@ -386,17 +386,17 @@ Create one with `createNavigationMenuController()` and pass it as `controller`. 
 
 ## Accessibility
 
-Each trigger is a button whose expanded state says whether its panel is open, and each link has the link role, named by its text. React Native has no navigation landmark, so the menu itself is a plain view. A panel is a plain view whose links a screen reader reaches while it's open; the rest of the screen stays reachable. Opening a panel leaves the screen reader on its trigger, and it goes back there only after VoiceOver's escape gesture on the panel. TalkBack's expand and collapse actions on a trigger open and close its panel. The indicator is hidden from screen readers.
+Each trigger is a button whose expanded state says whether its panel is open, and each link has the link role, named by its text. React Native has no navigation landmark, so the menu itself is a plain view. A panel is a plain view that renders in the `OverlayHost`, after the rest of the screen, which stays reachable. So a screen reader's press on a trigger moves VoiceOver or TalkBack into the panel, and back or VoiceOver's escape gesture closes it and returns to the trigger; a touch open leaves the screen reader where it is. TalkBack's expand and collapse actions on a trigger open and close its panel. The indicator is hidden from screen readers.
 
 ### Keyboard
 
 With a hardware keyboard, with iOS Full Keyboard Access or on Android:
 
-| Key    | Does                                                         |
-| ------ | ------------------------------------------------------------ |
-| Tab    | Moves through the triggers, links and an open panel's links  |
-| Space  | Opens or closes a trigger's panel, and presses a link        |
-| Enter  | Does the same, on Android only                               |
-| Escape | Closes the open panel where the OS routes it, like Android's |
+| Key    | Does                                                                                                     |
+| ------ | -------------------------------------------------------------------------------------------------------- |
+| Tab    | Moves through the triggers and links; on Android an open panel's links come after the rest of the screen |
+| Space  | Opens or closes a trigger's panel, and presses a link                                                    |
+| Enter  | Does the same, on Android only                                                                           |
+| Escape | Closes the open panel where the OS routes it, like Android's                                             |
 
 The arrow keys, Home and End don't move between items on native.
