@@ -57,6 +57,7 @@
     "./segmented-control": "./src/segmented-control.tsx",
     "./select": "./src/select.tsx",
     "./separator": "./src/separator.tsx",
+    "./sheet": "./src/sheet.tsx",
     "./slider": "./src/slider.tsx",
     "./switch": "./src/switch.tsx",
     "./tabs": "./src/tabs.tsx",
@@ -71,7 +72,9 @@
   },
   "sideEffects": [
     "./src/native-host.ts",
-    "./dist/native-host.js"
+    "./src/sheet.tsx",
+    "./dist/native-host.js",
+    "./dist/sheet.js"
   ],
   "files": [
     "dist",
@@ -239,6 +242,10 @@
       "./separator": {
         "types": "./dist/separator.d.ts",
         "default": "./dist/separator.js"
+      },
+      "./sheet": {
+        "types": "./dist/sheet.d.ts",
+        "default": "./dist/sheet.js"
       },
       "./slider": {
         "types": "./dist/slider.d.ts",

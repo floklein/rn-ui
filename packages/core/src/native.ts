@@ -85,4 +85,5 @@ export {
   type NativeSheetView,
 } from "./foundation/popups/native-sheet"
 export { placeNative } from "./foundation/popups/placement-native"
+export { presentSheets } from "./foundation/popups/present-sheets"
 export { pressTrigger } from "./foundation/popups/popup-native"

@@ -19,7 +19,28 @@ import {
 const closeDelayFloor = 100
 
 type PopupHandle = PrimitiveHandle<any> & {
-  state: { mounted: boolean; modal: unknown }
+  state: { mounted: boolean; modal: unknown; presentation?: string }
+}
+
+// The sheet entry's, once the app imports it: the sheet a popup presented as
+// one renders in, and the exit its content waits on while the sheet slides out.
+const sheetPresentation: {
+  Sheet?: React.ComponentType<{
+    handle: PopupHandle
+    backdrop: React.ReactNode
+    children: React.ReactNode
+  }>
+  exit?: (api: object) => (done: () => void) => void
+} = {}
+
+const presentsAsSheet = (handle: PopupHandle) =>
+  handle.state.presentation === "sheet" && !!sheetPresentation.Sheet
+
+function sheetExit(
+  handle: PopupHandle,
+  onExit: ((done: () => void) => void) | undefined
+) {
+  return presentsAsSheet(handle) ? sheetPresentation.exit!(handle.api) : onExit
 }
 
 // The backdrop and content, which the root renders together in a host, or in
@@ -89,6 +110,24 @@ function PopupLayer({
     handle.instance.subscribe,
     () => handle.state.mounted
   )
+  const Sheet = presentsAsSheet(handle) ? sheetPresentation.Sheet! : undefined
+  const shown = Sheet ? (
+    <Sheet handle={handle} backdrop={backdrop}>
+      {content}
+    </Sheet>
+  ) : (
+    <>
+      {pressOutside && (
+        <Pressable
+          accessible={false}
+          style={StyleSheet.absoluteFill}
+          onPress={() => layerInput()?.outsidePress()}
+        />
+      )}
+      {backdrop}
+      {content}
+    </>
+  )
   const layer = modal ? (
     <Modal
       visible={mounted && !!content}
@@ -101,24 +140,11 @@ function PopupLayer({
       }}
     >
       <Root>
-        <ModalHost>
-          {pressOutside && (
-            <Pressable
-              accessible={false}
-              style={StyleSheet.absoluteFill}
-              onPress={() => layerInput()?.outsidePress()}
-            />
-          )}
-          {backdrop}
-          {content}
-        </ModalHost>
+        <ModalHost>{shown}</ModalHost>
       </Root>
     </Modal>
   ) : (
-    <>
-      {backdrop}
-      {content}
-    </>
+    shown
   )
   return useHosted(layer, mounted, {
     component: handle.primitive.name,
@@ -197,5 +223,8 @@ export {
   OutletContext,
   PopupLayer,
   popupTrigger,
+  presentsAsSheet,
+  sheetExit,
+  sheetPresentation,
   useOutlet,
 }

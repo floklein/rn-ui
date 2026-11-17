@@ -51,20 +51,26 @@ describe("@ui-sdk/react-native", () => {
     expect(manifest.dependencies).toBeUndefined()
   })
 
-  test("Gesture Handler is imported by Drawer's entry alone, which no other module imports", () => {
+  test("Gesture Handler is imported by the sheet frame alone, which only Drawer's entry and the sheet entry import", () => {
     const sourceDir = path.join(packageDir, "src")
-    const importers = readdirSync(sourceDir).filter((file) =>
-      readFileSync(path.join(sourceDir, file), "utf8").includes(
-        'from "react-native-gesture-handler"'
+    const importersOf = (module: string) =>
+      readdirSync(sourceDir).filter((file) =>
+        readFileSync(path.join(sourceDir, file), "utf8").includes(
+          `from "${module}"`
+        )
       )
-    )
-    expect(importers).toEqual(["drawer.tsx"])
-    const drawerImporters = readdirSync(sourceDir).filter((file) =>
-      readFileSync(path.join(sourceDir, file), "utf8").includes(
-        'from "./drawer"'
+    expect(importersOf("react-native-gesture-handler")).toEqual([
+      "sheet-frame.tsx",
+    ])
+    expect(importersOf("./sheet-frame")).toEqual(["drawer.tsx", "sheet.tsx"])
+    expect(importersOf("./drawer")).toEqual([])
+    expect(
+      readdirSync(sourceDir).filter((file) =>
+        readFileSync(path.join(sourceDir, file), "utf8").includes(
+          'import "./sheet"'
+        )
       )
-    )
-    expect(drawerImporters).toEqual([])
+    ).toEqual([])
   })
 
   test("every module is exported or used by another module", () => {

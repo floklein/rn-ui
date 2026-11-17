@@ -52,6 +52,8 @@ import {
   type Outlet,
   OutletContext,
   PopupLayer,
+  presentsAsSheet,
+  sheetExit,
   useOutlet,
 } from "./popup-parts"
 import { mergeProps, renderElement, withState } from "./render-element"
@@ -423,6 +425,7 @@ function PlacedContent({
   anchor,
   keepMounted,
   children,
+  onExit,
   ...props
 }: ContentPartProps) {
   const handle = useHandle(select)
@@ -430,11 +433,12 @@ function PlacedContent({
     handle.instance.subscribe,
     () => handle.state.mounted
   )
+  const sheet = presentsAsSheet(handle)
   const placement = usePlacement(
     popupApiOf(handle.api),
     useHost(),
     props.style,
-    mounted
+    mounted && !sheet
   )
   const placed = usePlaced(placement)
   const body = (
@@ -463,12 +467,14 @@ function PlacedContent({
     mergeProps(
       {
         ref: placement.content,
-        style: {
-          position: "absolute",
-          top: placed?.y,
-          opacity: placed ? undefined : 0,
-          ...(placed && fromLeft(placed.x)),
-        },
+        style: sheet
+          ? undefined
+          : {
+              position: "absolute",
+              top: placed?.y,
+              opacity: placed ? undefined : 0,
+              ...(placed && fromLeft(placed.x)),
+            },
         // The Modal's host isolates it, popups beside it included.
         accessibilityViewIsModal: false,
         onAccessibilityEscape: () => layerInput()?.escape(handle.api),
@@ -480,7 +486,8 @@ function PlacedContent({
           { ...props, children: body },
           () => ({ ...placed?.state })
         ),
-      }
+      },
+      { onExit: sheetExit(handle, onExit) }
     ),
     View
   )

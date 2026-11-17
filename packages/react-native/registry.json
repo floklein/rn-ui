@@ -359,7 +359,7 @@
       "file": "scripts/size.mjs",
       "mirrors": ["scripts/size.mjs"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
-      "why": "Core's native entry is skipped like renderer and testing, since no app ships it. A react-native adapter row that bundles native twins, with no budget needed for registry-pending components."
+      "why": "Core's native entry is skipped like renderer and testing, since no app ships it. A react-native adapter row that bundles native twins, with no budget needed for registry-pending components. Fails a react-native entry other than Drawer's and the sheet entry that imports Gesture Handler."
     },
     {
       "kind": "edit",
@@ -812,6 +812,20 @@
       ],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
       "why": "What the content's bind orchestrates: the sheet attached before the popup layer shows, and Dialog's focus and Escape rules; the handle's arrow keys as a screen reader's increment and decrement."
+    },
+    {
+      "kind": "twin",
+      "file": "packages/core/src/foundation/popups/presentation.native.ts",
+      "mirrors": ["packages/core/src/foundation/popups/presentation.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "Resolves a popup's presentation where the DOM module reads media queries and lazily loads the sheet: the sheet only once the app imported the sheet entry (a development warning otherwise), and \"auto\" by the entry's phone-sized check. Binding as a sheet and the sheet input are the native behavior's and the adapter's."
+    },
+    {
+      "kind": "behavior",
+      "file": "packages/core/src/foundation/popups/present-sheets.ts",
+      "mirrors": ["packages/core/src/foundation/popups/sheet-presentation.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "showSheet for the native host: a popup presented as a sheet attaches the native sheet to its content as its layer shows, with its dismissal and rules' sheet config, a swipe that requests the close (and snaps back when refused), and the sheet stacked on its parent layer's. Registered by the sheet entry so popup entries carry none of it. The DOM's backdrop styling and drill-in are left out."
     },
     {
       "kind": "behavior",

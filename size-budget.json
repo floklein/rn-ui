@@ -468,6 +468,7 @@
   "@ui-sdk/react-native/select": 51148,
   "@ui-sdk/react-native/select (lazy)": 6081,
   "@ui-sdk/react-native/separator": 11150,
+  "@ui-sdk/react-native/sheet": 9282,
   "@ui-sdk/react-native/switch": 14052,
   "@ui-sdk/react-native/tabs": 21426,
   "@ui-sdk/react-native/testing": 8687,
