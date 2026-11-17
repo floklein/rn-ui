@@ -40,6 +40,7 @@
     "./hover-card": "./src/hover-card.tsx",
     "./input": "./src/input.tsx",
     "./label": "./src/label.tsx",
+    "./menu": "./src/menu.tsx",
     "./meter": "./src/meter.tsx",
     "./number-input": "./src/number-input.tsx",
     "./observe": "./src/observe.ts",
@@ -170,6 +171,10 @@
       "./label": {
         "types": "./dist/label.d.ts",
         "default": "./dist/label.js"
+      },
+      "./menu": {
+        "types": "./dist/menu.d.ts",
+        "default": "./dist/menu.js"
       },
       "./meter": {
         "types": "./dist/meter.d.ts",

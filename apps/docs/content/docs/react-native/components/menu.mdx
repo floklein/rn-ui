@@ -1,0 +1,487 @@
+---
+title: Menu
+description: Choose actions and settings from a button or a long press, in a list placed against what opened it.
+---
+
+Start with a trigger and a few actions. Add groups, checkboxes, radio choices or submenus as the task grows. The menu handles opening, placement, dismissal and what screen readers hear. You provide the parts and styles.
+
+<ComponentExample
+  name="menu/basic"
+  caption="Tap Open Menu and choose an item. The menu closes and the log shows your choice."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/react-native @ui-sdk/core
+```
+
+By default the menu renders in a React Native `Modal`. With `modal={false}` it renders in the [`OverlayHost`](../installation#wrap-your-app) that wraps your app; without one, it renders in place and warns in development.
+
+## Composition
+
+Use the following composition to build a `Menu`:
+
+```text
+Menu
+├── MenuTrigger
+└── MenuContent
+    ├── MenuItem
+    └── MenuItem
+```
+
+`MenuTrigger`, `MenuContextTrigger`, `MenuItem`, `MenuCheckboxItem`, `MenuRadioItem` and `MenuSubTrigger` render a `Pressable`, `MenuGroupLabel` a `Text`, and the other parts a `View`. Text inside a `Pressable` or `View` part goes in a `Text` you write. The content renders in a `Modal` or in the `OverlayHost`, so context from your own provider placed between `Menu` and `MenuContent` doesn't reach it: put it above your app's `OverlayHost` or inside the content. The library's own context does reach it.
+
+Give items a `value` and handle `onAction` on the menu to run the chosen command. Return a promise from `onAction` or an item's `onSelect` to keep the item pending: it reads as busy and disabled, the menu stays open, and choosing it again does nothing until the promise settles. The menu closes once it resolves. A rejection keeps it open and puts the reason in the item's `error` state until the next try. After a second, screen readers hear `pendingAnnouncement`, "Loading" by default.
+
+## Usage
+
+Import the parts and put them together. The content is placed for you, so give it a size and a look, not a position:
+
+```tsx
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+} from "@ui-sdk/react-native/menu"
+import { StyleSheet, Text } from "react-native"
+
+function Example() {
+  return (
+    <Menu onAction={(value) => console.log(value)}>
+      <MenuTrigger style={styles.trigger}>
+        <Text>Actions</Text>
+      </MenuTrigger>
+      <MenuContent style={styles.content}>
+        <MenuItem value="rename" style={styles.item}>
+          <Text>Rename</Text>
+        </MenuItem>
+        <MenuItem value="duplicate" style={styles.item}>
+          <Text>Duplicate</Text>
+        </MenuItem>
+      </MenuContent>
+    </Menu>
+  )
+}
+
+const styles = StyleSheet.create({
+  trigger: { minHeight: 44, justifyContent: "center", paddingHorizontal: 12 },
+  content: { width: 220, padding: 4, backgroundColor: "#ffffff" },
+  item: { minHeight: 44, justifyContent: "center", paddingHorizontal: 10 },
+})
+
+export { Example }
+```
+
+An item's label is its text, read from the `Text` inside it, or its `label` when the content holds more than its name.
+
+## Submenus
+
+Nest a `MenuSub`, `MenuSubTrigger` and `MenuSubContent` to add another level. A press on the submenu's trigger opens it beside its trigger, in the same host as the menu. Choosing an action in it closes the whole menu.
+
+<ComponentExample
+  name="menu/submenu"
+  caption="Tap Edit, then Find. Choose an action and both levels close."
+/>
+
+## Icons
+
+Put decorative icons in `MenuItemIcon`, so they aren't part of the item's label. `mirror` flips a directional icon when the app runs right to left. An icon-only item still needs an `aria-label`.
+
+<ComponentExample
+  name="menu/icons"
+  caption="Tap Share. Screen readers read each item by its text, not its icon."
+/>
+
+## Checkboxes
+
+Checkbox items toggle on their own and leave the menu open by default. Use `checked` with `onCheckedChange`, or `defaultChecked` for an uncontrolled item. `MenuItemIndicator` renders the check; `keepMounted` keeps it on screen while unchecked.
+
+<ComponentExample
+  name="menu/checkboxes"
+  caption="Tap View and toggle an option. The menu stays open so you can change several."
+/>
+
+## Radio Group
+
+Radio items choose one value in their group and leave the menu open by default. Use `value` with `onValueChange`, or `defaultValue` for an uncontrolled group. Give the group a `name` when it should identify itself in the menu's `onValueChange`.
+
+<ComponentExample
+  name="menu/radio-group"
+  caption="Tap Panel and choose a position. Only one item in the group is checked."
+/>
+
+## Context Menu
+
+`MenuContextTrigger` opens the menu at the touch on a long press. In a menu with `modal={false}`, another long press in the area moves the open menu there. A screen reader's long press, double tap and hold, opens it against the area instead, with the screen reader on its first item. Set `disabled` to turn an area off; context areas can pass a `payload` too.
+
+The area is a `Pressable`, one element for screen readers: its text is its name.
+
+<ComponentExample
+  name="menu/context-menu"
+  caption="Long-press the area. The menu opens where you touched; choose an action."
+/>
+
+## Placement
+
+The content opens on `side` of its trigger, `"bottom"` by default, lined up with its start by `align`; a submenu opens to the right, or to the left when the app runs right to left. It flips when there isn't room and shifts to stay on screen; `sideOffset`, 4 by default and 0 for a submenu, sets the gap. It's placed before its first frame and measured again while open. [Popover](./popover#placement) describes placement in full.
+
+```tsx
+<MenuContent side="right" align="start" sideOffset={8} />
+```
+
+## Closing
+
+Choosing a plain item closes the menu with the `"item-press"` reason; checkbox and radio items leave it open. `closeOnSelect` changes either default, and calling `event.preventDefault()` in an item's `onSelect` keeps it open for that one press. It also closes when:
+
+- the trigger is pressed again, with `"trigger-press"`;
+- something outside it is pressed, with `"outside-press"`;
+- Android's back button or gesture is used, with `"back"`; in a submenu, it closes only that level;
+- VoiceOver's escape gesture, a two-finger Z, is made, with `"escape-key"`.
+
+Set `dismissible={false}` to refuse those, and ask in `onDismissAttempt`.
+
+## Modal
+
+By default, `modal="pointer"`, the menu renders in a `Modal`, which hides the rest of the screen from screen readers, and a press outside only closes it. `modal={false}` renders it in the `OverlayHost` instead: the screen stays reachable, and a press outside closes the menu and still reaches what you pressed. Submenus follow their menu.
+
+```tsx
+<Menu modal={false}>
+  <MenuTrigger>
+    <Text>Actions</Text>
+  </MenuTrigger>
+  <MenuContent />
+</Menu>
+```
+
+## Focus
+
+A touch on the trigger moves the screen reader to the menu itself; a screen reader's activation moves it to the first item, and so does opening a submenu from one. When the menu closes, the screen reader moves back to the trigger, unless `finalFocus` is `"none"`. Disabled items stay reachable, so people can find them, but can't run or open a submenu.
+
+<ComponentExample
+  name="menu/disabled"
+  caption="Tap Document. The disabled items read as disabled and do nothing when pressed."
+/>
+
+## Controlled
+
+Use `open` with `onOpenChange` to own the menu. A change carries a reason, and `details.cancel()` refuses it.
+
+```tsx
+const [open, setOpen] = React.useState(false)
+
+<Menu open={open} onOpenChange={(next) => setOpen(next)}>
+  <MenuTrigger>
+    <Text>Actions</Text>
+  </MenuTrigger>
+  <MenuContent />
+</Menu>
+```
+
+## Triggers Outside the Menu
+
+Connect triggers outside the menu, like one per row, to one menu with a `createMenuController<File>()`. Each trigger passes its row as `payload`, which the content reads from its state. Only the trigger that opened it is expanded and gets the screen reader back. Code can also open it with a `payload` and an `anchor`, a view or a point; the Promise resolves when the menu closes.
+
+<ComponentExample
+  name="menu/payload"
+  caption="Tap the actions of different files. One menu shows the row it opened from."
+/>
+
+## Menus as Data
+
+`items` takes `MenuData`: actions, separators, groups, checkboxes, radio groups and submenus. A string is an item whose label and value are the string. `onCheckedChange` reports the checkbox's value in `details.value`, and `onValueChange` the radio group's name in `details.group`. Data items have no shortcuts on native.
+
+```tsx
+const fileMenu: MenuData = [
+  "Open",
+  { type: "separator" },
+  { type: "checkbox", value: "toolbar", label: "Toolbar", defaultChecked: true },
+  { type: "submenu", label: "Share", items: ["Copy link", "Email"] },
+]
+
+<Menu items={fileMenu} onAction={(value) => run(value)}>
+  <MenuTrigger>
+    <Text>File</Text>
+  </MenuTrigger>
+</Menu>
+```
+
+## Animation
+
+The content leaves through `onExit`, as in [Dialog](./dialog#animation): it stays on screen until you call `done`, or two seconds pass. Its state's `transformOrigin` is the point facing the trigger, and `onOpenChangeComplete` reports when it has finished.
+
+<ComponentExample
+  name="menu/animation"
+  caption="Tap Animated. The menu grows from the trigger, and shrinks back as it closes."
+/>
+
+## Custom Rendering
+
+Every part takes `render`, an element or a function of the native props, the part's state and `{ pressed, hovered, focused }`. Spread the props on a `Pressable` so an item keeps its role and press.
+
+## Styling
+
+Style each part with a function of its state, like `(state, { pressed }) => [styles.item, (state.highlighted || pressed) && styles.highlighted]`. An item is highlighted while it has keyboard focus. Each part receives the fields listed under [Part State](#part-state). `MenuGroup`, `MenuGroupLabel` and `MenuSeparator` have no state.
+
+## Part State
+
+### MenuTrigger [#part-state-menutrigger]
+
+<PartStateTable
+  component="menu"
+  part="trigger"
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuTriggerState"
+/>
+
+`MenuSubTrigger` receives the same fields.
+
+### MenuContextTrigger [#part-state-menucontexttrigger]
+
+<PartStateTable
+  component="menu"
+  part="context-trigger"
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuContextTriggerState"
+/>
+
+### MenuContent [#part-state-menucontent]
+
+<PartStateTable
+  component="menu"
+  part="content"
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuContentState"
+/>
+
+With `startingStyle` and `endingStyle`, described under [Animation](#animation), and what placement measured, undefined until it's first placed: `side`, `align`, `anchorWidth`, `anchorHeight`, `availableWidth`, `availableHeight` and `transformOrigin`, as on [Popover's content](./popover#part-state-popovercontent).
+
+### MenuItem [#part-state-menuitem]
+
+<PartStateTable
+  component="menu"
+  part="item"
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuItemState"
+/>
+
+### MenuCheckboxItem [#part-state-menucheckboxitem]
+
+<PartStateTable
+  component="menu"
+  part="checkbox-item"
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuCheckboxItemState"
+/>
+
+### MenuRadioGroup [#part-state-menuradiogroup]
+
+<PartStateTable
+  component="menu"
+  part="radio-group"
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuRadioGroupState"
+/>
+
+### MenuRadioItem [#part-state-menuradioitem]
+
+<PartStateTable
+  component="menu"
+  part="radio-item"
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuRadioItemState"
+/>
+
+### MenuItemIndicator [#part-state-menuitemindicator]
+
+<PartStateTable
+  component="menu"
+  part="item-indicator"
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuItemIndicatorState"
+/>
+
+### MenuItemIcon [#part-state-menuitemicon]
+
+<PartStateTable
+  component="menu"
+  part="item-icon"
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuItemIconState"
+/>
+
+## API Reference
+
+Props and callbacks are the same as below, as React Native props. Each part also takes its host's props.
+
+### Menu
+
+`container` and `itemShortcuts` don't exist on native, which has no DOM containers or keyboard shortcuts. `presentation="sheet"` and `"auto"` present as the menu until the sheet entry is imported. `modal` takes `"pointer"`, `true` or `false`.
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuOptions"
+  omit={["container", "itemShortcuts"]}
+/>
+
+### MenuTrigger
+
+A trigger outside the menu also takes `controller`. `shortcut` doesn't exist on native.
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuTriggerProps"
+  omit={["shortcut"]}
+/>
+
+### MenuContextTrigger
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuContextTriggerProps"
+/>
+
+### MenuContent
+
+`anchor` takes a view or a point in window coordinates.
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuContentProps"
+  omit={["container"]}
+/>
+
+`onExit` is described under [Animation](#animation).
+
+### MenuItem
+
+`shortcut` doesn't exist on native, and neither does `MenuShortcut`.
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuItemProps"
+  omit={["shortcut"]}
+/>
+
+### MenuCheckboxItem
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuCheckboxItemProps"
+/>
+
+### MenuRadioGroup
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuRadioGroupProps"
+/>
+
+### MenuRadioItem
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuRadioItemProps"
+/>
+
+### MenuItemIndicator
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuItemIndicatorProps"
+/>
+
+### MenuItemIcon
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuItemIconProps"
+/>
+
+### MenuSub
+
+It takes `open`, `defaultOpen`, `onOpenChange`, `onOpenChangeComplete`, `loop`, `delay` and `controller`, as `Menu` does, for its own level. Triggers outside the menu can't connect to its controller.
+
+### MenuSubTrigger
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuSubTriggerProps"
+/>
+
+### MenuSubContent
+
+It takes the same props as `MenuContent`.
+
+### MenuGroup, MenuGroupLabel and MenuSeparator
+
+These take no props of their own, only the props of the view they render.
+
+### Reasons
+
+`details.reason` says why the menu or a submenu opened or closed. `"trigger-hover"`, `"focus-out"`, `"window-blur"`, `"trigger-release"`, `"shortcut"` and `"swipe"` never happen on native:
+
+<ReasonTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuOpenChangeReason"
+/>
+
+For a payload change, it says what opened the menu or took it over:
+
+<ReasonTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuPayloadChangeReason"
+/>
+
+Checkbox items report why they toggled, in `onCheckedChange`:
+
+<ReasonTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuCheckedChangeReason"
+/>
+
+Radio groups report why their value changed, in `onValueChange`:
+
+<ReasonTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuValueChangeReason"
+/>
+
+### Controller
+
+Create one with `createMenuController<Payload>()` and pass it as `controller`, to the menu and to any triggers outside it. `open()` also takes `focus`: `"first"`, `"last"`, `"popup"` or `"none"`.
+
+<ControllerTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuController"
+/>
+
+### Events
+
+| Prop                   | On                  | Receives                                                       |
+| ---------------------- | ------------------- | -------------------------------------------------------------- |
+| `onAction`             | `Menu`              | `(value, details)`: the chosen item's value                    |
+| `onOpenChange`         | `Menu`, `MenuSub`   | `(open, details)`: the new state and the [reason](#reasons)    |
+| `onOpenChangeComplete` | `Menu`, `MenuSub`   | `(open)`, as described under [Animation](#animation)           |
+| `onPayloadChange`      | `Menu`              | `(payload, details)`: the content's new payload                |
+| `onCheckedChange`      | `Menu`, item        | `(checked, details)`: the new state and the [reason](#reasons) |
+| `onValueChange`        | `Menu`, radio group | `(value, details)`: the new value and the [reason](#reasons)   |
+| `onSelect`             | `MenuItem`          | `(event)`: call `event.preventDefault()` to keep it open       |
+| `onDismissAttempt`     | `Menu`              | `({ reason })`, when a dismissal was refused                   |
+
+## Accessibility
+
+The trigger is a button with an expanded state, which TalkBack can expand and collapse. The content has the menu role. Each item is its own element: a plain item and a submenu's trigger have the menu item role, a checkbox item the checkbox role and a radio item the radio role, each with its checked state, since React Native has no menu checkbox or radio roles. A disabled or pending item reads as disabled. A separator, an indicator and an icon are hidden from screen readers.
+
+### Keyboard
+
+With a hardware keyboard, with iOS Full Keyboard Access or on Android:
+
+| Key   | Does                                                          |
+| ----- | ------------------------------------------------------------- |
+| Tab   | Moves through the controls, and through an open menu's items  |
+| Space | Opens or closes the menu from the trigger, or chooses an item |
+| Enter | Does the same, on Android only                                |
+
+Arrow keys, Home, End and typeahead don't move through the menu: React Native doesn't report them.

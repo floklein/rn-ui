@@ -392,6 +392,7 @@ Every difference the resolutions record, by subject.
 - An alert dialog opened with a touch asks for focus on its title, as the web focuses the popup itself for touch; opened another way, on its first Close part (ticket 65).
 - A closed modal dialog's `keepMounted` content leaves the screen anyway: React Native's `Modal` renders nothing while hidden (ticket 65).
 - `persistentElements` does nothing on native, where nothing outside a `Modal` takes touches (ticket 65).
+- A Menu opens on a press, never on hover: a touch moves the screen reader to the menu, a screen reader's activation to its first item. A submenu opens on a press of its trigger and renders beside the menu in the same host, not inside its content. A context area opens the menu at the touch on a long press, and against the area on a screen reader's long press; right-click, Shift+F10, arrow keys and typeahead are absent. Its checkbox and radio items are checkboxes and radios, since React Native has no menu item checkbox or radio role (ticket 95).
 - A Select's list loads more only when its highlight reaches the last item: scrolling near the end calls nothing, since the list's `ScrollView` is the app's. `alignItemWithTrigger` is absent, as on the web for touch. A value's label is known before the list opens only from the items among the root's children, or its data `items` (ticket 70).
 - Insets are a value the app passes ([Which dependencies the native adapter may take][dependencies]).
 

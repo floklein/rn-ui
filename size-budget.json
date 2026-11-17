@@ -450,6 +450,8 @@
   "@ui-sdk/react-native/hover-card": 32289,
   "@ui-sdk/react-native/input": 14691,
   "@ui-sdk/react-native/label": 11656,
+  "@ui-sdk/react-native/menu": 45240,
+  "@ui-sdk/react-native/menu (lazy)": 6030,
   "@ui-sdk/react-native/meter": 12288,
   "@ui-sdk/react-native/number-input": 23206,
   "@ui-sdk/react-native/observe": 1534,
