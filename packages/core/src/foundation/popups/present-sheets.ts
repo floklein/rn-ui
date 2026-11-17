@@ -8,17 +8,22 @@ import { sheets } from "./native-sheet"
 import type { SheetConfig } from "./presentation"
 import { attachSheet, parentSheet, sheetLayers } from "./sheet"
 
-type Presented = PopupCore & {
+// A popup whose preset has `dismissal` carries it beside the core.
+type Dismissable = {
   dismissal?: Pick<ReturnType<typeof createDismissal>, "sheet">
 }
 
 // As the DOM host's `showSheet`: the popup keeps its layer, focus and
 // dismissal, and the sheet adds the motion and the swipe that dismisses.
-function present(part: Part, core: PopupCore, layer: Layer) {
+function present(
+  part: Part,
+  core: Pick<PopupCore, "popup" | "rules">,
+  layer: Layer
+) {
   const el = nativeElement(part)
   const { popup } = core
   const config: SheetConfig = {
-    ...(core as Presented).dismissal?.sheet,
+    ...(core as Dismissable).dismissal?.sheet,
     ...(core.rules?.bind?.() as SheetConfig | undefined),
   }
   let rest: SnapPoint | null = null

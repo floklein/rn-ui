@@ -98,7 +98,7 @@ const sheets: {
   phone?: () => boolean
   present?: (
     part: Part,
-    core: PopupCore,
+    core: Pick<PopupCore, "popup" | "rules">,
     layer: Layer
   ) => { close: () => void; destroy: () => void }
 } = {}

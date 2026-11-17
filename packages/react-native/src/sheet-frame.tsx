@@ -348,8 +348,6 @@ function useSheetGesture(
   })
 }
 
-
-// One motion per sheet, which the sheet's core moves through its bridge.
 function useSheetMotion(api: object, below?: object) {
   const [motion] = React.useState(createMotion)
   motions.set(api, motion)
@@ -392,7 +390,6 @@ const SheetRoot = ({ children }: { children: React.ReactNode }) => (
     {children}
   </GestureHandlerRootView>
 )
-
 
 // The gesture lives inside the `Modal`, beside its detector: in the
 // content's own render, attaching it re-rendered the outlet without end.
@@ -512,9 +509,7 @@ function placement(side: Side) {
   } as const
 }
 
-
 export {
-  type Motion,
   motions,
   SheetFrame,
   SheetRoot,

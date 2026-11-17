@@ -1,6 +1,13 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native"
 import { createRef } from "react"
-import { Animated, Dimensions, StyleSheet, Text, View, type HostInstance } from "react-native"
+import {
+  Animated,
+  Dimensions,
+  StyleSheet,
+  Text,
+  View,
+  type HostInstance,
+} from "react-native"
 import "../src/sheet"
 import {
   Dialog,
@@ -212,12 +219,12 @@ describe("with the sheet entry", () => {
     expect(inModal(content() as never)).toBe(true)
     expect(detector().props.handlerTags).toBeDefined()
     await fireEvent.press(
-      screen.getByRole("button", { name: "Cherry", includeHiddenElements: true })
+      screen.getByRole("button", {
+        name: "Cherry",
+        includeHiddenElements: true,
+      })
     )
-    expect(onValueChange).toHaveBeenLastCalledWith(
-      "cherry",
-      expect.anything()
-    )
+    expect(onValueChange).toHaveBeenLastCalledWith("cherry", expect.anything())
   })
 
   test("a date picker presented as a sheet shows its calendar in the sheet, unplaced", async () => {

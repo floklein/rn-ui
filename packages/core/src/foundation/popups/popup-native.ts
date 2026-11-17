@@ -201,7 +201,7 @@ function popupNative<Api extends PopupParts>({
         const cleanup = internal.rules?.onShow?.(layer)
         dropSheet()
         if (store.get().presentation === "sheet") {
-          sheet = sheets.present?.(part, internal as never, layer)
+          sheet = sheets.present?.(part, internal, layer)
         }
         hide = () => {
           hide = undefined

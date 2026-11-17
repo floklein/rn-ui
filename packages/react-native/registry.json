@@ -2008,7 +2008,7 @@
         },
         "select.content": {
           "covered": "packages/core/src/components/select/select-native.ts",
-          "reason": "Its bind shows the list: the layer, focus on the selected item as it opens and back to the trigger as it closes, and the exit, which popup-native.ts and select-native.ts restate, and its placement against the trigger, which placement-native.ts computes from the boxes packages/react-native/src/placement.ts measures. It settles whether the list is empty a microtask after it mounts, which select-native.ts does. It loads more when the list scrolls near its end, which needs the app's own ScrollView on native, so only the highlight reaching the last item calls onLoadMore. The sheet presentation is the sheet entry's (ticket 16). Its keydown handles the list's keys, which React Native never reports; VoiceOver's escape gesture and Android's back close it. Its connect registers the element for Escape's ownership, which native has no element for."
+          "reason": "Its bind shows the list: the layer, focus on the selected item as it opens and back to the trigger as it closes, and the exit, which popup-native.ts and select-native.ts restate, and its placement against the trigger, which placement-native.ts computes from the boxes packages/react-native/src/placement.ts measures. It settles whether the list is empty a microtask after it mounts, which select-native.ts does. It loads more when the list scrolls near its end, which needs the app's own ScrollView on native, so only the highlight reaching the last item calls onLoadMore. The sheet presentation is the sheet entry's: popup-native.ts attaches it through present-sheets.ts. Its keydown handles the list's keys, which React Native never reports; VoiceOver's escape gesture and Android's back close it. Its connect registers the element for Escape's ownership, which native has no element for."
         },
         "select.list": {
           "covered": "packages/core/src/components/select/select-native.ts",
@@ -2359,12 +2359,6 @@
     },
     {
       "component": "dialog",
-      "example": "presentation",
-      "feature": "Presenting as a sheet",
-      "reason": "The sheet presentation is the /sheet entry (ticket 16); without it a dialog presents as a dialog."
-    },
-    {
-      "component": "dialog",
       "example": "rtl",
       "feature": "A direction for part of the screen",
       "reason": "React Native has one direction for the whole app, from I18nManager."
@@ -2434,12 +2428,6 @@
       "example": "hover",
       "feature": "Opening on hover",
       "reason": "The native popover opens on press only: openOnHover, delay and closeDelay are left out of its types until hover opening is built with Tooltip and Hover Card."
-    },
-    {
-      "component": "popover",
-      "example": "presentation",
-      "feature": "Presenting as a sheet",
-      "reason": "The sheet presentation is the /sheet entry (ticket 16); without it a popover presents as a popover."
     },
     {
       "component": "popover",
@@ -2590,12 +2578,6 @@
       "example": "invalid",
       "feature": "Validity from a required select on submit, with a field's error",
       "reason": "Native has no forms and computes no validity."
-    },
-    {
-      "component": "select",
-      "example": "presentation",
-      "feature": "Presenting as a sheet",
-      "reason": "The sheet presentation is the /sheet entry (ticket 16); without it a select presents as a popover."
     },
     {
       "component": "select",

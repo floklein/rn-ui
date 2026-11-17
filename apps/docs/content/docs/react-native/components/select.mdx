@@ -218,6 +218,15 @@ By default the list renders in a `Modal`, which hides the rest of the screen fro
   caption="Tap Status, then tap the counter behind the list. Pick Non-modal and try again: the press reaches the counter."
 />
 
+## Presentation
+
+`presentation="sheet"` presents the list as a sheet that rises from the bottom of the screen. `"auto"` picks the sheet on a phone. Both need your app to import `@ui-sdk/react-native/sheet` once; [Present as a Sheet](../sheet) covers it.
+
+<ComponentExample
+  name="select/presentation"
+  caption="Tap Status. The list rises as a sheet with Todo chosen. Pick another status, or tap the dim to close it."
+/>
+
 ## Focus
 
 When the list opens from a screen reader, VoiceOver or TalkBack moves to the selected item, or the first one that can be chosen, or to the search field when there is one. When it closes, the screen reader moves back to the trigger. The controller's `focus()` moves it to the trigger, and a press on `SelectLabel` does too.
@@ -311,7 +320,7 @@ It has no fields of its own: style it as the trigger it names.
   name="SelectContentState"
 />
 
-With `startingStyle` and `endingStyle`, described under [Animation](#animation), and what placement measured, undefined until it's first placed: `side`, `align`, `anchorWidth`, `anchorHeight`, `availableWidth`, `availableHeight`, `transformOrigin` and `arrowOffset`, as on [Popover's content](./popover#part-state-popovercontent).
+With `startingStyle` and `endingStyle`, described under [Animation](#animation), and what placement measured, undefined until it's first placed and while it presents as a sheet: `side`, `align`, `anchorWidth`, `anchorHeight`, `availableWidth`, `availableHeight`, `transformOrigin` and `arrowOffset`, as on [Popover's content](./popover#part-state-popovercontent).
 
 ### SelectItem [#part-state-selectitem]
 
@@ -393,7 +402,7 @@ Props and callbacks are the same as below, as React Native props. Each part also
 
 ### Select
 
-`name`, `form`, `autoComplete` and `container` don't exist on native, which has no forms or DOM containers. `presentation="sheet"` and `"auto"` present as the list until the sheet entry is imported.
+`name`, `form`, `autoComplete` and `container` don't exist on native, which has no forms or DOM containers. `presentation="sheet"` and `"auto"` need the [sheet entry](../sheet).
 
 <TypeTable
   path="../../packages/core/src/components/select/select.ts"

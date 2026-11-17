@@ -22,8 +22,7 @@ type PopupHandle = PrimitiveHandle<any> & {
   state: { mounted: boolean; modal: unknown; presentation?: string }
 }
 
-// The sheet entry's, once the app imports it: the sheet a popup presented as
-// one renders in, and the exit its content waits on while the sheet slides out.
+// Filled by the sheet entry, so popup entries carry none of its code.
 const sheetPresentation: {
   Sheet?: React.ComponentType<{
     handle: PopupHandle

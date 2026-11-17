@@ -111,6 +111,8 @@ A touch picks the item up once it moves past the drag threshold, so a tap stays 
 
 A popup's trigger is pressed with `pressTrigger(part, source)`, where the web reads how it opened from the event: `"touch"` for a finger, `"virtual"` for a screen reader. Where focus goes on open follows from it, as on the web. A select's trigger is pressed with `pressSelectTrigger(part, source)` in the same way. A popup placed beside its anchor gets its position from `placeNative(api, measured)`: given the anchor, the popup and its arrow measured in the host's coordinates and the space it may use, it returns where the popup goes and the state fields the web writes as CSS variables and data attributes, like `side`, `availableHeight` and `arrowOffset`.
 
+A popup with a sheet presentation, like Dialog's, Popover's or Select's, presents as a sheet only once `presentSheets({ phone })` has run, as `@ui-sdk/react-native/sheet` does when an app imports it. Until then `presentation="sheet"` and `"auto"` resolve to the popup's own form, and `"sheet"` warns in development. Once it has run, `"auto"` picks the sheet while `phone()` returns true, and the popup's native behavior attaches the sheet to its content as it opens; the host moves it through `nativeSheet(api)` as Drawer's does, and a swipe that dismisses it closes the popup with the `"swipe"` reason.
+
 ## Focus From a Controller
 
 A controller's `focus()`, like Switch's or Input's, goes through the host. On the web it focuses the part's element. On React Native it asks the host to focus the part's view, which starts editing a text field. A toggle group's `focus(value)` does the same for one of its toggles.
