@@ -794,9 +794,10 @@ function treeApiBody(
       typeof document === "undefined" ? null : document.activeElement
     // A text field inside the item, like a rename, keeps focus.
     const editing =
-      active instanceof HTMLElement &&
+      !!active &&
       active !== el &&
-      (active.isContentEditable || active.matches("input, textarea, select"))
+      ((active as HTMLElement).isContentEditable ||
+        active.matches("input, textarea, select"))
     if (el && active !== el && !editing) {
       el.focus({ preventScroll: true })
     }
@@ -1143,7 +1144,12 @@ function treeApiBody(
         toggleChecked(key, { reason: "item-press", event })
       },
       bindItem(el: HTMLElement, part: Item) {
-        const cleanups = [roving.bind(el, part), recovery.bind(el, part)]
+        const cleanups = [api.internal.joinItem(el, part), recovery.bind(el, part)]
+        return () => cleanups.forEach((cleanup) => cleanup())
+      },
+      // The tab stop, places among siblings and deep expansion, without the DOM's focus recovery.
+      joinItem(el: HTMLElement, part: Item) {
+        const left = roving.bind(el, part)
         const parent = part.props.parent ?? ""
         let siblings = byParent.get(parent)
         if (!siblings) {
@@ -1157,12 +1163,19 @@ function treeApiBody(
           queueDeep(part.key)
         }
         return () => {
-          cleanups.forEach((cleanup) => cleanup())
+          left()
           siblings.delete(part.key)
           boundParent.delete(el)
           bumpSiblings(parent)
           bump()
         }
+      },
+      // Keyboard focus reached an item, which the native host reports on the item.
+      focused(key: string) {
+        if (store.get().active !== key) {
+          roving.remember(key)
+        }
+        options().onHighlight?.(key, { index: visibleKeys().indexOf(key) })
       },
       bindRoot(el: HTMLElement) {
         if (typeof MutationObserver === "undefined") {

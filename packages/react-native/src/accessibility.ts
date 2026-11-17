@@ -69,6 +69,7 @@ const roles: Record<string, AccessibilityRole> = {
   tablist: "tablist",
   toolbar: "toolbar",
   treegrid: "grid",
+  treeitem: "button",
 }
 
 const states = {
@@ -209,11 +210,15 @@ function toNativeProps(
         given === "off" ? "none" : (given as "polite")
     }
   }
+  const label = names?.(idsOf(attrs["aria-labelledby"]))
+  if (label !== undefined) {
+    props.accessibilityLabel = label
+  }
   // Android writes busy and mixed into the view's description, which hides
   // the text inside it and is rewritten only from a state that names busy. So
   // they go only on a part with its own label, which then always names busy.
   if (os === "android") {
-    if (attrs["aria-label"] === undefined) {
+    if (props.accessibilityLabel === undefined) {
       delete state.busy
       if (state.checked === "mixed") {
         state.checked = false
@@ -238,10 +243,6 @@ function toNativeProps(
     value.min = Number(attrs.min)
     value.max = Number(attrs.max)
     value.now = Number(attrs.value)
-  }
-  const label = names?.(idsOf(attrs["aria-labelledby"]))
-  if (label !== undefined) {
-    props.accessibilityLabel = label
   }
   const hint = names?.(idsOf(attrs["aria-describedby"]))
   if (hint !== undefined) {

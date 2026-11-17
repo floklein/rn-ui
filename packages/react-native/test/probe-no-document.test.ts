@@ -14,7 +14,7 @@ const probe = (args: string[] = []) =>
   )
 
 describe("the no-document probe", () => {
-  test("lists the press throws of core as native resolves it, each against its component, and none for switch, input, password input, field, otp input or number input", () => {
+  test("lists the press throws of core as native resolves it, each against its component, and none for switch, input, password input, field, otp input, number input or tree", () => {
     const { status, stdout } = probe()
     const throws = stdout
       .split("\n")
@@ -23,7 +23,6 @@ describe("the no-document probe", () => {
     expect(throws).toEqual([
       "combobox (pending): combobox label press",
       "autocomplete (pending): autocomplete label press",
-      "tree (pending): tree item press",
     ])
     expect(stdout).not.toMatch(/^switch/m)
     expect(stdout).not.toMatch(/^input/m)
@@ -31,6 +30,7 @@ describe("the no-document probe", () => {
     expect(stdout).not.toMatch(/^otp-input/m)
     expect(stdout).not.toMatch(/^number-input/m)
     expect(stdout).not.toMatch(/^field/m)
+    expect(stdout).not.toMatch(/^tree.* item /m)
     expect(status).toBe(0)
   })
 
@@ -40,14 +40,14 @@ describe("the no-document probe", () => {
       readFileSync(path.join(__dirname, "../registry.json"), "utf8")
     )
     registry.pending = registry.pending.filter(
-      (name: string) => name !== "tree"
+      (name: string) => name !== "combobox"
     )
     const file = path.join(dir, "registry.json")
     writeFileSync(file, JSON.stringify(registry))
     const { status, stdout } = probe(["--registry", file])
     rmSync(dir, { recursive: true, force: true })
     expect(stdout).toContain(
-      "tree: tree item press throws ReferenceError: HTMLElement is not defined"
+      "combobox: combobox label press throws ReferenceError: HTMLLabelElement is not defined"
     )
     expect(status).toBe(1)
   })

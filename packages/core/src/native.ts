@@ -32,6 +32,11 @@ export { hoverCardNative } from "./components/hover-card/hover-card-native"
 export { numberInputNative } from "./components/number-input/number-input-native"
 export { popoverNative } from "./components/popover/popover-native"
 export { tooltipNative } from "./components/tooltip/tooltip-native"
+export {
+  expandTreeItem,
+  focusTreeItem,
+  treeNative,
+} from "./components/tree/tree-native"
 export { radioNative } from "./components/radio/radio-native"
 export { dialogNative } from "./components/dialog/dialog-native"
 export { drawerNative } from "./components/drawer/drawer-native"

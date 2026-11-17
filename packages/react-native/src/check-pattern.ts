@@ -29,6 +29,7 @@ import {
  * unless told otherwise; render some toasts before the check.
  * A tooltip's triggers are its buttons, each named or described by its text.
  * A hover card's triggers are its links, which activating never opens.
+ * A tree's items are its buttons, its branches those with an expanded state.
  * @experimental
  */
 type NativePattern =
@@ -59,6 +60,7 @@ type NativePattern =
   | "toast"
   | "toolbar"
   | "tooltip"
+  | "tree"
   | "window-splitter"
 
 function createContext(root: HostNode, options: CheckOptions) {
@@ -386,7 +388,7 @@ async function checkContentFollows(
   return true
 }
 
-const articles = { disclosure: "a", accordion: "an" }
+const articles = { disclosure: "a", accordion: "an", treeview: "a" }
 
 // An accordion's open item that can't close turns disabled (APG accordion).
 // TalkBack offers expand or collapse from the expanded state alone, so on
@@ -1248,6 +1250,30 @@ async function listboxPattern(context: Context) {
   for (const option of optionsOf(context)) {
     requireName(context, option, "option")
   }
+  await checkActivationSelects(context, "APG listbox")
+}
+
+// Each item is its own element, named. A branch shows its items while it's
+// expanded, and with a selection, activating an item selects it (APG treeview).
+async function treePattern(context: Context) {
+  const items = context.withRole("button")
+  if (!items.length) {
+    context.problem(
+      context.root,
+      "has no button, so it has no items (APG treeview)."
+    )
+    return
+  }
+  for (const item of items) {
+    requireName(context, item, "tree item")
+  }
+  if (items.some((item) => typeof stateOf(item).expanded === "boolean")) {
+    await checkExpandable(context, "treeview")
+  }
+  await checkActivationSelects(context, "APG treeview")
+}
+
+async function checkActivationSelects(context: Context, apg: string) {
   for (const name of optionsOf(context).map(nameOf)) {
     const option = () =>
       optionsOf(context).find((node) => nameOf(node) === name)
@@ -1268,7 +1294,7 @@ async function listboxPattern(context: Context) {
     } else if (!isDisabled(before) && stateOf(after).selected !== true) {
       context.problem(
         after,
-        "isn't selected after the activate action; activating an option selects it (APG listbox)."
+        `isn't selected after the activate action; activating an option selects it (${apg}).`
       )
     }
   }
@@ -1444,6 +1470,7 @@ const patterns: Record<NativePattern, (context: Context) => Promise<void>> = {
   toast: toastPattern,
   toolbar: toolbarPattern,
   tooltip: tooltipPattern,
+  tree: treePattern,
   "window-splitter": adjustablePattern("window splitter"),
 }
 

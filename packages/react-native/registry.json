@@ -666,7 +666,7 @@
       "file": "size-budget.json",
       "mirrors": ["size-budget.json"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
-      "why": "Budgets for @ui-sdk/react-native/primitive, switch, button, checkbox, collapsible, accordion, toggle, avatar, radio, rating, segmented-control, tabs, testing, input, textarea, password-input, otp-input, slider, color, color-picker, dialog, alert-dialog, popover, file-input, overlays, toast, select, async-options, text-match and listbox."
+      "why": "Budgets for @ui-sdk/react-native/primitive, switch, button, checkbox, collapsible, accordion, toggle, avatar, radio, rating, segmented-control, tabs, testing, input, textarea, password-input, otp-input, slider, color, color-picker, dialog, alert-dialog, popover, file-input, overlays, toast, select, async-options, text-match listbox and tree."
     },
     {
       "kind": "behavior",
@@ -1133,6 +1133,16 @@
     },
     {
       "kind": "behavior",
+      "file": "packages/core/src/components/tree/tree-native.ts",
+      "mirrors": [
+        "packages/core/src/components/tree/tree.ts",
+        "packages/core/src/components/tree/tree-api.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "What the item slot's bind orchestrates: an item joins the tree (internal.joinItem: the roving tab stop, its place among its siblings, deep expansion) with a stand-in from nativeElement while it's mounted. focusTreeItem is the roving group's focusin for one item, from the focus the native host reports on the item's view, and expandTreeItem stands in for ArrowRight and ArrowLeft, which React Native never reports, for TalkBack's expand and collapse."
+    },
+    {
+      "kind": "behavior",
       "file": "packages/core/src/components/select/select-native.ts",
       "mirrors": [
         "packages/core/src/components/select/select-parts.ts",
@@ -1154,6 +1164,13 @@
       "mirrors": ["packages/core/src/foundation/text/match.ts"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
       "why": "Listens for languagechange only where window has addEventListener: React Native's window is the global object, with no events, so filtering threw on native."
+    },
+    {
+      "kind": "edit",
+      "file": "packages/core/src/components/tree/tree-api.ts",
+      "mirrors": ["packages/core/src/components/tree/tree-api.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "press checks for a text field being edited without instanceof HTMLElement, which threw on a host with no DOM; bindItem's join (roving, siblings, deep expansion) is internal.joinItem, which native items call without the DOM's focus recovery; internal.focused gives an item the tab stop and calls onHighlight when the native host reports its focus."
     }
   ],
   "components": {
@@ -2044,6 +2061,35 @@
           "reason": "The hidden input a form submits, resets and autofills: native has no forms, so it isn't rendered, and name and form are left out of the native types."
         }
       }
+    },
+    "tree": {
+      "entry": "packages/react-native/src/tree.tsx",
+      "slots": {
+        "tree.root": {
+          "covered": "packages/react-native/src/tree.tsx",
+          "reason": "Its bind watches a disabled fieldset, which a disabled FieldSet does through usePart, and watches the DOM for items that move without leaving, which nothing reports on native: a sorted folder keeps the order its items joined in until they remount."
+        },
+        "tree.item": {
+          "covered": "packages/core/src/components/tree/tree-native.ts",
+          "reason": "Its bind joins the tree, which tree-native.ts does with a stand-in from nativeElement, and recovers focus when the item leaves holding it, which the native host can't see: the OS moves keyboard focus itself. Its keydown handles arrow keys, Home, End, *, Enter, Space, typeahead and select all, which React Native never reports (spec, Hardware keyboards): the OS moves focus between items, Enter and Space press the item, and TalkBack's expand and collapse reach expandTreeItem. The adapter passes the row's text as its label."
+        },
+        "tree.label": {
+          "needs": "nothing",
+          "reason": "Its bind takes a link label out of the tab order; a native label is a Text with no href, so it's never a link of its own."
+        },
+        "tree.indicator": {
+          "needs": "nothing",
+          "reason": "It has no bind; its press reaches internal.pressIndicator through usePart, and Alt has no counterpart on touch."
+        },
+        "tree.checkbox": {
+          "needs": "nothing",
+          "reason": "It has no bind; its press reaches internal.pressCheckbox through usePart."
+        },
+        "tree.group": {
+          "needs": "nothing",
+          "reason": "Its bind animates the group open and closed and reveals it for find in page. On native the group's presence is the adapter's, find in page doesn't exist, and hiddenUntilFound is left out of the native types."
+        }
+      }
     }
   },
   "pending": [
@@ -2058,7 +2104,6 @@
     "time-input",
     "timeline",
     "token-input",
-    "tree",
     "trigger-menu",
     "waterfall"
   ],

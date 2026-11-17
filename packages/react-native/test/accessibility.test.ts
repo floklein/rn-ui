@@ -398,7 +398,7 @@ const roles: Record<string, string | undefined> = {
   tooltip: undefined,
   tree: undefined,
   treegrid: "grid",
-  treeitem: undefined,
+  treeitem: "button",
 }
 
 describe.each<OS>(["ios", "android"])("the translation on %s", (os) => {
@@ -434,6 +434,18 @@ describe.each<OS>(["ios", "android"])("the translation on %s", (os) => {
   test("a tab list is a tab bar on iOS and stays a tab list on Android", () => {
     expect(toNativeProps({ role: "tablist" }, os)).toEqual({
       accessibilityRole: os === "ios" ? "tabbar" : "tablist",
+    })
+  })
+
+  test("a part labelled through aria-labelledby keeps busy and mixed", () => {
+    const attrs = {
+      "aria-labelledby": "label",
+      "aria-checked": "mixed",
+      "aria-busy": "true",
+    }
+    expect(toNativeProps(attrs, os, false, (ids) => (ids.length ? "src" : undefined))).toEqual({
+      accessibilityLabel: "src",
+      accessibilityState: { checked: "mixed", busy: true },
     })
   })
 
