@@ -38,6 +38,8 @@
     "./file-input": "./src/file-input.tsx",
     "./history": "./src/history.ts",
     "./hover-card": "./src/hover-card.tsx",
+    "./image": "./src/image.ts",
+    "./image-cropper": "./src/image-cropper.tsx",
     "./input": "./src/input.tsx",
     "./label": "./src/label.tsx",
     "./meter": "./src/meter.tsx",
@@ -65,6 +67,7 @@
     "./text-match": "./src/text-match.ts",
     "./textarea": "./src/textarea.tsx",
     "./time-input": "./src/time-input.tsx",
+    "./timeline": "./src/timeline.tsx",
     "./toast": "./src/toast.tsx",
     "./toggle": "./src/toggle.tsx",
     "./toolbar": "./src/toolbar.tsx",
@@ -165,6 +168,14 @@
       "./hover-card": {
         "types": "./dist/hover-card.d.ts",
         "default": "./dist/hover-card.js"
+      },
+      "./image": {
+        "types": "./dist/image.d.ts",
+        "default": "./dist/image.js"
+      },
+      "./image-cropper": {
+        "types": "./dist/image-cropper.d.ts",
+        "default": "./dist/image-cropper.js"
       },
       "./input": {
         "types": "./dist/input.d.ts",
@@ -274,6 +285,10 @@
       "./time-input": {
         "types": "./dist/time-input.d.ts",
         "default": "./dist/time-input.js"
+      },
+      "./timeline": {
+        "types": "./dist/timeline.d.ts",
+        "default": "./dist/timeline.js"
       },
       "./toast": {
         "types": "./dist/toast.d.ts",
