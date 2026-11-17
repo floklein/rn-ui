@@ -519,7 +519,7 @@ function MenuRadioGroup<T extends string = string>({
           defaultValue,
           onValueChange: onValueChange as MenuRadioGroupProps["onValueChange"],
         } as never,
-        props,
+        props as Record<string, unknown>,
         View
       )}
     </RadioGroupContext.Provider>
@@ -593,7 +593,7 @@ const MenuItemIndicator = notLabel(function MenuItemIndicator({
     handle,
     "item-indicator",
     { id, ...item, keepMounted },
-    props,
+    props as Record<string, unknown>,
     View
   )
 })
@@ -613,7 +613,7 @@ const MenuItemIcon = notLabel(function MenuItemIcon({
     handle,
     "item-icon",
     { id: React.useId(), mirror },
-    props,
+    props as Record<string, unknown>,
     View
   )
 })
@@ -627,7 +627,13 @@ function MenuGroup(props: PartProps<typeof View>) {
   const id = React.useId()
   return (
     <GroupContext.Provider value={id}>
-      {usePart(useMenu(), "group", { id }, props, View)}
+      {usePart(
+        useMenu(),
+        "group",
+        { id },
+        props as Record<string, unknown>,
+        View
+      )}
     </GroupContext.Provider>
   )
 }
@@ -644,7 +650,13 @@ function MenuGroupLabel(props: PartProps<typeof Text>) {
       "<MenuGroupLabel> must be used inside <MenuGroup> or <MenuRadioGroup>."
     )
   }
-  return usePart(useMenu(), "group-label", { group }, props, Text)
+  return usePart(
+    useMenu(),
+    "group-label",
+    { group },
+    props as Record<string, unknown>,
+    Text
+  )
 }
 
 /**
