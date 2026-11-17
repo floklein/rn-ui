@@ -55,6 +55,8 @@ import {
   NumberInputIncrement,
   NumberInputScrubArea,
 } from "../src/number-input"
+import { DateInput } from "../src/date-input"
+import { TimeInput } from "../src/time-input"
 import { OTPInput, OTPInputGroup, OTPInputSlot } from "../src/otp-input"
 import { OverlayHost } from "../src/overlays"
 import {
@@ -116,10 +118,25 @@ import {
   ColorPickerSlider,
   ColorPickerSliderThumb,
 } from "../src/color-picker"
+import {
+  ImageCropper,
+  ImageCropperHandle,
+  ImageCropperImage,
+  ImageCropperSelection,
+  ImageCropperViewport,
+  ImageCropperZoom,
+} from "../src/image-cropper"
 import { Switch, SwitchThumb } from "../src/switch"
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "../src/tabs"
 import { checkDirection } from "../src/testing"
 import { Toggle, ToggleGroup } from "../src/toggle"
+import {
+  Timeline,
+  TimelineConnector,
+  TimelineItem,
+  TimelineMarker,
+  TimelineTitle,
+} from "../src/timeline"
 import { Toolbar, ToolbarButton, ToolbarSeparator } from "../src/toolbar"
 
 const os = Platform.OS === "android" ? "android" : "ios"
@@ -232,6 +249,32 @@ describe("checkDirection on the native host", () => {
                 <ColorPickerSliderThumb />
               </ColorPickerSlider>
             </ColorPicker>
+          )
+          return screen.container
+        },
+        { os, act }
+      )
+    ).resolves.toBeUndefined()
+  })
+
+  test("passes on an image cropper, whose selection and zoom step the same either way", async () => {
+    await expect(
+      checkDirection(
+        async () => {
+          await render(
+            <ImageCropper
+              aria-label="Photo"
+              src="https://example.com/photo.png"
+              defaultCrop={{ x: 10, y: 10, width: 100, height: 80 }}
+            >
+              <ImageCropperViewport>
+                <ImageCropperImage alt="Mountains" />
+                <ImageCropperSelection>
+                  <ImageCropperHandle position="se" />
+                </ImageCropperSelection>
+              </ImageCropperViewport>
+              <ImageCropperZoom />
+            </ImageCropper>
           )
           return screen.container
         },
@@ -510,6 +553,28 @@ describe("checkDirection on the native host", () => {
               <Toggle value="bold" aria-label="Bold" />
               <Toggle value="italic" aria-label="Italic" />
             </ToggleGroup>
+          )
+          return screen.container
+        },
+        { os, act }
+      )
+    ).resolves.toBeUndefined()
+  })
+
+  test("passes on a horizontal timeline", async () => {
+    await expect(
+      checkDirection(
+        async () => {
+          await render(
+            <Timeline orientation="horizontal" aria-label="Roadmap">
+              {["Kickoff", "Beta", "Launch"].map((title) => (
+                <TimelineItem key={title}>
+                  <TimelineMarker />
+                  <TimelineConnector />
+                  <TimelineTitle>{title}</TimelineTitle>
+                </TimelineItem>
+              ))}
+            </Timeline>
           )
           return screen.container
         },
@@ -808,6 +873,23 @@ describe("checkDirection on the native host", () => {
                 <NumberInputIncrement aria-label="Increase" />
               </NumberInputGroup>
             </NumberInput>
+          )
+          return screen.container
+        },
+        { os, act }
+      )
+    ).resolves.toBeUndefined()
+  })
+
+  test("passes on a date input and a time input", async () => {
+    await expect(
+      checkDirection(
+        async () => {
+          await render(
+            <View>
+              <DateInput locale="en-US" defaultValue="2026-11-04" />
+              <TimeInput locale="en-US" defaultValue="14:30" />
+            </View>
           )
           return screen.container
         },
