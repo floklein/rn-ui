@@ -269,6 +269,82 @@ test("a submenu opens beside its trigger item, and its item closes the whole men
   expect(screen.queryByTestId("sub-content")).toBeNull()
 })
 
+test("a second press on a submenu's trigger closes the submenu, as TalkBack's collapse does", async () => {
+  await render(<Share />)
+  await fireEvent.press(screen.getByTestId("trigger"))
+  await fireEvent.press(screen.getByTestId("sub-trigger"))
+  expect(screen.getByTestId("sub-content")).toBeTruthy()
+  const sub = screen.getByTestId("sub-trigger")
+  await (os === "android"
+    ? act(() =>
+        sub.props.onAccessibilityAction({
+          nativeEvent: { actionName: "collapse" },
+        })
+      )
+    : fireEvent.press(sub))
+  expect(screen.queryByTestId("sub-content")).toBeNull()
+  expect(expanded()).toBe(true)
+})
+
+test("keyboard focus on a submenu's trigger moves the highlight to it", async () => {
+  const highlighted: boolean[] = []
+  await render(
+    <OverlayHost>
+      <Menu defaultOpen>
+        <MenuTrigger>
+          <Text>File</Text>
+        </MenuTrigger>
+        <MenuContent>
+          <MenuItem
+            value="open"
+            testID="open"
+            style={(state) => {
+              highlighted.push(state.highlighted)
+              return {}
+            }}
+          >
+            <Text>Open</Text>
+          </MenuItem>
+          <MenuSub>
+            <MenuSubTrigger testID="sub-trigger">
+              <Text>Share</Text>
+            </MenuSubTrigger>
+            <MenuSubContent>
+              <MenuItem value="mail">
+                <Text>Mail</Text>
+              </MenuItem>
+            </MenuSubContent>
+          </MenuSub>
+        </MenuContent>
+      </Menu>
+    </OverlayHost>
+  )
+  await fireEvent(screen.getByTestId("open"), "focus")
+  expect(highlighted.at(-1)).toBe(true)
+  await fireEvent(screen.getByTestId("sub-trigger"), "focus")
+  expect(highlighted.at(-1)).toBe(false)
+})
+
+test("only Android's context area offers a long press action", async () => {
+  await render(
+    <OverlayHost>
+      <Menu>
+        <MenuContextTrigger testID="area">
+          <Text>Photo</Text>
+        </MenuContextTrigger>
+        <MenuContent>
+          <MenuItem value="delete">
+            <Text>Delete</Text>
+          </MenuItem>
+        </MenuContent>
+      </Menu>
+    </OverlayHost>
+  )
+  expect(screen.getByTestId("area").props.accessibilityActions).toEqual(
+    os === "android" ? [{ name: "longpress" }] : undefined
+  )
+})
+
 test("a long press on a context area opens the menu at the touch", async () => {
   const onOpenChange = jest.fn()
   await render(

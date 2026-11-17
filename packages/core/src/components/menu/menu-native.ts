@@ -67,7 +67,7 @@ const focusFor = (source: ChangeSource) =>
 /**
  * Presses a menu's trigger, or a submenu's, from the native host: opens the
  * menu with the opener its source stands for, takes it over from another
- * trigger, or closes it.
+ * trigger, or closes it, a submenu too.
  * @experimental
  */
 function pressMenuTrigger(part: Part<any, MenuApi>, source: ChangeSource) {
@@ -76,7 +76,14 @@ function pressMenuTrigger(part: Part<any, MenuApi>, source: ChangeSource) {
   const focus = focusFor(source)
   withSource(source, () => {
     if (api.root() !== api) {
-      if (!props.disabled && !api.isOpen()) {
+      // Unlike a click on the web, a press closes an open submenu, so
+      // TalkBack's collapse action on its trigger does what it says.
+      if (props.disabled) {
+        return
+      }
+      if (api.isOpen()) {
+        api.hide({ reason: "trigger-press", focus: false })
+      } else {
         api.show({ focus, by, reason: "trigger-press" })
       }
       return

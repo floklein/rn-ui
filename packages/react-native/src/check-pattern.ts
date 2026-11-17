@@ -1633,6 +1633,10 @@ async function closePopup(
       await closes("Android's back", () =>
         performWatched(modal, "back", context.act)
       )
+    } else if (actionsOf(button).includes("collapse")) {
+      await closes("the collapse action", () =>
+        performWatched(button, "collapse", context.act)
+      )
     }
     return
   }

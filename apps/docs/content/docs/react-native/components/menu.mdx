@@ -114,7 +114,7 @@ Radio items choose one value in their group and leave the menu open by default. 
 
 ## Context Menu
 
-`MenuContextTrigger` opens the menu at the touch on a long press. In a menu with `modal={false}`, another long press in the area moves the open menu there. A screen reader's long press, double tap and hold, opens it against the area instead, with the screen reader on its first item. Set `disabled` to turn an area off; context areas can pass a `payload` too.
+`MenuContextTrigger` opens the menu at the touch on a long press. In a menu with `modal={false}`, another long press in the area moves the open menu there. VoiceOver's double tap and hold is a long press at that point. TalkBack's long press action opens it against the area instead, with the screen reader on its first item. Set `disabled` to turn an area off; context areas can pass a `payload` too.
 
 The area is a `Pressable`, one element for screen readers: its text is its name.
 
@@ -157,7 +157,7 @@ By default, `modal="pointer"`, the menu renders in a `Modal`, which hides the re
 
 ## Focus
 
-A touch on the trigger moves the screen reader to the menu itself; a screen reader's activation moves it to the first item, and so does opening a submenu from one. When the menu closes, the screen reader moves back to the trigger, unless `finalFocus` is `"none"`. Disabled items stay reachable, so people can find them, but can't run or open a submenu.
+A touch on the trigger moves the screen reader to the menu itself; a screen reader's activation moves it to the first item, and so does opening a submenu from one. When the menu closes, the screen reader moves back to the trigger, unless `finalFocus` is `"none"`. Disabled items stay reachable by the screen reader, so people can find them, but can't run or open a submenu; Android's keyboard skips them.
 
 <ComponentExample
   name="menu/disabled"
@@ -472,7 +472,7 @@ Create one with `createMenuController<Payload>()` and pass it as `controller`, t
 
 ## Accessibility
 
-The trigger is a button with an expanded state, which TalkBack can expand and collapse. The content has the menu role. Each item is its own element: a plain item and a submenu's trigger have the menu item role, a checkbox item the checkbox role and a radio item the radio role, each with its checked state, since React Native has no menu checkbox or radio roles. A disabled or pending item reads as disabled. A separator, an indicator and an icon are hidden from screen readers.
+The trigger is a button with an expanded state, which TalkBack can expand and collapse, and so is a submenu's trigger: a second press closes its submenu. The content has the menu role. Each item is its own element: a plain item and a submenu's trigger have the menu item role, which TalkBack says and VoiceOver doesn't, since iOS gives it no trait, a checkbox item the checkbox role and a radio item the radio role, each with its checked state, since React Native has no menu checkbox or radio roles. A disabled or pending item reads as disabled. A separator, an indicator and an icon are hidden from screen readers.
 
 ### Keyboard
 

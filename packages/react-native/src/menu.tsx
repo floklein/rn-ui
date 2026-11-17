@@ -42,6 +42,7 @@ import {
   type GestureResponderEvent,
   type HostInstance,
   I18nManager,
+  Platform,
   Pressable,
   Text,
   View,
@@ -280,7 +281,10 @@ function ContextTriggerPart({
         onTouchStart: landIn(handle.api),
         onLongPress: ({ nativeEvent }: GestureResponderEvent) =>
           open({ x: nativeEvent.pageX, y: nativeEvent.pageY }, pressSource()),
-        accessibilityActions: [{ name: "longpress" }],
+        // VoiceOver's double tap and hold is a real long press; an unlabeled
+        // custom action would read "longpress".
+        accessibilityActions:
+          Platform.OS === "android" ? [{ name: "longpress" }] : undefined,
         onAccessibilityAction: ({
           nativeEvent,
         }: {
@@ -699,11 +703,18 @@ function MenuSubTrigger({
 }: Omit<PartProps<typeof Pressable, MenuTriggerState>, Clashing> &
   MenuSubTriggerProps) {
   const id = React.useId()
+  const handle = useMenu()
   return usePressedPart(
     menu,
     "trigger",
     { id, disabled },
-    props,
+    mergeProps(
+      {
+        onFocus: () =>
+          handle.api.parentMenu()?.internal.highlight(id, { focus: false }),
+      },
+      props
+    ),
     Pressable,
     (part) => () => pressMenuTrigger(part as never, pressSource())
   )
