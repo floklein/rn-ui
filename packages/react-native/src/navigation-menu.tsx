@@ -390,19 +390,20 @@ function NavigationMenuContent(props: ContentPartProps) {
     handle,
     (state) => state.value === value || state.contents.includes(value)
   )
+  const hosted = where === "popup" && shown
   const popup = useHosted(
-    where === "popup" && shown ? (
+    hosted ? (
       <Carried values={values}>
         <PlacedContent {...props} value={value} />
       </Carried>
     ) : null,
-    where === "popup" && shown,
+    hosted,
     { component: "navigation-menu", id: handle.instance.id, modal: false }
   )
   if (where === "viewport") {
     return null
   }
-  return where === "popup" ? popup : element
+  return hosted ? popup : element
 }
 
 function ContentPart({
@@ -742,8 +743,10 @@ export { createNavigationMenuController } from "@ui-sdk/core/navigation-menu"
 export type {
   NavigationMenuApi,
   NavigationMenuChangeOptions,
+  NavigationMenuContentProps,
   NavigationMenuContentState,
   NavigationMenuController,
+  NavigationMenuItemProps,
   NavigationMenuItemState,
   NavigationMenuLinkIconProps,
   NavigationMenuLinkIconState,
@@ -758,6 +761,7 @@ export type {
   NavigationMenuTriggerProps,
   NavigationMenuTriggerState,
   NavigationMenuValueChangeReason,
+  NavigationMenuViewportProps,
   NavigationMenuViewportState,
 } from "@ui-sdk/core/navigation-menu"
 

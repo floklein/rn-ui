@@ -608,3 +608,31 @@ test("the viewport's state holds the open content's size, the web's --viewport-w
   await layout("content-components", 320, 200)
   expect(sizes.at(-1)).toEqual([320, 200])
 })
+
+test("without a viewport, kept-mounted content stays in its item while closed and opens as its own popup", async () => {
+  await render(
+    <OverlayHost>
+      <View testID="screen">
+        <NavigationMenu>
+          <NavigationMenuList>
+            <NavigationMenuItem value="guides" testID="item">
+              <NavigationMenuTrigger testID="trigger-guides">
+                <Text>Guides</Text>
+              </NavigationMenuTrigger>
+              <NavigationMenuContent keepMounted testID="content-guides">
+                <Text>Introduction</Text>
+              </NavigationMenuContent>
+            </NavigationMenuItem>
+          </NavigationMenuList>
+        </NavigationMenu>
+      </View>
+    </OverlayHost>
+  )
+  expect(screen.getByTestId("item")).toContainElement(
+    screen.getByText("Introduction", { includeHiddenElements: true })
+  )
+  await press("trigger-guides")
+  expect(screen.getByTestId("screen")).not.toContainElement(
+    screen.getByText("Introduction")
+  )
+})
