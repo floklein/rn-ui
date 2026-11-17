@@ -234,6 +234,102 @@ test("with multiple, chips show the values and their remove buttons remove them"
   expect(screen.queryByTestId("Apple")).toBeNull()
 })
 
+function Chips(props: { onValueChange?: (value: string[]) => void }) {
+  return (
+    <OverlayHost>
+      <Combobox
+        multiple
+        items={["Apple", "Banana", "Cherry"]}
+        defaultValue={["Apple", "Cherry"]}
+        onValueChange={props.onValueChange}
+      >
+        <ComboboxChips>
+          <ComboboxValue>
+            {(state) =>
+              (state.value as string[]).map((value) => (
+                <ComboboxChip key={value} value={value} testID={value}>
+                  <Text>{value}</Text>
+                  <ComboboxChipRemove aria-label={`Remove ${value}`} />
+                </ComboboxChip>
+              ))
+            }
+          </ComboboxValue>
+          <ComboboxInput testID="input" aria-label="Fruit" />
+        </ComboboxChips>
+      </Combobox>
+    </OverlayHost>
+  )
+}
+
+test("removing a chip sends focus back to the input", async () => {
+  const host = nativeHost()!
+  const focus = jest.fn()
+  setNativeHost({ ...host, focus })
+  try {
+    await render(<Chips />)
+    await fireEvent.press(screen.getByLabelText("Remove Apple"))
+    expect(focus).toHaveBeenCalledWith(
+      expect.objectContaining({ slot: "input" })
+    )
+  } finally {
+    setNativeHost(host)
+  }
+})
+
+test("Backspace in the empty input removes the last chip", async () => {
+  const onValueChange = jest.fn()
+  await render(<Chips onValueChange={onValueChange} />)
+  await fireEvent(input(), "keyPress", { nativeEvent: { key: "Backspace" } })
+  expect(onValueChange).toHaveBeenCalledWith(["Apple"], expect.anything())
+})
+
+test("the Backspace that empties the input removes no chip", async () => {
+  const onValueChange = jest.fn()
+  await render(<Chips onValueChange={onValueChange} />)
+  await fireEvent.changeText(input(), "b")
+  const backspace = () =>
+    fireEvent(input(), "keyPress", { nativeEvent: { key: "Backspace" } })
+  // iOS reports the key before the text changes, Android after.
+  if (os === "ios") {
+    await backspace()
+    await fireEvent.changeText(input(), "")
+  } else {
+    await fireEvent.changeText(input(), "")
+    await backspace()
+  }
+  expect(onValueChange).not.toHaveBeenCalled()
+})
+
+test("the chips' border isn't room for chips", async () => {
+  const values = ["Apple", "Banana"]
+  await render(
+    <OverlayHost>
+      <Combobox multiple items={values} defaultValue={values}>
+        <ComboboxChips testID="chips" style={{ borderWidth: 10 }}>
+          {values.map((value) => (
+            <ComboboxChip key={value} value={value} testID={value} />
+          ))}
+          <ComboboxChipsOverflow testID="more" />
+          <ComboboxInput aria-label="Fruit" />
+        </ComboboxChips>
+      </Combobox>
+    </OverlayHost>
+  )
+  const layout = (id: string, width: number) =>
+    fireEvent(
+      screen.getByTestId(id, { includeHiddenElements: true }),
+      "layout",
+      {
+        nativeEvent: { layout: { x: 0, y: 0, width, height: 30 } },
+      }
+    )
+  await layout("Apple", 45)
+  await layout("Banana", 45)
+  await layout("more", 10)
+  await layout("chips", 100)
+  expect(screen.getByTestId("more")).toHaveTextContent("+1 more")
+})
+
 test("chips that don't fit collapse into the overflow", async () => {
   const values = ["Apple", "Banana", "Cherry"]
   await render(

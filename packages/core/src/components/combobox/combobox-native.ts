@@ -78,6 +78,17 @@ function submitCombobox(api: ComboboxApi) {
 }
 
 /**
+ * The input's Backspace from the native host, as on the web: in an empty
+ * input it removes the last chip.
+ * @experimental
+ */
+function backspaceCombobox(api: ComboboxApi) {
+  if (api.internal.store.get().query === "") {
+    withSource("keyboard", () => api.internal.removeLast())
+  }
+}
+
+/**
  * Presses a combobox's trigger from the native host: opens the list, with
  * focus moving into it for a screen reader, or closes it.
  * @experimental
@@ -196,6 +207,7 @@ const comboboxNative: NativeBehavior<ComboboxApi> = {
 }
 
 export {
+  backspaceCombobox,
   comboboxNative,
   fitComboboxChips,
   pressComboboxTrigger,

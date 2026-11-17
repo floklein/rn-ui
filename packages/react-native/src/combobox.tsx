@@ -1,4 +1,5 @@
 import {
+  backspaceCombobox,
   comboboxNative,
   fitComboboxChips,
   pressComboboxTrigger,
@@ -45,10 +46,12 @@ import * as React from "react"
 import {
   type AccessibilityActionEvent,
   type LayoutChangeEvent,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
+  type TextInputKeyPressEvent,
   View,
 } from "react-native"
 import {
@@ -309,6 +312,19 @@ function styleNumber(style: unknown, ...names: string[]) {
   return typeof found === "number" ? found : 0
 }
 
+const insets = (side: string, logical: string) => [
+  `padding${logical}`,
+  `padding${side}`,
+  "paddingHorizontal",
+  "padding",
+]
+
+const edges = (side: string, logical: string) => [
+  `border${logical}Width`,
+  `border${side}Width`,
+  "borderWidth",
+]
+
 /**
  * A visible label for the combobox, a `Text` that names the input. Pressing
  * it starts editing the input.
@@ -332,6 +348,9 @@ function ComboboxInput(
   const { query, disabled, readOnly, formDisabled } =
     React.useSyncExternalStore(handle.instance.subscribe, () => handle.state)
   const editable = !disabled && !formDisabled && !readOnly
+  // Android reports a key after the text it changed, so a Backspace that
+  // emptied the input isn't one in an empty input.
+  const changed = React.useRef(false)
   const user = useFieldControl(props as Record<string, unknown>, () =>
     handle.api.focus()
   )
@@ -349,7 +368,17 @@ function ComboboxInput(
         submitBehavior: "submit",
         accessibilityState: { disabled: !editable },
         onTouchStart: landIn(handle.api),
-        onChangeText: (text: string) => typeCombobox(handle.api, text),
+        onChangeText(text: string) {
+          changed.current = true
+          typeCombobox(handle.api, text)
+        },
+        onKeyPress({ nativeEvent }: TextInputKeyPressEvent) {
+          const emptied = Platform.OS === "android" && changed.current
+          changed.current = false
+          if (nativeEvent.key === "Backspace" && !emptied) {
+            backspaceCombobox(handle.api)
+          }
+        },
         onSubmitEditing: () => submitCombobox(handle.api),
         onAccessibilityAction(event: AccessibilityActionEvent) {
           const { actionName } = event.nativeEvent
@@ -807,10 +836,13 @@ function ComboboxChips(props: PartProps<typeof View>) {
         onLayout(event: LayoutChangeEvent) {
           const layout = chipsLayoutOf(handle.api)
           const style = props.style
+          // The web measures the content box; a layout is the border box.
           layout.available =
             event.nativeEvent.layout.width -
-            styleNumber(style, "paddingLeft", "paddingHorizontal", "padding") -
-            styleNumber(style, "paddingRight", "paddingHorizontal", "padding")
+            styleNumber(style, ...insets("Left", "Start")) -
+            styleNumber(style, ...insets("Right", "End")) -
+            styleNumber(style, ...edges("Left", "Start")) -
+            styleNumber(style, ...edges("Right", "End"))
           layout.gap = styleNumber(style, "columnGap", "gap")
           fitChips(handle.api)
         },

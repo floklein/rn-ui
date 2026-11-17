@@ -187,7 +187,7 @@ const fruits = [
 
 ## Multiple
 
-Add `multiple` to make the value an array. Choosing an option toggles it, keeps the list open and empties the input. Put `ComboboxValue` and the input inside `ComboboxChips`, then render each value as a `ComboboxChip` with a `ComboboxChipRemove`. Add `keepQuery` to choose several matches without retyping. Supply `itemToLabel` for values whose items haven't rendered yet.
+Add `multiple` to make the value an array. Choosing an option toggles it, keeps the list open and empties the input. Backspace in the empty input removes the last chip. Put `ComboboxValue` and the input inside `ComboboxChips`, then render each value as a `ComboboxChip` with a `ComboboxChipRemove`. Add `keepQuery` to choose several matches without retyping. Supply `itemToLabel` for values whose items haven't rendered yet.
 
 <ComponentExample
   name="combobox/multiple"
@@ -205,7 +205,7 @@ Add `multiple` to make the value an array. Choosing an option toggles it, keeps 
 
 ## Chips That Collapse
 
-Add `ComboboxChipsOverflow` among the chips to keep them on one line. It measures which chips fit beside the input's `minWidth`, hides the rest, and its state has their `count` and `labels`. `ComboboxValue`'s `maxLabels` summarizes the selection as text.
+Add `ComboboxChipsOverflow` among the chips to keep them on one line. It measures which chips fit beside the input's `minWidth`, hides the rest, and its state has their `count` and `labels`. It reads the input's `minWidth` and the chips' padding, border and gap from a plain style, not from a function of state or a `className`. `ComboboxValue`'s `maxLabels` summarizes the selection as text.
 
 <ComponentExample
   name="combobox/chips-overflow"
@@ -626,7 +626,7 @@ Create one with `createComboboxController()` and pass it as `controller`. Its `f
 
 ## Accessibility
 
-The input has the combobox role and an expanded state, which TalkBack can expand and collapse, and it's named by `ComboboxLabel`, a [Field](./field)'s label or its own `aria-label`. TalkBack announces it as a combo box; React Native gives iOS no combo box trait, so VoiceOver reads it as a text field. Each option is its own element, a button selected while its value is the combobox's value; React Native has no option role. A chip is a group named by its value's label, and `ComboboxChips` a toolbar named by the combobox's label. A removed chip is announced. A separator, an item indicator and an icon are hidden from screen readers.
+The input has the combobox role and an expanded state, which TalkBack can expand and collapse, and it's named by `ComboboxLabel`, a [Field](./field)'s label or its own `aria-label`. TalkBack announces it as a combo box; React Native gives iOS no combo box trait, so VoiceOver reads it as a text field. Each option is its own element, a button selected while its value is the combobox's value; React Native has no option role. A chip carries its value's label, and its remove button needs its own `aria-label`. Removing a chip announces it and sends focus back to the input, as Clear does. A separator, an item indicator and an icon are hidden from screen readers.
 
 ### Keyboard
 
@@ -638,4 +638,4 @@ With a hardware keyboard, with iOS Full Keyboard Access or on Android:
 | Return | In the input, chooses the highlighted option, or the one whose label is the text, or the create option |
 | Space  | Chooses an option, or presses a chip's remove button, that has focus                                   |
 
-Arrow keys don't move the highlight from the input, and Backspace in an empty input doesn't remove the last chip: React Native doesn't report those keys from a `TextInput`.
+Backspace in an empty input removes the last chip, from the on-screen keyboard and from iOS's hardware keyboard; Android doesn't report a hardware Backspace in an empty `TextInput`. Arrow keys don't move the highlight from the input or between chips: React Native doesn't report them from a `TextInput`.

@@ -5,6 +5,7 @@ import {
 } from "../src/components/combobox/combobox"
 import {
   comboboxNative,
+  backspaceCombobox,
   fitComboboxChips,
   pressComboboxTrigger,
   submitCombobox,
@@ -254,6 +255,55 @@ test("a chip's remove button removes its value and says so", () => {
   press(remove, remove.props)!()
   expect(instance.get().value).toEqual(["Banana"])
   expect(announced.join(" ")).toMatch(/Apple/)
+})
+
+test("a chip's remove button and Clear send focus back to the input", () => {
+  const { focused } = host()
+  const { instance } = mount({
+    items: fruits,
+    multiple: true,
+    defaultValue: ["Apple", "Banana"],
+  })
+  instance.use(comboboxChips)
+  const remove = instance.part(
+    "chip-remove" as never,
+    {
+      id: "Apple",
+      value: "Apple",
+    } as never
+  )
+  press(remove, remove.props)!()
+  const clear = instance.part("clear", {})
+  press(clear, clear.props)!()
+  expect(instance.get().value).toEqual([])
+  expect(slots(focused)).toEqual(["input", "input"])
+})
+
+test("Backspace in the empty input removes the last chip", () => {
+  host()
+  const { instance } = mount({
+    items: fruits,
+    multiple: true,
+    defaultValue: ["Apple", "Banana"],
+  })
+  backspaceCombobox(instance.api)
+  expect(instance.get().value).toEqual(["Apple"])
+})
+
+test("Backspace with text, or in a single combobox, removes nothing", () => {
+  host()
+  const multiple = mount({
+    items: fruits,
+    multiple: true,
+    defaultValue: ["Apple"],
+  })
+  typeCombobox(multiple.instance.api, "b")
+  backspaceCombobox(multiple.instance.api)
+  expect(multiple.instance.get().value).toEqual(["Apple"])
+  const single = mount({ items: fruits, defaultValue: "Apple" })
+  single.instance.api.setQuery("")
+  backspaceCombobox(single.instance.api)
+  expect(single.instance.get().value).toBe("Apple")
 })
 
 test("chips that don't fit beside the input collapse into the overflow", () => {

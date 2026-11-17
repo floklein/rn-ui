@@ -87,15 +87,8 @@ function createComboboxKeyboard({
         }
         return
       case "Backspace":
-        // Backspace in an empty input removes the last chip.
-        if (
-          store.get().multiple &&
-          input.value === "" &&
-          input.selectionStart === 0 &&
-          selection.values().length
-        ) {
-          event.preventDefault()
-          remove(selection.values().at(-1), event)
+        if (input.value === "" && input.selectionStart === 0) {
+          removeLast(event)
         }
         return
       case "ArrowLeft":
@@ -122,6 +115,15 @@ function createComboboxKeyboard({
     event.preventDefault()
     highlightOnOpen(step === -1 ? "last" : "first")
     show({ event, by: "keyboard" })
+  }
+
+  // Backspace in an empty input removes the last chip.
+  function removeLast(event?: Event) {
+    if (!store.get().multiple || !selection.values().length) {
+      return
+    }
+    event?.preventDefault()
+    remove(selection.values().at(-1), event)
   }
 
   // Enter in the open list: the highlighted item, else an item whose label
@@ -234,6 +236,7 @@ function createComboboxKeyboard({
 
   return {
     enter,
+    removeLast,
     onInputKeyDown,
     onListKeyDown,
     onChipKeyDown,

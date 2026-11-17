@@ -773,6 +773,13 @@ function comboboxApiBody(
     settleHighlight()
   }
 
+  function focusInput() {
+    store.set({ focusInList: false })
+    focusPart(inputElement, context.parts, "input", null, {
+      preventScroll: true,
+    })
+  }
+
   const keyboard = createComboboxKeyboard({
     store,
     listbox,
@@ -785,10 +792,7 @@ function comboboxApiBody(
     itemLabelled,
     commitCustom,
     hasCreate: () => !!listbox.find(CREATE),
-    focusInput: () => {
-      store.set({ focusInList: false })
-      inputElement()?.focus({ preventScroll: true })
-    },
+    focusInput,
     allowCustomValue: () => !!options().allowCustomValue,
     // Chips collapsed into an overflow part can't be reached.
     chips: () =>
@@ -879,6 +883,8 @@ function comboboxApiBody(
       onInput: (event: Event) =>
         typed((event.target as HTMLInputElement).value, event),
       enter: keyboard.enter,
+      removeLast: keyboard.removeLast,
+      focusInput,
       onInputKeyDown: keyboard.onInputKeyDown,
       onListKeyDown: keyboard.onListKeyDown,
       onChipKeyDown: keyboard.onChipKeyDown,
