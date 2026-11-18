@@ -3,6 +3,7 @@
 // back, and edits by range. Pure, so the round trip and every edit rule are
 // unit tested.
 import type { TextRange, Token } from "../../foundation/text/text-editor"
+import { arrangeTokens } from "./token-input-layout"
 
 /**
  * A token input's value: text and tokens in order. Adjacent strings are merged and empty ones dropped.
@@ -70,7 +71,7 @@ function normalizeValue(value: readonly (string | Token)[]) {
       result.push(segment)
     }
   }
-  return result
+  return arrangeTokens(result)
 }
 
 /** How many offsets a value spans. A token is one. */

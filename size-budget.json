@@ -483,6 +483,7 @@
   "@ui-sdk/react-native/toast": 26534,
   "@ui-sdk/react-native/toast (lazy)": 114,
   "@ui-sdk/react-native/toggle": 17577,
+  "@ui-sdk/react-native/token-input": 22760,
   "@ui-sdk/react-native/slider": 21247,
   "@ui-sdk/react-native/toolbar": 16321,
   "@ui-sdk/react-native/popover": 36228,

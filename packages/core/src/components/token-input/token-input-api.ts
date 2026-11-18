@@ -1,5 +1,6 @@
 // TokenInput's state and API: the value and its changes, undo history, the
 // caret, announcements, and the editor adapter a TriggerMenu writes through.
+import { focusPart } from "../../foundation/focus/focus-part"
 import { announce } from "../../foundation/platform/announce"
 import { textDiff } from "../../foundation/text/caret"
 import { createUndoStack } from "../../foundation/kernel/undo-stack"
@@ -32,6 +33,7 @@ import {
   valueLength,
   type TokenInputValue,
 } from "./token-input-model"
+import { spaceAfterToken } from "./token-input-layout"
 import type { TokenView } from "./token-input-view"
 import { createChange } from "../../foundation/kernel/input-source"
 
@@ -317,7 +319,11 @@ function tokenInputApiBody(
     const token =
       inserted.length === 1 && isToken(inserted[0]) ? inserted[0] : undefined
     const following = offsetText(value)[range.end]
-    if (token && (following === undefined || !/\s/.test(following))) {
+    if (
+      token &&
+      spaceAfterToken &&
+      (following === undefined || !/\s/.test(following))
+    ) {
       inserted.push(" ")
     }
     const end = range.start + valueLength(inserted)
@@ -505,8 +511,9 @@ function tokenInputApiBody(
       commit([], { reason, event, selection: caretAt(0) }),
     focus({ at = "end" }: { at?: "start" | "end" } = {}) {
       const el = element("editor")
+      // The native host has no element: the twin focuses the part.
       if (!el) {
-        return
+        return focusPart(() => el, context.parts, "editor")
       }
       el.focus({ preventScroll: true })
       setSelection(caretAt(at === "start" ? 0 : valueLength(store.get().value)))

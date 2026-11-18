@@ -1,0 +1,240 @@
+---
+title: Token Input
+description: Mix typed text with tokens for people, files, tags, and other references.
+---
+
+A token input is a text field that holds tokens beside the text, like the people a message goes to or the files attached to a prompt. Each token is added and removed as one piece.
+
+<ComponentExample
+  name="token-input/demo"
+  caption="Tap a person below the field to mention them. Remove a token with its × button, or with Backspace in the empty field."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/react-native @ui-sdk/core
+```
+
+## Composition
+
+Use the following composition to build a `TokenInput`:
+
+```text
+TokenInput
+└── TokenInputEditor
+```
+
+And for each token, inside `renderToken`:
+
+```text
+TokenInputToken
+└── TokenInputTokenRemove
+```
+
+`TokenInput` holds the value and renders no view of its own. `TokenInputEditor` renders the tokens, then a `TextInput` for the text: put it in a `View` that lays them out in a row, wrapping as they fill it. Pass `renderToken` to give each token your own content; `TokenInputToken` is a `View` and `TokenInputTokenRemove` a `Pressable`. Without `renderToken`, each token shows its label.
+
+## Usage
+
+Import the parts and put them together:
+
+```tsx
+import {
+  TokenInput,
+  TokenInputEditor,
+  type TokenInputValue,
+} from "@ui-sdk/react-native/token-input"
+import { View } from "react-native"
+
+const draft: TokenInputValue = [
+  { type: "file", value: "src/routes.ts", label: "routes.ts" },
+  "Explain this",
+]
+
+function Example() {
+  return (
+    <TokenInput defaultValue={draft}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+        <TokenInputEditor aria-label="Prompt" style={{ flexGrow: 1 }} />
+      </View>
+    </TokenInput>
+  )
+}
+
+export { Example }
+```
+
+A value is an array of text and tokens. Each token has a type, a value for your app, and a label for the reader.
+
+## Tokens Beside the Text
+
+A `TextInput` can't hold a token, so the tokens sit in a row before the field, and the field holds the text after them. There's no text between tokens: a value that has some, from `defaultValue`, `value` or a controller, shows its tokens first and its text joined in the field, and the value reports that order once it changes. An inserted token goes at the end of the row, with no space added to the text.
+
+Trigger Menu isn't on native yet: insert tokens with the controller, from your own suggestions.
+
+## Prompt Input
+
+Combine attachments and a send action. The file is pending while it loads. The return key sends: pass `submitBehavior="submit"` to keep the keyboard open, and `returnKeyType="send"` to label the key.
+
+<ComponentExample
+  name="token-input/prompt-input"
+  caption="Tap Attach README and watch it load, type a message, then press Return or the send button. The console logs the message."
+/>
+
+## Deleting Tokens
+
+Backspace in the empty field reaches the last token. Choose what it does with `tokenDeletion`:
+
+- `whole` removes the token in one press.
+- `select` selects it first, then removes it on the next press.
+- `revert` turns it back into text in the field: its trigger, from `data.trigger`, and its label.
+
+<ComponentExample
+  name="token-input/deletion"
+  caption="Choose a Backspace behavior, then press Backspace in the empty field."
+/>
+
+`TextInput` reports Backspace apart from the deletion it makes, before it on iOS and before or after it on Android. Each deletion is paired with its Backspace, so the Backspace that empties the field removes no token; only the next one does.
+
+## Codec
+
+A codec converts a value to text and back, for saved drafts and your own storage. The default writes `[@label](type:value)`. Use `toText`, `fromText`, and `toLabel` to convert values yourself, or supply a custom codec, as this example does for `<@hollis>`. The field's own copy and paste carry its text only, since the tokens aren't in it.
+
+<ComponentExample
+  name="token-input/codec"
+  caption="Edit the message. The console logs it in the custom format, with each mention as <@id>."
+/>
+
+## Controlled
+
+Pass `value` and update it in `onValueChange`. The change details include the reason, input type, and removed tokens.
+
+<ComponentExample
+  name="token-input/controlled"
+  caption="Type, or clear the text and press Backspace to remove the file. The console logs the value and the reason for each change. Reset restores it."
+/>
+
+## Controller
+
+Use `createTokenInputController()` to insert, update, or remove tokens from code. Pass a promise as `resolve` to mark an inserted token as pending until its data is ready. Updating a token doesn't add an undo step, and `undo()` and `redo()` move through the history, since there's no undo key on a touch screen.
+
+<ComponentExample
+  name="token-input/controller"
+  caption="Attach a file and watch it load. Show the first token's full path or remove it, then use Undo or Clear."
+/>
+
+## Forms
+
+A native view takes part in no form, so there's no `name`, `form`, hidden input, submission or reset: read the value from `onValueChange` or the controller. `TextInput` reports no modifier keys, so there's no `submitShortcut`; the return key submits through `onSubmit` unless the field is `multiline`. `copy` is gone too, since the field's text never holds a token.
+
+## Disabled and Read Only
+
+Set `disabled` on the component, or on a `FieldSet` around it, to stop typing and token removal. `readOnly` keeps the value from changing. React Native has no read-only field that stays enabled, so screen readers announce the field as dimmed or disabled, and Android's Tab skips it. `required` stays in the state for your styles. It isn't announced.
+
+## Custom Rendering
+
+Pass `renderToken` to render each token's content, usually a `TokenInputToken` with a `TokenInputTokenRemove` inside. It receives the token, so you can show its type or its `data`. Every part also takes `render`.
+
+## Styling
+
+Style the editor with a function of its state, like `(state) => [styles.editor, state.disabled && styles.disabled]`, and the tokens with theirs: `selected` is true while `tokenDeletion: "select"` has selected one, and `pending` while it loads. Every part receives the fields listed under [Part State](#part-state).
+
+## Part State
+
+### TokenInputEditor [#part-state-tokeninputeditor]
+
+<PartStateTable
+  component="token-input"
+  part="editor"
+  path="../../packages/core/src/components/token-input/token-input.ts"
+  name="TokenInputEditorState"
+/>
+
+### TokenInputToken [#part-state-tokeninputtoken]
+
+<PartStateTable
+  component="token-input"
+  part="token"
+  path="../../packages/core/src/components/token-input/token-input.ts"
+  name="TokenInputTokenState"
+/>
+
+### TokenInputTokenRemove [#part-state-tokeninputtokenremove]
+
+It has no fields of its own: style it as the token it removes.
+
+<PartStateTable
+  component="token-input"
+  part="token-remove"
+  path="../../packages/core/src/components/token-input/token-input.ts"
+  name="TokenInputTokenState"
+/>
+
+## API Reference
+
+### TokenInput
+
+<TypeTable
+  path="../../packages/core/src/components/token-input/token-input.ts"
+  name="TokenInputOptions"
+  omit={["name", "form", "copy", "submitShortcut"]}
+/>
+
+`renderToken` receives each token and returns its content, usually a `TokenInputToken`.
+
+### TokenInputEditor
+
+<TypeTable
+  path="../../packages/core/src/components/token-input/token-input.ts"
+  name="TokenInputEditorProps"
+/>
+
+The placeholder is the `TextInput`'s own.
+
+### Token
+
+<TypeTable
+  path="../../packages/core/src/foundation/text/text-editor.ts"
+  name="Token"
+/>
+
+### Codec
+
+<TypeTable
+  path="../../packages/core/src/components/token-input/token-input-model.ts"
+  name="TokenCodec"
+/>
+
+### Reasons
+
+`details.reason` says why the value changed. On native, `paste`, `drop`, `cut`, `item-press`, `reset` and `restore` don't happen: a paste is typing in the field.
+
+<ReasonTable
+  path="../../packages/core/src/components/token-input/token-input.ts"
+  name="TokenInputValueChangeReason"
+/>
+
+### Controller
+
+Create one with `createTokenInputController()` and pass it as `controller`.
+
+<ControllerTable
+  path="../../packages/core/src/components/token-input/token-input.ts"
+  name="TokenInputController"
+/>
+
+## Accessibility
+
+Screen readers reach the field as a text field, named by a `FieldLabel` or an `aria-label`, and each token as one element that reads its label and its kind, like "routes.ts, file". Inserting or removing a token is announced. The remove buttons are hidden from screen readers: a token's own Remove action, from VoiceOver's actions rotor or TalkBack's actions menu, removes it.
+
+### Keyboard
+
+With a hardware keyboard, with iOS Full Keyboard Access or on Android:
+
+| Key       | Does                                                                |
+| --------- | ------------------------------------------------------------------- |
+| Backspace | In the empty field, removes the last token, as `tokenDeletion` says |
+| Enter     | Submits, unless the field is `multiline`                            |
+| Tab       | Moves to the field, which starts editing it                         |
+
+There's no moving the caret past a token, no Delete on a token, and no undo or redo key, since the tokens aren't in the field and `TextInput` doesn't report those keys. Android reports Backspace only from the on-screen keyboard, so with a hardware keyboard Backspace in the empty field removes no token.

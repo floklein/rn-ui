@@ -1263,6 +1263,46 @@
       "mirrors": ["packages/core/src/components/timeline/timeline.ts"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
       "why": "measure() writes the count and indexes through timeline-order.ts (orderEvents), which has a native twin, instead of setting the CSS variables itself, and writes positions and size when it returns true."
+    },
+    {
+      "kind": "twin",
+      "file": "packages/core/src/components/token-input/token-input-layout.native.ts",
+      "mirrors": [
+        "packages/core/src/components/token-input/token-input-layout.ts",
+        "packages/core/src/components/token-input/token-input-model.ts",
+        "packages/core/src/components/token-input/token-input-api.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "arrangeTokens puts a value's tokens before its text, joining text that sat between tokens, since a TextInput can't hold a token and the tokens show in a row before it; spaceAfterToken is false, so an inserted token adds no space to the field's text. The web module keeps the value as it is and the space."
+    },
+    {
+      "kind": "behavior",
+      "file": "packages/core/src/components/token-input/token-input-native.ts",
+      "mirrors": [
+        "packages/core/src/components/token-input/token-input-editing.ts",
+        "packages/core/src/components/token-input/token-input-api.ts",
+        "packages/core/src/components/token-input/token-input-parts.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "What the editor's bind and its beforeinput, keydown, selectionchange, focus and blur listeners do, restated for a TextInput's onChangeText, onKeyPress, onSelectionChange, onFocus, onBlur and onSubmitEditing: typing commits the tokens followed by the field's text, an unpaired Backspace in the empty field removes, selects or reverts the last token as tokenDeletion says, the selection is counted after the tokens, and the return key submits."
+    },
+    {
+      "kind": "reroute",
+      "file": "packages/core/src/components/token-input/token-input-api.ts",
+      "mirrors": [
+        "packages/core/src/components/token-input/token-input-api.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The controller's focus() calls focusPart for the editor when there's no editor element, which the native twin turns into a focus request for the part, and insertAt adds a space after a token only where spaceAfterToken (token-input-layout.ts, which has a native twin) says so. Neither changes the web."
+    },
+    {
+      "kind": "edit",
+      "file": "packages/core/src/components/token-input/token-input-model.ts",
+      "mirrors": [
+        "packages/core/src/components/token-input/token-input-model.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "normalizeValue returns arrangeTokens(result) from token-input-layout.ts, which is the value as it is on the web and the tokens before the text on native."
     }
   ],
   "components": {
@@ -2290,6 +2330,27 @@
           "reason": "The hidden input a form submits, resets and autofills: native has no forms, so it isn't rendered, and name and form are left out of the native types."
         }
       }
+    },
+    "token-input": {
+      "entry": "packages/react-native/src/token-input.tsx",
+      "slots": {
+        "tokenInput.root": {
+          "needs": "nothing",
+          "reason": "Its bind makes the web component take part in a form with the codec text, and native has no forms. A disabled FieldSet hands its state down through context."
+        },
+        "tokenInput.editor": {
+          "covered": "packages/core/src/components/token-input/token-input-native.ts",
+          "reason": "Its bind renders the value into a contenteditable with a host per token and listens to beforeinput, input, keydown, selectionchange, paste, copy, drop and composition. On native the tokens render as parts in a row before the TextInput, whose onChangeText, onKeyPress, onSelectionChange, onFocus, onBlur and onSubmitEditing hand the text, Backspace, the selection, focus and the return key to typeTokenInput, pressTokenInputKey, selectTokenInputText, focusTokenInputText and submitTokenInput. Paste, copy and drop are the TextInput's own, with no token in its text; undo keys and composition events have no native counterpart."
+        },
+        "tokenInput.token-remove": {
+          "needs": "nothing",
+          "reason": "Its pointerdown keeps focus and the caret in the editor. A Pressable takes no focus from a focused TextInput on native."
+        },
+        "tokenInput.form-input": {
+          "needs": "nothing",
+          "reason": "The hidden textarea isn't rendered on native, which has no forms."
+        }
+      }
     }
   },
   "pending": [
@@ -2298,7 +2359,6 @@
     "menu",
     "menubar",
     "navigation-menu",
-    "token-input",
     "tree",
     "trigger-menu",
     "waterfall"
@@ -2855,6 +2915,18 @@
       "example": "form",
       "feature": "Form submission and reset",
       "reason": "Native has no forms: the app reads values from change callbacks."
+    },
+    {
+      "component": "token-input",
+      "example": "form",
+      "feature": "Form submission, reset and the hidden textarea with the codec text",
+      "reason": "Native has no forms: the app reads the value from onValueChange or the controller's getText."
+    },
+    {
+      "component": "token-input",
+      "example": "submit-shortcut",
+      "feature": "The mod+Enter submit shortcut",
+      "reason": "A TextInput reports no modifier keys, so the return key is the only submit, through onSubmitEditing (prompt-input shows it)."
     }
   ]
 }

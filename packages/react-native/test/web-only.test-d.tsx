@@ -31,6 +31,7 @@ import {
 } from "../src/segmented-control"
 import type * as SwitchEntry from "../src/switch"
 import { TimeInput } from "../src/time-input"
+import { TokenInput } from "../src/token-input"
 import { Switch, SwitchThumb } from "../src/switch"
 import { Toggle } from "../src/toggle"
 import {
@@ -213,6 +214,18 @@ const segmented = [
   <TimeInput form="booking" />,
 ]
 
+const tokenInputs = [
+  <TokenInput tokenDeletion="select" required />,
+  // @ts-expect-error `name` has no native meaning.
+  <TokenInput name="prompt" />,
+  // @ts-expect-error `form` has no native meaning.
+  <TokenInput form="chat" />,
+  // @ts-expect-error a TextInput reports no modifier keys.
+  <TokenInput submitShortcut="mod+enter" />,
+  // @ts-expect-error the field's text holds no token to copy.
+  <TokenInput copy="label" />,
+]
+
 const fields = [
   <Field disabled invalid>
     <FieldLabel>Email</FieldLabel>
@@ -330,6 +343,7 @@ export {
   codes,
   numbers,
   segmented,
+  tokenInputs,
   ComboboxInput,
   dialogEntries,
   type DialogShortcut,

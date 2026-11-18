@@ -17,6 +17,7 @@ import { nativeHost } from "@ui-sdk/core/native"
 import { dateInput } from "@ui-sdk/core/date-input"
 import { numberInput } from "@ui-sdk/core/number-input"
 import { timeInput } from "@ui-sdk/core/time-input"
+import { tokenInput } from "@ui-sdk/core/token-input"
 import { fileInput } from "@ui-sdk/core/file-input"
 import { otpInput } from "@ui-sdk/core/otp-input"
 import { pagination } from "@ui-sdk/core/pagination"
@@ -249,6 +250,21 @@ describe("checkCreation", () => {
         disabled: true,
       })
     ).not.toThrow()
+  })
+
+  test("passes on a token input, empty, with tokens, read-only or disabled", () => {
+    expect(() => checkCreation(tokenInput, {})).not.toThrow()
+    expect(() =>
+      checkCreation(
+        tokenInput,
+        {
+          defaultValue: [{ type: "mention", value: "ada", label: "Ada" }, "hi"],
+          readOnly: true,
+        },
+        { token: { token: "t1" }, "token-remove": { token: "t1" } }
+      )
+    ).not.toThrow()
+    expect(() => checkCreation(tokenInput, { disabled: true })).not.toThrow()
   })
 
   test("passes on a date input and a time input, empty, full or disabled", () => {
