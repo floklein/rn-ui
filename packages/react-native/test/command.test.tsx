@@ -7,6 +7,7 @@ import {
   render,
   screen,
 } from "@testing-library/react-native"
+import { useState } from "react"
 import { Platform, Text } from "react-native"
 import {
   Command,
@@ -217,7 +218,7 @@ test("the field reports the list as expanded on iOS, and no expanded state TalkB
     expect(input().props.accessibilityState).toMatchObject({ expanded: true })
   } else {
     expect(input().props.accessibilityState?.expanded).toBeUndefined()
-    expect(input().props.accessibilityActions).toBeUndefined()
+    expect(input().props.accessibilityActions ?? []).toEqual([])
   }
 })
 
@@ -249,4 +250,42 @@ test("is created and destroyed with no host api", () => {
       { "group-label": { group: "files" } }
     )
   ).not.toThrow()
+})
+
+test("a palette that closes as a command runs says nothing after it's gone", async () => {
+  const host = nativeHost()!
+  const announce = jest.fn()
+  setNativeHost({ ...host, announce })
+  try {
+    function Closing() {
+      const [open, setOpen] = useState(true)
+      return open ? <Palette onAction={() => setOpen(false)} /> : null
+    }
+    await render(<Closing />)
+    await fireEvent.changeText(input(), "cal")
+    await fireEvent(input(), "submitEditing")
+    announce.mockClear()
+    await act(async () => jest.advanceTimersByTime(1000))
+    expect(announce).not.toHaveBeenCalled()
+  } finally {
+    setNativeHost(host)
+  }
+})
+
+test("the field keeps the app's own accessibility actions", async () => {
+  await render(
+    <Command>
+      <CommandInput
+        testID="input"
+        aria-label="Search"
+        accessibilityActions={[{ name: "magicTap" }]}
+      />
+      <CommandList>
+        <CommandItem value="open">
+          <Text>Open</Text>
+        </CommandItem>
+      </CommandList>
+    </Command>
+  )
+  expect(input().props.accessibilityActions).toEqual([{ name: "magicTap" }])
 })

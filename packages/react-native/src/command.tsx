@@ -221,7 +221,9 @@ const neverCollapses = (props: Record<string, any>) => {
   return {
     ...props,
     accessibilityState: state,
-    accessibilityActions: undefined,
+    accessibilityActions: props.accessibilityActions?.filter(
+      ({ name }: { name: string }) => name !== "expand" && name !== "collapse"
+    ),
   }
 }
 
