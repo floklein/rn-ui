@@ -93,10 +93,7 @@ test("a press on the indicator expands without selecting", async () => {
   const onValueChange = jest.fn()
   const onExpandedChange = jest.fn()
   await render(
-    <Files
-      onValueChange={onValueChange}
-      onExpandedChange={onExpandedChange}
-    />
+    <Files onValueChange={onValueChange} onExpandedChange={onExpandedChange} />
   )
   await fireEvent.press(
     screen.getByTestId("src-indicator", { includeHiddenElements: true })
@@ -140,9 +137,7 @@ test("on Android a branch offers expand, then collapse", async () => {
   }
   expect(item("src").props.accessibilityActions).toEqual([{ name: "expand" }])
   await fireEvent.press(item("src"))
-  expect(item("src").props.accessibilityActions).toEqual([
-    { name: "collapse" },
-  ])
+  expect(item("src").props.accessibilityActions).toEqual([{ name: "collapse" }])
 })
 
 test("keyboard focus on an item reports it to onHighlight and keeps the tab stop there", async () => {
@@ -369,7 +364,11 @@ test("is created and destroyed with no host api", () => {
   expect(() =>
     checkCreation(
       tree,
-      { checkable: true, items: [{ value: "src", label: "src" }] },
+      {
+        mode: "none",
+        checkable: true,
+        items: [{ value: "src", label: "src" }],
+      },
       props
     )
   ).not.toThrow()

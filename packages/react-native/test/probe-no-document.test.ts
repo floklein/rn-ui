@@ -20,9 +20,7 @@ describe("the no-document probe", () => {
       .split("\n")
       .filter((line) => line.includes(" throws "))
       .map((line) => line.replace(/ throws .*/, ""))
-    expect(throws).toEqual([
-      "combobox (pending): combobox label press",
-    ])
+    expect(throws).toEqual(["combobox (pending): combobox label press"])
     expect(stdout).not.toMatch(/^switch/m)
     expect(stdout).not.toMatch(/^input/m)
     expect(stdout).not.toMatch(/^password-input/m)

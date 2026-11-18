@@ -1,0 +1,338 @@
+---
+title: Tree
+description: Show nested items that expand and collapse, to select, check or open.
+---
+
+Use a Tree for a hierarchy people browse, like files, settings or a docs outline. It handles expanding and collapsing, selection, checkboxes, children that load later and what screen readers hear. You provide the parts and styles.
+
+<ComponentExample
+  name="tree/demo"
+  caption="Tap components to open it, then tap card.tsx to select it."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/react-native @ui-sdk/core
+```
+
+## Composition
+
+Use the following composition to build a `Tree`:
+
+```text
+Tree
+├── TreeItem
+│   ├── TreeItemIndicator
+│   ├── TreeItemLabel
+│   └── TreeGroup
+│       └── TreeItem
+│           └── TreeItemLabel
+└── TreeItem
+    └── TreeItemLabel
+```
+
+`TreeItem` renders a `Pressable` for its row, `TreeItemLabel` a `Text`, `TreeItemIndicator` and `TreeItemCheckbox` a `Pressable`, and `Tree` and `TreeGroup` a `View`. Give the tree an accessible name and every item a unique `value`.
+
+An item with a `TreeGroup` among its direct children is a branch. The group renders after the item's row, outside it, so each item stays its own accessible element: style the row through the item, and indent it by its `level`. The indicator and checkbox are optional and belong to the row.
+
+## Usage
+
+Import the parts and put them together:
+
+```tsx
+import {
+  Tree,
+  TreeGroup,
+  TreeItem,
+  TreeItemIndicator,
+  TreeItemLabel,
+  type TreeItemState,
+} from "@ui-sdk/react-native/tree"
+import { StyleSheet, Text } from "react-native"
+
+function Example() {
+  return (
+    <Tree aria-label="Project files">
+      <TreeItem value="src" style={itemStyle}>
+        <TreeItemIndicator>
+          {(state) => <Text>{state.expanded ? "▾" : "▸"}</Text>}
+        </TreeItemIndicator>
+        <TreeItemLabel>src</TreeItemLabel>
+        <TreeGroup>
+          <TreeItem value="src/index.ts" style={itemStyle}>
+            <TreeItemLabel>index.ts</TreeItemLabel>
+          </TreeItem>
+        </TreeGroup>
+      </TreeItem>
+      <TreeItem value="package.json" style={itemStyle}>
+        <TreeItemLabel>package.json</TreeItemLabel>
+      </TreeItem>
+    </Tree>
+  )
+}
+
+const itemStyle = (state: TreeItemState) => [
+  styles.item,
+  { paddingLeft: state.level * 16 },
+  state.selected && styles.selected,
+]
+
+const styles = StyleSheet.create({
+  item: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8 },
+  selected: { backgroundColor: "#e4e4e7" },
+})
+
+export { Example }
+```
+
+An item's label is the text of its row, or its `label` when the row holds more than its words. A `TreeGroup` returned from a function child, or wrapped in another component, stays inside the row: set `branch` and keep the group a direct child.
+
+## Items as Data
+
+Pass `items` with no children and the tree renders them for you, with a label, an indicator on each branch and a checkbox with `checkable`. Pass the same `items` beside your own children to give the tree its whole shape, so a controller can expand branches whose items aren't rendered yet.
+
+## File Paths
+
+`paths` builds the items from file paths, folders first. `treeFromPaths` gives you the same items to render yourself. A path ending in `/` is an empty folder.
+
+<ComponentExample
+  name="tree/paths"
+  caption="Tap format.ts. Its row says it's opening until onAction's Promise settles, and the log shows the file."
+/>
+
+## Multiple Selection
+
+`mode="multiple"` makes the value an array, and a press toggles an item. `mode="none"` selects nothing, like a tree of links. Shift ranges and select all don't exist on native, where nothing reports those keys.
+
+<ComponentExample
+  name="tree/multiple"
+  caption="Tap Forums and Archive to add them. The log shows the selection."
+/>
+
+## Checkboxes
+
+Add `checkable` and `TreeItemCheckbox` for a checked state separate from selection. Checking a branch checks its descendants, and a partly checked branch reports a mixed state. `checkStrategy` chooses what the `checked` array reports, as on the web.
+
+<ComponentExample
+  name="tree/checkboxes"
+  caption="Tap Vue's box, then Frontend's. Frontend is mixed while only some of its items are checked, and the log shows the trunk strategy's values."
+/>
+
+The checkbox is hidden from screen readers, which hear the item's checked state. Native has no key that checks an item apart from activating it, so a screen reader user can't check one yet; offer another way, like a switch in the item's detail screen.
+
+## Links
+
+Set `mode="none"` for a navigation tree, and set `current` to the item for the screen on view. With `items`, its ancestors expand. It takes the tab stop first and screen readers hear it as selected. Navigate from `onAction` and update `current` when the screen changes.
+
+<ComponentExample
+  name="tree/links"
+  caption="Tap Dialog. It becomes the current page."
+/>
+
+## Disabled
+
+Disabled items can't be selected, checked, expanded or run, and on Android they read as disabled and leave the keyboard's order. `disabled` on the root disables the whole tree, and so does a disabled [FieldSet](./field) around it. `focusableWhenDisabled` changes nothing on native.
+
+<ComponentExample
+  name="tree/disabled"
+  caption="Try selecting Enterprise. Then tap Disable the Tree to make every item unavailable until you enable it again."
+/>
+
+## Loading Children
+
+Set `branch` on an item before its children exist. `loadChildren` runs the first time that branch expands while empty. Load and render its children, then let the Promise resolve; the tree expands the branch once they're ready. Use `signal` to cancel: expanding the branch again while it loads aborts it. A rejection sets `failed` in the item's state, and the next attempt tries again. Screen readers hear `announcement`'s loading and failure messages.
+
+<ComponentExample
+  name="tree/lazy"
+  caption="Tap users to load its files. archive fails on its first attempt and shows a retry mark; tap it again to load it."
+/>
+
+## Virtualized
+
+Pass the full `items` and render `visibleTreeRows(items, expanded)` in a `FlatList` inside the tree: the tree knows each row's level and parent from the data even though the rows are flat.
+
+<ComponentExample
+  name="tree/virtualized"
+  caption="Scroll, and tap a folder to open it. The tree has 10,100 items, but only nearby rows render."
+/>
+
+## Controller
+
+A `createTreeController()` instance can expand or collapse branches, change the selection and checkboxes, or move the screen reader to an item. `reveal(value)` opens an item's ancestors and focuses it once it renders; it doesn't scroll. Supply the hierarchy through `items`, as this example does, so the tree knows where an item that isn't rendered yet sits.
+
+<ComponentExample
+  name="tree/controller"
+  caption="Tap Find Two-Factor to open Account and Security and select Two-factor authentication. Collapse All closes every branch."
+/>
+
+## Custom Rendering
+
+Every part takes `render`, an element or a function of the native props, the part's state and `{ pressed, hovered, focused }`. Spread the props on a `Pressable` so the item keeps its role, state and press. `TreeItemLabel` and `TreeItemIndicator` also take children as a function of the item's state, which the File Paths and Loading Children examples use.
+
+## Styling
+
+Style each part with a function of its state, like `(state) => [styles.item, state.selected && styles.selected]`. The item, label, indicator and checkbox all receive the item's state; indent a row with its `level` and turn the indicator with `expanded`. A collapsed group isn't rendered, unless `keepMounted` keeps it, hidden. Each part receives the fields listed under [Part State](#part-state).
+
+## Part State
+
+### Tree [#part-state-tree]
+
+<PartStateTable
+  component="tree"
+  part="root"
+  path="../../packages/core/src/components/tree/tree.ts"
+  name="TreeState"
+/>
+
+### TreeItem [#part-state-treeitem]
+
+<PartStateTable
+  component="tree"
+  part="item"
+  path="../../packages/core/src/components/tree/tree.ts"
+  name="TreeItemState"
+/>
+
+### TreeItemLabel [#part-state-treeitemlabel]
+
+<PartStateTable
+  component="tree"
+  part="label"
+  path="../../packages/core/src/components/tree/tree.ts"
+  name="TreeItemState"
+/>
+
+### TreeItemIndicator [#part-state-treeitemindicator]
+
+<PartStateTable
+  component="tree"
+  part="indicator"
+  path="../../packages/core/src/components/tree/tree.ts"
+  name="TreeItemState"
+/>
+
+### TreeItemCheckbox [#part-state-treeitemcheckbox]
+
+<PartStateTable
+  component="tree"
+  part="checkbox"
+  path="../../packages/core/src/components/tree/tree.ts"
+  name="TreeItemState"
+/>
+
+### TreeGroup [#part-state-treegroup]
+
+<PartStateTable
+  component="tree"
+  part="group"
+  path="../../packages/core/src/components/tree/tree.ts"
+  name="TreeGroupState"
+/>
+
+## API Reference
+
+Props and callbacks are the same as below, as React Native props. Each part also takes its host's props.
+
+### Tree
+
+`hiddenUntilFound` doesn't exist on native, which has no find in page. `activation` only changes arrow keys, which native doesn't report, and `focusableWhenDisabled` changes nothing.
+
+<TypeTable
+  path="../../packages/core/src/components/tree/tree.ts"
+  name="TreeOptions"
+  omit={["hiddenUntilFound"]}
+/>
+
+### TreeItem
+
+<TypeTable
+  path="../../packages/core/src/components/tree/tree.ts"
+  name="TreeItemProps"
+/>
+
+### TreeGroup
+
+<TypeTable
+  path="../../packages/core/src/components/tree/tree.ts"
+  name="TreeGroupProps"
+  omit={["hiddenUntilFound"]}
+/>
+
+### Items as Data
+
+Each item in `items`. `href` renders nothing on native: navigate from `onAction`.
+
+<TypeTable
+  path="../../packages/core/src/components/tree/tree.ts"
+  name="TreeItemData"
+/>
+
+Each row `visibleTreeRows(items, expanded)` returns, for a flat list:
+
+<TypeTable
+  path="../../packages/core/src/components/tree/tree.ts"
+  name="TreeRow"
+/>
+
+### Reasons
+
+Why branches expanded or collapsed. `"list-navigation"` and `"find-in-page"` never happen on native; TalkBack's expand and collapse are `"trigger-press"`, as the indicator is:
+
+<ReasonTable
+  path="../../packages/core/src/components/tree/tree.ts"
+  name="TreeExpandedChangeReason"
+/>
+
+Why the selection changed. `"list-navigation"` never happens on native:
+
+<ReasonTable
+  path="../../packages/core/src/components/tree/tree.ts"
+  name="TreeValueChangeReason"
+/>
+
+And why the checkboxes changed:
+
+<ReasonTable
+  path="../../packages/core/src/components/tree/tree.ts"
+  name="TreeCheckedChangeReason"
+/>
+
+### Controller
+
+Create one with `createTreeController()` and pass it as `controller`. Its `focus()` moves the screen reader to an item, or to the one that would hold the tree's tab stop: the one focused last, the current page's, the first selected, or the first.
+
+<ControllerTable
+  path="../../packages/core/src/components/tree/tree.ts"
+  name="TreeController"
+/>
+
+### Events
+
+| Prop               | On     | Receives                                                                     |
+| ------------------ | ------ | ---------------------------------------------------------------------------- |
+| `onValueChange`    | `Tree` | `(value, details)`: the new value, and the [reason](#reasons)                |
+| `onExpandedChange` | `Tree` | `(expanded, details)`: the expanded branches, and the reason                 |
+| `onCheckedChange`  | `Tree` | `(checked, details)`: the checked value, and the reason                      |
+| `onAction`         | `Tree` | `(value, details)`: the pressed item. Return a Promise to mark it pending    |
+| `onHighlight`      | `Tree` | `(value, { index })`: the item that took keyboard focus, its row among shown |
+
+## Accessibility
+
+Follows the [WAI-ARIA tree view pattern](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/), translated to React Native's accessibility props. React Native has no tree item role: each item is a button, its own accessible element reached by swiping, with an expanded state on a branch, a selected state with a selection or on the current page, a checked state with `checkable`, and busy while it loads or its action runs. A double-tap presses it: it selects the item, expands or collapses a branch and runs `onAction`.
+
+TalkBack's expand and collapse actions open and close a branch without selecting it. VoiceOver has no such action, so on iOS a branch opens only from its press: with `expandOnPress={false}`, VoiceOver users can't open it. The indicator and checkbox are hidden from screen readers. Screen readers don't hear an item's level or its place among its siblings, which React Native doesn't expose, and a branch expanding or collapsing isn't announced.
+
+The tree's own name, from `aria-label`, sits on a container, so it reaches no screen reader; name the tree with a visible heading beside it.
+
+### Keyboard
+
+With a hardware keyboard, with iOS Full Keyboard Access or on Android:
+
+| Key   | Does                                                                      |
+| ----- | ------------------------------------------------------------------------- |
+| Tab   | Moves to the next shown item, and Shift-Tab back; Android skips disabled  |
+| Space | Presses the focused item: selects it, opens or closes it, runs its action |
+| Enter | Does the same, on Android only                                            |
+
+Every shown item is its own stop: React Native delivers no arrow keys, Home, End, `*` or typing to views, so the tree's single tab stop, its arrow keys, typeahead and Shift ranges aren't built.

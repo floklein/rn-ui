@@ -1144,10 +1144,13 @@ function treeApiBody(
         toggleChecked(key, { reason: "item-press", event })
       },
       bindItem(el: HTMLElement, part: Item) {
-        const cleanups = [api.internal.joinItem(el, part), recovery.bind(el, part)]
+        const cleanups = [
+          api.internal.joinItem(el, part),
+          recovery.bind(el, part),
+        ]
         return () => cleanups.forEach((cleanup) => cleanup())
       },
-      // The tab stop, places among siblings and deep expansion, without the DOM's focus recovery.
+      // bindItem without the DOM's focus recovery, which a native item can't use.
       joinItem(el: HTMLElement, part: Item) {
         const left = roving.bind(el, part)
         const parent = part.props.parent ?? ""
@@ -1170,7 +1173,6 @@ function treeApiBody(
           bump()
         }
       },
-      // Keyboard focus reached an item, which the native host reports on the item.
       focused(key: string) {
         if (store.get().active !== key) {
           roving.remember(key)

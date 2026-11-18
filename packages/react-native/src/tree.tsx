@@ -223,18 +223,22 @@ const TreeItemLabel: TreeParts["Label"] = parts.Label
  * screen readers, which expand from the item.
  * @experimental
  */
-const TreeItemIndicator = notLabel((props: React.ComponentProps<TreeParts["Indicator"]>) => (
-  <parts.Indicator accessible={false} focusable={false} {...props} />
-)) as TreeParts["Indicator"]
+const TreeItemIndicator = notLabel(
+  (props: React.ComponentProps<TreeParts["Indicator"]>) => (
+    <parts.Indicator accessible={false} focusable={false} {...props} />
+  )
+) as TreeParts["Indicator"]
 
 /**
  * The item's checkbox, with `checkable`, a `Pressable` hidden from screen
  * readers, which hear the item's checked state.
  * @experimental
  */
-const TreeItemCheckbox = notLabel((props: React.ComponentProps<TreeParts["Checkbox"]>) => (
-  <parts.Checkbox accessible={false} focusable={false} {...props} />
-)) as TreeParts["Checkbox"]
+const TreeItemCheckbox = notLabel(
+  (props: React.ComponentProps<TreeParts["Checkbox"]>) => (
+    <parts.Checkbox accessible={false} focusable={false} {...props} />
+  )
+) as TreeParts["Checkbox"]
 
 /**
  * A branch's children, a `View` rendered after its item's row while the

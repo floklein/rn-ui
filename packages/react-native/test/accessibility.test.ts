@@ -443,7 +443,9 @@ describe.each<OS>(["ios", "android"])("the translation on %s", (os) => {
       "aria-checked": "mixed",
       "aria-busy": "true",
     }
-    expect(toNativeProps(attrs, os, false, (ids) => (ids.length ? "src" : undefined))).toEqual({
+    expect(
+      toNativeProps(attrs, os, false, (ids) => (ids.length ? "src" : undefined))
+    ).toEqual({
       accessibilityLabel: "src",
       accessibilityState: { checked: "mixed", busy: true },
     })

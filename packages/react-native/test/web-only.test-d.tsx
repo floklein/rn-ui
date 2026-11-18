@@ -19,6 +19,7 @@ import { FileInput, FileInputTrigger } from "../src/file-input"
 import type * as FileInputEntry from "../src/file-input"
 import { DateInput } from "../src/date-input"
 import { Listbox } from "../src/listbox"
+import { Tree, TreeGroup } from "../src/tree"
 import { NumberInput } from "../src/number-input"
 import { OTPInput } from "../src/otp-input"
 import { Pagination } from "../src/pagination"
@@ -84,6 +85,14 @@ createParts(checkboxGroup, { "group-input": View })
 createParts(select, { "value-input": View })
 // @ts-expect-error A listbox's hidden form input can't be given a host.
 createParts(listbox, { "form-input": View })
+
+const trees = [
+  <Tree aria-label="Files" keepMounted />,
+  // @ts-expect-error Native has no find in page.
+  <Tree aria-label="Files" hiddenUntilFound />,
+  // @ts-expect-error Native has no find in page.
+  <TreeGroup hiddenUntilFound />,
+]
 
 const listboxes = [
   <Listbox aria-label="Fruit" multiple defaultValue={["apple"]} readOnly />,
@@ -350,5 +359,6 @@ export {
   type SwitchInput,
   tooltips,
   type TooltipShortcut,
+  trees,
   values,
 }

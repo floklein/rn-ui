@@ -2764,6 +2764,18 @@
       "reason": "Keyboard shortcuts are web-only: the native region has no shortcut option."
     },
     {
+      "component": "tree",
+      "example": "find-in-page",
+      "feature": "Find in page expanding the branch that holds a match",
+      "reason": "React Native has no find in page: hiddenUntilFound is left out of the native types."
+    },
+    {
+      "component": "tree",
+      "example": "rtl",
+      "feature": "A direction for part of the screen",
+      "reason": "React Native has one direction for the whole app, from I18nManager."
+    },
+    {
       "component": "resizable",
       "example": "keyboard",
       "feature": "Arrow keys, Home, End and Enter on a handle",
