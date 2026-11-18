@@ -10,12 +10,7 @@ import {
   type WaterfallTimeState,
 } from "@ui-sdk/core/waterfall"
 import * as React from "react"
-import {
-  Platform,
-  Pressable,
-  Text,
-  View,
-} from "react-native"
+import { Platform, Pressable, Text, View } from "react-native"
 import { withState } from "./render-element"
 import {
   createParts,
