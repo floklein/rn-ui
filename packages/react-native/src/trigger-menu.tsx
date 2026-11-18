@@ -545,7 +545,7 @@ function renderItems(
   })
 }
 
-export { type TriggerMenuEditor } from "@ui-sdk/core/native"
+export type { TriggerMenuEditor } from "@ui-sdk/core/native"
 export { createTriggerMenuController } from "@ui-sdk/core/trigger-menu"
 export type {
   EditorChange,

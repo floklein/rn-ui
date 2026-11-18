@@ -22,9 +22,7 @@ const popup: NativeBehavior<TriggerMenuApi> = popupNative<any>({
   focus: () => null,
 })
 
-// The return key, as Enter on the web: accepts an argument, or chooses the
-// highlighted suggestion while the list is open.
-function submit(api: TriggerMenuApi) {
+function pressReturn(api: TriggerMenuApi) {
   const { levels, store, accept, choose } = api.internal
   const level = levels.current()
   const { open, highlighted } = store.get()
@@ -112,13 +110,13 @@ function triggerMenuEditor(
       return () => listeners.delete(listener)
     },
     composing: () => false,
-    submit: send && (() => send()),
+    submit: send,
     /** The TextInput's `onChangeText`. A new line typed while the menu takes the return key is that key. */
     typeText(next: string) {
       const { range, inserted } = textDiff(text, next)
       if (inserted === "\n" && range.start === range.end) {
         const before = text
-        if (submit(api)) {
+        if (pressReturn(api)) {
           if (text === before) {
             write(text, selection ?? undefined)
           }
@@ -150,7 +148,7 @@ function triggerMenuEditor(
       selection ??= { start: text.length, end: text.length }
     },
     /** The TextInput's `onSubmitEditing`: returns whether the menu took the return key. */
-    submitText: () => submit(api),
+    submitText: () => pressReturn(api),
     /** Follows text the app set, as a program's edit. */
     setText(next: string) {
       if (next !== text) {
