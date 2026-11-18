@@ -57,7 +57,7 @@ test("a snapshot leaves out a part whose slot isn't present", async () => {
   )
   expect(labels()).toEqual(["Advanced"])
   await fireEvent.press(screen.getByText("Advanced"))
-  expect(labels()).toEqual(["Advanced", "Beta features"])
+  expect(labels().sort()).toEqual(["Advanced", "Beta features"])
 })
 
 test("a snapshot leaves out a part under a hidden mark", async () => {

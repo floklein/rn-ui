@@ -48,6 +48,10 @@ export {
 } from "./components/image-cropper/image-cropper-native"
 export { gaugeNative } from "./foundation/gauge/gauge-native"
 export { hoverCardNative } from "./components/hover-card/hover-card-native"
+export {
+  nativeNavigationMenu,
+  navigationMenuNative,
+} from "./components/navigation-menu/navigation-menu-native"
 export { numberInputNative } from "./components/number-input/number-input-native"
 export { popoverNative } from "./components/popover/popover-native"
 export { tooltipNative } from "./components/tooltip/tooltip-native"
@@ -56,6 +60,10 @@ export { dialogNative } from "./components/dialog/dialog-native"
 export { drawerNative } from "./components/drawer/drawer-native"
 export { fieldNative } from "./components/field/field-native"
 export { ratingNative } from "./components/rating/rating-native"
+export {
+  focusListboxItem,
+  listboxNative,
+} from "./components/listbox/listbox-root-native"
 export {
   nativeResizable,
   resizableNative,
