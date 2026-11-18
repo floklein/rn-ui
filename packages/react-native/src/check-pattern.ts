@@ -1311,10 +1311,47 @@ async function treePattern(context: Context) {
   for (const item of items) {
     requireName(context, item, "tree item")
   }
-  if (items.some((item) => typeof stateOf(item).expanded === "boolean")) {
+  const branched = items.some(
+    (item) => typeof stateOf(item).expanded === "boolean"
+  )
+  if (branched && context.os === "ios") {
     await checkExpandable(context, "treeview")
+  } else if (branched) {
+    await checkBranchActions(context)
   }
   await checkActivationSelects(context, "APG treeview")
+}
+
+// TalkBack opens a branch with its expand action, so on Android a branch
+// that only selects on activation, like with `expandOnPress={false}`, passes.
+async function checkBranchActions(context: Context) {
+  const branches = () =>
+    context
+      .withRole("button")
+      .filter((node) => typeof stateOf(node).expanded === "boolean")
+  for (const index of branches().keys()) {
+    const branch = () => branches()[index]
+    const actions: Action[] = stateOf(branch()).expanded
+      ? ["collapse", "expand"]
+      : ["expand", "collapse"]
+    for (const action of actions) {
+      if (!branch() || isDisabled(branch())) {
+        break
+      }
+      if (!actionsOf(branch()).includes(action)) {
+        context.problem(
+          branch(),
+          `has no ${action} action; TalkBack opens and closes a branch with it.`
+        )
+        break
+      }
+      if (
+        !(await checkContentFollows(context, branch, action, "APG treeview"))
+      ) {
+        break
+      }
+    }
+  }
 }
 
 async function checkActivationSelects(context: Context, apg: string) {

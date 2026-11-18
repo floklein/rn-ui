@@ -123,7 +123,7 @@ The checkbox is hidden from screen readers, which hear the item's checked state.
 
 ## Links
 
-Set `mode="none"` for a navigation tree, and set `current` to the item for the screen on view. With `items`, its ancestors expand. It takes the tab stop first and screen readers hear it as selected. Navigate from `onAction` and update `current` when the screen changes.
+Set `mode="none"` for a navigation tree, and set `current` to the item for the screen on view. With `items`, its ancestors expand. Screen readers hear it as selected, and the controller's `focus()` moves to it first. Navigate from `onAction` and update `current` when the screen changes.
 
 <ComponentExample
   name="tree/links"

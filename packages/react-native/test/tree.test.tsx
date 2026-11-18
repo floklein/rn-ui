@@ -310,6 +310,16 @@ test("passes the tree pattern", async () => {
   ).resolves.toBeUndefined()
 })
 
+test("with expandOnPress off, passes the tree pattern on Android, where TalkBack expands, and fails it on iOS", async () => {
+  await render(<Files expandOnPress={false} />)
+  const check = checkPattern(screen.container, "tree", { os, act })
+  if (os === "android") {
+    await expect(check).resolves.toBeUndefined()
+  } else {
+    await expect(check).rejects.toThrow("stays collapsed after the activate")
+  }
+})
+
 test("passes the tree pattern with several selectable", async () => {
   await render(<Files mode="multiple" defaultValue={[]} />)
   await expect(
