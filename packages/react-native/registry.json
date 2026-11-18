@@ -30,6 +30,23 @@
       "why": "The label's press checks for a native <label> by its localName instead of instanceof HTMLLabelElement, a global React Native doesn't have, so the press threw there."
     },
     {
+      "kind": "behavior",
+      "file": "packages/core/src/components/command/command-native.ts",
+      "mirrors": [
+        "packages/core/src/components/command/command-parts.ts",
+        "packages/core/src/components/command/command-api.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "What the list, item and group-label slots' bind orchestrate: the settled flag a microtask after the list mounts, a command's registration with the engine (listbox-native.ts), the labeled groups, and the highlight announced while focus stays in the field; and what the field's input and keydown events do on the web, from the TextInput's text, its return key, Backspace and VoiceOver's escape (typeCommand, submitCommand, backCommand, escapeCommand), with keyboard focus on a command highlighting it (focusCommand)."
+    },
+    {
+      "kind": "reroute",
+      "file": "packages/core/src/components/command/command-api.ts",
+      "mirrors": ["packages/core/src/components/command/command-api.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The controller's focus() calls focusPart instead of focusing the input, so on native it asks the host to focus the field. It doesn't change the web."
+    },
+    {
       "kind": "twin",
       "file": "packages/core/src/foundation/platform/announce.native.ts",
       "mirrors": ["packages/core/src/foundation/platform/announce.ts"],
@@ -2193,6 +2210,47 @@
         }
       }
     },
+    "command": {
+      "entry": "packages/react-native/src/command.tsx",
+      "slots": {
+        "command.root": {
+          "needs": "nothing",
+          "reason": "Its bind learns the platform's shortcut names and registers the data commands' shortcuts, and shortcuts are absent on native."
+        },
+        "command.input": {
+          "covered": "packages/core/src/components/command/command-native.ts",
+          "reason": "Its bind writes the search text into the <input>, which CommandInput's value prop follows, and warns about a missing name. Its input event is the TextInput's onChangeText, which typeCommand hands to setQuery. Its keydown takes arrow keys, Enter, Escape and Backspace: React Native reports no arrow keys from a TextInput, the return key's onSubmitEditing runs submitCommand, VoiceOver's escape gesture on the field runs escapeCommand, and onKeyPress's Backspace runs backCommand; keyboard focus reaches the commands as their own elements. aria-activedescendant has no native counterpart: while focus stays in the field, command-native.ts announces the highlighted command through listbox-native.ts."
+        },
+        "command.list": {
+          "covered": "packages/core/src/components/command/command-native.ts",
+          "reason": "Its bind settles whether the list is empty a microtask after it mounts and learns the platform's shortcut names, which command-native.ts does without the names. It loads more when the list scrolls near its end, which needs the app's own ScrollView on native, so only the highlight reaching the last command calls onLoadMore. Its pointerdown keeps focus in the field, which a touch on a Pressable never takes."
+        },
+        "command.item": {
+          "covered": "packages/core/src/foundation/lists/listbox-native.ts",
+          "reason": "Its bind registers the command with the listbox engine, which command-native.ts does with the stand-in listbox-native.ts makes, sorted by the order twin; the adapter passes the command's text as its label. It also binds the command's shortcut, which is absent on native. Its pointermove highlights under a mouse and its pointerdown and mousedown keep focus in the field, none of which a touch does; a command's Pressable takes focus from Android's keyboard, and focusCommand highlights it."
+        },
+        "command.item-text": {
+          "needs": "nothing",
+          "reason": "Its bind writes the marked segments into a web component's element, which native never needs: CommandItemText renders from its state's segments in a Text."
+        },
+        "command.item-icon": {
+          "needs": "nothing",
+          "reason": "Its bind adds the stylesheet that mirrors an icon and checks in development that an item with only an icon is named; on native the translation flips a mirrored icon right to left, and an icon is hidden from screen readers."
+        },
+        "command.group-label": {
+          "covered": "packages/core/src/components/command/command-native.ts",
+          "reason": "Its bind lists the group's key among the labeled groups while it's mounted, which command-native.ts does, so the group is named by its label."
+        },
+        "command.empty": {
+          "needs": "nothing",
+          "reason": "Its bind stashes a web component's message while the list has commands, which CommandEmpty does by rendering its children only while its state says empty."
+        },
+        "command.shortcut": {
+          "needs": "nothing",
+          "reason": "Shortcuts are absent on native: the adapter has no CommandShortcut part."
+        }
+      }
+    },
     "date-input": {
       "entry": "packages/react-native/src/date-input.tsx",
       "slots": {
@@ -2255,7 +2313,6 @@
   },
   "pending": [
     "combobox",
-    "command",
     "listbox",
     "menu",
     "menubar",
@@ -2787,6 +2844,18 @@
       "example": "rtl",
       "feature": "A direction for part of the screen",
       "reason": "React Native has one direction for the whole app, from I18nManager."
+    },
+    {
+      "component": "command",
+      "example": "rtl",
+      "feature": "A direction for part of the screen",
+      "reason": "React Native has one direction for the whole app, from I18nManager."
+    },
+    {
+      "component": "command",
+      "example": "shortcuts",
+      "feature": "Keyboard shortcuts that run commands",
+      "reason": "Keyboard shortcuts are web-only: native has no shortcut option or part."
     },
     {
       "component": "date-input",

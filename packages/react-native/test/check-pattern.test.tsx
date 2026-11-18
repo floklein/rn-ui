@@ -2282,3 +2282,41 @@ describe("checkPattern's window splitter pattern on the native host", () => {
     )
   })
 })
+
+describe("checkPattern's command pattern on the native host", () => {
+  const check = () => checkPattern(screen.container, "command", { os, act })
+
+  test("fails on a search field with no command shown before typing", async () => {
+    await render(
+      <TextInput
+        accessibilityRole="combobox"
+        accessibilityLabel="Search commands"
+        accessibilityState={os === "ios" ? { expanded: true } : {}}
+      />
+    )
+    await expect(check()).rejects.toThrow("shows no command")
+  })
+
+  test("fails on an Android field with an expanded state TalkBack would collapse", async () => {
+    await render(
+      <View>
+        <TextInput
+          accessibilityRole="combobox"
+          accessibilityLabel="Search commands"
+          accessibilityState={{ expanded: true }}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ selected: true }}
+        >
+          <Text>Calendar</Text>
+        </Pressable>
+      </View>
+    )
+    if (os === "android") {
+      await expect(check()).rejects.toThrow("offers a collapse")
+    } else {
+      await expect(check()).rejects.not.toThrow("offers a collapse")
+    }
+  })
+})

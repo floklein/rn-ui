@@ -9,6 +9,8 @@ import { switchPrimitive } from "@ui-sdk/core/switch"
 import { Pressable, TextInput, View } from "react-native"
 import { AlertDialog } from "../src/alert-dialog"
 import { Checkbox, CheckboxGroup, CheckboxIndicator } from "../src/checkbox"
+import { Command, CommandItem } from "../src/command"
+import type * as CommandEntry from "../src/command"
 import { Dialog, DialogContent, DialogTrigger } from "../src/dialog"
 import type * as DialogEntry from "../src/dialog"
 import { Drawer, DrawerContent, DrawerTrigger } from "../src/drawer"
@@ -257,6 +259,17 @@ const drawers = [
 // @ts-expect-error The shortcut part is web-only.
 type DrawerShortcut = typeof DrawerEntry.DrawerShortcut
 
+const commands = [
+  <Command items={[{ value: "open", label: "Open" }]} />,
+  // @ts-expect-error Keyboard shortcuts are web-only.
+  <Command items={[{ value: "open", label: "Open", shortcut: "mod+o" }]} />,
+  // @ts-expect-error Keyboard shortcuts are web-only.
+  <CommandItem value="open" shortcut="mod+o" />,
+]
+
+// @ts-expect-error The shortcut part is web-only.
+type CommandShortcut = typeof CommandEntry.CommandShortcut
+
 const paginations = [
   <Pagination pageCount={10} onPageChange={() => {}} />,
   // @ts-expect-error Pages are buttons on native, with no URL to link to.
@@ -319,6 +332,8 @@ export {
   numbers,
   segmented,
   ComboboxInput,
+  commands,
+  type CommandShortcut,
   dialogEntries,
   type DialogShortcut,
   dialogs,

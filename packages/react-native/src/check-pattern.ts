@@ -32,6 +32,8 @@ import {
  * A hover card's triggers are its links, which activating never opens.
  * A combobox that's a `TextInput` is checked as an editable one: typing
  * opens its list, which it does by typing a letter and taking it back out.
+ * A command list is a `TextInput` combobox over an inline list that never
+ * closes: it types a letter and takes it back out, and runs a command.
  * @experimental
  */
 type NativePattern =
@@ -42,6 +44,7 @@ type NativePattern =
   | "carousel"
   | "checkbox"
   | "combobox"
+  | "command"
   | "date-picker"
   | "dialog"
   | "disclosure"
@@ -1546,6 +1549,94 @@ async function editableComboboxPattern(
   }
 }
 
+// APG combobox with an inline listbox that never closes. TalkBack would offer
+// to collapse an expanded field, so on Android it reports no expanded state.
+async function commandPattern(context: Context) {
+  const field = () => context.withRole("combobox")[0]
+  if (!field() || field().type !== "TextInput") {
+    context.problem(
+      context.root,
+      "has no TextInput with the combobox role, so it has no search field (APG combobox)."
+    )
+    return
+  }
+  requireName(context, field(), "combobox")
+  const { expanded } = stateOf(field())
+  if (context.os === "ios" && expanded !== true) {
+    context.problem(
+      field(),
+      "isn't expanded; its list is always shown (APG combobox)."
+    )
+  }
+  if (context.os === "android" && expanded !== undefined) {
+    context.problem(
+      field(),
+      "has an expanded state, from which TalkBack offers a collapse its list never does."
+    )
+  }
+  const shown = () => optionsOf(context)
+  if (!shown().length) {
+    context.problem(
+      context.root,
+      "shows no command; a command is a button with a selected state, shown without typing."
+    )
+    return
+  }
+  for (const option of shown()) {
+    requireName(context, option, "option")
+  }
+  if (isDisabled(field())) {
+    return
+  }
+  const type = (text: string) =>
+    watched(() => field().props.onChangeText?.(text), context.act)
+  const text = (field().props.value as string | undefined) ?? ""
+  const requests = [...(await type(`${text}a`)), ...(await type(text))]
+  if (requests.length) {
+    context.problem(
+      field(),
+      "requests accessibility focus as typing filters the list; focus stays in the field (APG combobox)."
+    )
+  }
+  if (!shown().length) {
+    context.problem(
+      context.root,
+      "shows no command once typing is taken back; the list shows every command again."
+    )
+    return
+  }
+  const target = shown().find((node) => !isDisabled(node))
+  if (target) {
+    await performWatched(target, "activate", context.act)
+    if (!field() || !shown().length) {
+      context.problem(
+        context.root,
+        "hides its field or its list once a command runs; the list never closes."
+      )
+      return
+    }
+  }
+  if (context.os === "android") {
+    return
+  }
+  await type("a")
+  if (typeof field().props.onAccessibilityEscape !== "function") {
+    context.problem(
+      field(),
+      "takes no VoiceOver escape gesture while it has text; escape empties it."
+    )
+  } else {
+    await performWatched(field(), "escape", context.act)
+    if (field().props.value) {
+      context.problem(
+        field(),
+        `still shows "${field().props.value}" after the escape action; escape empties the field.`
+      )
+    }
+  }
+  await type(text)
+}
+
 const patterns: Record<NativePattern, (context: Context) => Promise<void>> = {
   accordion: (context) => checkExpandable(context, "accordion"),
   alertdialog: (context) => dialogPattern(context, "alert dialog"),
@@ -1554,6 +1645,7 @@ const patterns: Record<NativePattern, (context: Context) => Promise<void>> = {
   carousel: carouselPattern,
   checkbox: checkboxPattern,
   combobox: comboboxPattern,
+  command: commandPattern,
   "date-picker": datePickerPattern,
   dialog: (context) => dialogPattern(context, "dialog"),
   disclosure: (context) => checkExpandable(context, "disclosure"),
