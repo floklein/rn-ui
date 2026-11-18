@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native"
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react-native"
 import { createSwitchController } from "@ui-sdk/core/switch"
 import { build } from "esbuild"
 import path from "node:path"
@@ -27,6 +33,15 @@ import {
   CollapsibleTrigger,
 } from "../src/collapsible"
 import { Field, FieldLabel } from "../src/field"
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+  NavigationMenuViewport,
+} from "../src/navigation-menu"
 import {
   HoverCard,
   HoverCardContent,
@@ -152,6 +167,13 @@ import {
   ToolbarLink,
   ToolbarSeparator,
 } from "../src/toolbar"
+import {
+  Timeline,
+  TimelineItem,
+  TimelineMarker,
+  TimelineTime,
+  TimelineTitle,
+} from "../src/timeline"
 import { Tooltip, TooltipContent, TooltipTrigger } from "../src/tooltip"
 
 const os = Platform.OS === "android" ? "android" : "ios"
@@ -178,6 +200,8 @@ const checkProgress = () =>
 const checkMeter = () => checkPattern(screen.container, "meter", { os, act })
 const checkToolbar = () =>
   checkPattern(screen.container, "toolbar", { os, act })
+const checkTimeline = () =>
+  checkPattern(screen.container, "timeline", { os, act })
 const checkDisclosure = () =>
   checkPattern(screen.container, "disclosure", { os, act })
 const checkAccordion = () =>
@@ -1005,6 +1029,42 @@ describe("checkPattern's disclosure pattern on the native host", () => {
       </Collapsible>
     )
     await expect(checkDisclosure()).resolves.toBeUndefined()
+  })
+
+  test("passes on a navigation menu, with a viewport and without one", async () => {
+    for (const viewport of [true, false]) {
+      await cleanup()
+      await render(
+        <OverlayHost>
+          <NavigationMenu>
+            <NavigationMenuList>
+              <NavigationMenuItem value="guides">
+                <NavigationMenuTrigger>
+                  <Text>Guides</Text>
+                </NavigationMenuTrigger>
+                <NavigationMenuContent>
+                  <NavigationMenuLink>
+                    <Text>Introduction</Text>
+                  </NavigationMenuLink>
+                </NavigationMenuContent>
+              </NavigationMenuItem>
+              <NavigationMenuItem value="components">
+                <NavigationMenuTrigger>
+                  <Text>Components</Text>
+                </NavigationMenuTrigger>
+                <NavigationMenuContent>
+                  <NavigationMenuLink>
+                    <Text>Dialog</Text>
+                  </NavigationMenuLink>
+                </NavigationMenuContent>
+              </NavigationMenuItem>
+            </NavigationMenuList>
+            {viewport && <NavigationMenuViewport />}
+          </NavigationMenu>
+        </OverlayHost>
+      )
+      await expect(checkDisclosure()).resolves.toBeUndefined()
+    }
   })
 
   test("fails on a button whose content doesn't follow its expanded state after the activate action", async () => {
@@ -1940,6 +2000,89 @@ describe("checkPattern's toolbar pattern on the native host", () => {
     )
     await expect(checkToolbar()).rejects.toThrow(
       "has no name; a screen has more than one toolbar, so each needs an accessibilityLabel"
+    )
+  })
+})
+
+describe("checkPattern's timeline pattern on the native host", () => {
+  test("passes on a timeline whose events read their texts, one read as one element and one holding a control", async () => {
+    await render(
+      <Timeline aria-label="Changelog">
+        <TimelineItem accessible>
+          <TimelineMarker />
+          <TimelineTitle>Version 2.4</TimelineTitle>
+          <TimelineTime>October 28</TimelineTime>
+        </TimelineItem>
+        <TimelineItem>
+          <TimelineTitle>Version 2.3</TimelineTitle>
+          <Collapsible>
+            <CollapsibleTrigger>
+              <Text>What Changed</Text>
+            </CollapsibleTrigger>
+            <CollapsiblePanel>
+              <Text>Shared links.</Text>
+            </CollapsiblePanel>
+          </Collapsible>
+        </TimelineItem>
+      </Timeline>
+    )
+    await expect(checkTimeline()).resolves.toBeUndefined()
+  })
+
+  test("fails with no list role", async () => {
+    await render(
+      <View>
+        <Text>Deployed</Text>
+      </View>
+    )
+    await expect(checkTimeline()).rejects.toThrow(
+      "has no view with the list role"
+    )
+  })
+
+  test("fails on a timeline read as one element, which hides its events", async () => {
+    await render(
+      <Timeline aria-label="Activity" accessible>
+        <TimelineItem>
+          <TimelineTitle>Deployed</TimelineTitle>
+        </TimelineItem>
+      </Timeline>
+    )
+    await expect(checkTimeline()).rejects.toThrow(
+      "is one accessible element; each event in a timeline is read on its own"
+    )
+  })
+
+  test("fails on a timeline with no event, and on an event read as one element with no name", async () => {
+    await render(<Timeline aria-label="Activity" />)
+    await expect(checkTimeline()).rejects.toThrow("holds no event")
+    await render(
+      <Timeline aria-label="Activity">
+        <TimelineItem accessible>
+          <TimelineMarker />
+        </TimelineItem>
+      </Timeline>
+    )
+    await expect(checkTimeline()).rejects.toThrow("an element needs")
+  })
+
+  test("fails on two timelines when one has no name", async () => {
+    await render(
+      <View>
+        <Timeline aria-label="Activity">
+          <TimelineItem>
+            <TimelineTitle>Deployed</TimelineTitle>
+          </TimelineItem>
+        </Timeline>
+        <Timeline>
+          <TimelineItem>
+            <TimelineTitle>Merged</TimelineTitle>
+          </TimelineItem>
+        </Timeline>
+      </View>
+    )
+    await expect(checkTimeline()).rejects.toThrow(
+      "has no name; a screen has more than one timeline, so each needs an accessibilityLabel"
     )
   })
 })

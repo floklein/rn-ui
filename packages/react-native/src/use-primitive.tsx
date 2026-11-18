@@ -695,7 +695,7 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
   )
 
   // Kept mounted isn't shown: an agent reads a part only while its slot is present.
-  const { outside, inside: marked } = useMarks(
+  const { inside: marked } = useMarks(
     marks,
     !presentNow ||
       presence.exiting ||
@@ -827,9 +827,9 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
         }
       : undefined
   )
-  if (marked !== outside) {
-    element = <AgentContext value={marked}>{element}</AgentContext>
-  }
+  // Always provided: a part that starts exiting hides, and a provider added
+  // only then would remount its view mid-exit.
+  element = <AgentContext value={marked}>{element}</AgentContext>
   if (provided === scope) {
     return element
   }
