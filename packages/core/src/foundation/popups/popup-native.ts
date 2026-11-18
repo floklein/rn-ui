@@ -29,6 +29,7 @@ type PopupParts = {
     PopupApi["internal"],
     | "label"
     | "parts"
+    | "presentation"
     | "popup"
     | "contentProps"
     | "preset"
@@ -200,7 +201,8 @@ function popupNative<Api extends PopupParts>({
         const pop = pushLayer(layer)
         const cleanup = internal.rules?.onShow?.(layer)
         dropSheet()
-        if (store.get().presentation === "sheet") {
+        // Drawer is a sheet of its own, with no presentation to choose.
+        if (internal.presentation && store.get().presentation === "sheet") {
           sheet = sheets.present?.(part, internal, layer)
         }
         hide = () => {
