@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native"
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react-native"
 import { createSwitchController } from "@ui-sdk/core/switch"
 import { build } from "esbuild"
 import path from "node:path"
@@ -27,6 +33,15 @@ import {
   CollapsibleTrigger,
 } from "../src/collapsible"
 import { Field, FieldLabel } from "../src/field"
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+  NavigationMenuViewport,
+} from "../src/navigation-menu"
 import {
   HoverCard,
   HoverCardContent,
@@ -1014,6 +1029,42 @@ describe("checkPattern's disclosure pattern on the native host", () => {
       </Collapsible>
     )
     await expect(checkDisclosure()).resolves.toBeUndefined()
+  })
+
+  test("passes on a navigation menu, with a viewport and without one", async () => {
+    for (const viewport of [true, false]) {
+      await cleanup()
+      await render(
+        <OverlayHost>
+          <NavigationMenu>
+            <NavigationMenuList>
+              <NavigationMenuItem value="guides">
+                <NavigationMenuTrigger>
+                  <Text>Guides</Text>
+                </NavigationMenuTrigger>
+                <NavigationMenuContent>
+                  <NavigationMenuLink>
+                    <Text>Introduction</Text>
+                  </NavigationMenuLink>
+                </NavigationMenuContent>
+              </NavigationMenuItem>
+              <NavigationMenuItem value="components">
+                <NavigationMenuTrigger>
+                  <Text>Components</Text>
+                </NavigationMenuTrigger>
+                <NavigationMenuContent>
+                  <NavigationMenuLink>
+                    <Text>Dialog</Text>
+                  </NavigationMenuLink>
+                </NavigationMenuContent>
+              </NavigationMenuItem>
+            </NavigationMenuList>
+            {viewport && <NavigationMenuViewport />}
+          </NavigationMenu>
+        </OverlayHost>
+      )
+      await expect(checkDisclosure()).resolves.toBeUndefined()
+    }
   })
 
   test("fails on a button whose content doesn't follow its expanded state after the activate action", async () => {

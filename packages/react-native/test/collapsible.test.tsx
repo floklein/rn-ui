@@ -13,6 +13,7 @@ import {
   CollapsibleTrigger,
   createCollapsibleController,
 } from "../src/collapsible"
+import { Switch } from "../src/switch"
 
 const sendAccessibilityEvent = jest.mocked(
   AccessibilityInfo.sendAccessibilityEvent
@@ -173,6 +174,26 @@ describe("Collapsible", () => {
     expect(
       screen.queryByTestId("panel", { includeHiddenElements: true })
     ).toBeNull()
+  })
+
+  test("what a kept panel holds keeps its state as the panel closes and opens", async () => {
+    await render(
+      <Collapsible defaultOpen>
+        <CollapsibleTrigger>
+          <Text>Advanced</Text>
+        </CollapsibleTrigger>
+        <CollapsiblePanel keepMounted>
+          <Switch aria-label="Beta features" />
+        </CollapsiblePanel>
+      </Collapsible>
+    )
+    await fireEvent.press(screen.getByRole("switch", { name: "Beta features" }))
+    await fireEvent.press(screen.getByText("Advanced"))
+    await fireEvent.press(screen.getByText("Advanced"))
+    await act(() => new Promise(requestAnimationFrame))
+    expect(
+      screen.getByRole("switch", { name: "Beta features", checked: true })
+    ).toBeOnTheScreen()
   })
 
   test("reopening before done cancels the exit and settles open, never closed", async () => {
