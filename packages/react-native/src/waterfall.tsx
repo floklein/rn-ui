@@ -11,7 +11,6 @@ import {
 } from "@ui-sdk/core/waterfall"
 import * as React from "react"
 import {
-  type AccessibilityActionInfo,
   Platform,
   Pressable,
   Text,
@@ -226,23 +225,25 @@ function WaterfallRow({
 }: WaterfallRowProps & PartProps<typeof Pressable, WaterfallRowState>) {
   const handle = useHandle(waterfall)
   const place = usePlace(value)
-  // VoiceOver reaches expand and collapse only as named actions, which
-  // TalkBack offers from the expanded state.
   const action = React.useSyncExternalStore(handle.instance.subscribe, () =>
-    Platform.OS !== "ios" || !handle.api.internal.isBranch(value)
+    !handle.api.internal.isBranch(value)
       ? undefined
       : handle.api.isExpanded(value)
         ? "collapse"
         : "expand"
   )
-  const named = accessibilityActions?.map((given) => given.name) ?? []
-  const actions: readonly AccessibilityActionInfo[] | undefined =
-    action && !named.includes(action)
-      ? [
-          { name: action, label: actionLabels[action] },
-          ...(accessibilityActions ?? []),
-        ]
-      : accessibilityActions
+  const given = accessibilityActions ?? []
+  // VoiceOver reaches expand and collapse only as named actions, which
+  // TalkBack offers from the expanded state.
+  const toggle =
+    given.find((other) => other.name === action) ??
+    (action && Platform.OS === "ios"
+      ? { name: action, label: actionLabels[action] }
+      : undefined)
+  const others = given.filter(
+    (other) => other.name !== "expand" && other.name !== "collapse"
+  )
+  const actions = toggle ? [toggle, ...others] : others
   return usePressedPart(
     handle,
     "row",
@@ -250,7 +251,7 @@ function WaterfallRow({
     {
       accessibilityRole: "button",
       ...props,
-      accessibilityActions: actions,
+      accessibilityActions: actions.length ? actions : undefined,
       ...withState<WaterfallRowCoreState, Place>(props, () => place),
     } as Record<string, unknown>,
     Pressable,

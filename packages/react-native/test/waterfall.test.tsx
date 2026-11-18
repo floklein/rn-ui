@@ -118,19 +118,35 @@ describe("Waterfall", () => {
     expect(row(/^GET \/font/).props.accessibilityActions).toBeUndefined()
   })
 
-  test("VoiceOver's expand action is labelled, and an action of the app's own with its name replaces it", async () => {
+  test("a row declares only the action its state allows, named by the app's own action of that name", async () => {
+    const actions = [
+      { name: "expand", label: "Déplier" },
+      { name: "collapse", label: "Replier" },
+      { name: "magicTap" },
+    ]
     await render(
       <Waterfall items={items} aria-label="Requests">
-        <WaterfallRow
-          value="document"
-          accessibilityActions={[{ name: "expand", label: "Ouvrir" }]}
-        >
+        <WaterfallRow value="document" accessibilityActions={actions}>
           <Text>GET /</Text>
+        </WaterfallRow>
+        <WaterfallRow value="font" accessibilityActions={actions}>
+          <Text>GET /font.woff2</Text>
         </WaterfallRow>
       </Waterfall>
     )
     expect(row("GET /").props.accessibilityActions).toEqual([
-      { name: "expand", label: "Ouvrir" },
+      { name: "expand", label: "Déplier" },
+      { name: "magicTap" },
+    ])
+    await fireEvent(row("GET /"), "accessibilityAction", {
+      nativeEvent: { actionName: "expand" },
+    })
+    expect(row("GET /").props.accessibilityActions).toEqual([
+      { name: "collapse", label: "Replier" },
+      { name: "magicTap" },
+    ])
+    expect(row("GET /font.woff2").props.accessibilityActions).toEqual([
+      { name: "magicTap" },
     ])
   })
 

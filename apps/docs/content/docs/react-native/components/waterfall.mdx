@@ -115,12 +115,15 @@ Tapping a row selects it. `value` and `onValueChange` hold the selected span, li
   caption="Tap the arrow beside payments.charge, then tap gateway.capture. The console logs the selected span. Collapse All closes every span."
 />
 
-The indicator is hidden from screen readers, which open a span from its row, so give it a `hitSlop` or a size of about 44 points for fingers. VoiceOver names its actions Expand and Collapse in English. Pass `accessibilityActions` with an `expand` or `collapse` action of your own to name it in the app's language:
+The indicator is hidden from screen readers, which open a span from its row, so give it a `hitSlop` or a size of about 44 points for fingers. A row declares only the action its state allows. VoiceOver names them Expand and Collapse in English: pass `accessibilityActions` with an `expand` and a `collapse` action of your own to name them in the app's language.
 
 ```tsx
 <WaterfallRow
   value={span.value}
-  accessibilityActions={[{ name: "expand", label: "Déplier" }]}
+  accessibilityActions={[
+    { name: "expand", label: "Déplier" },
+    { name: "collapse", label: "Replier" },
+  ]}
 />
 ```
 
@@ -342,4 +345,4 @@ Neither OS has a treegrid or a row role. The waterfall is a `View` with the `gri
 
 ### Keyboard
 
-With a hardware keyboard, with iOS Full Keyboard Access or on Android, Tab moves between the rows, and Enter or Space selects one. Tab also reaches an indicator, where Enter or Space expands or collapses its span. React Native delivers no arrow keys to views, so the web's single tab stop, its arrow keys between rows and cells, Home, End, Page Up, Page Down and typeahead aren't built: a long trace is a long row of Tab stops.
+With a hardware keyboard, with iOS Full Keyboard Access or on Android, Tab moves between the rows, and Enter or Space selects one. On Android, Tab also reaches an indicator, which has no name since screen readers skip it, where Enter or Space expands or collapses its span: it's the only way to open a span from a keyboard. React Native delivers no arrow keys to views, so the web's single tab stop, its arrow keys between rows and cells, Home, End, Page Up, Page Down and typeahead aren't built: a long trace is a long row of Tab stops.

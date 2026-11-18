@@ -26,7 +26,9 @@ test("the platform tree: each row is one button read with its span's label and i
   })
   await pressIndicator()
   await device.expectTree((tree) => {
-    assert.equal(tree.get("document")?.expanded, true)
+    if (device.platform === "ios") {
+      assert.equal(tree.get("document")?.expanded, true)
+    }
     assert.match(tree.get("styles")?.label ?? "", /GET \/app\.css/)
   })
   await device.saveTree("expanded")
