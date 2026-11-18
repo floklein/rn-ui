@@ -75,6 +75,15 @@ import {
   HoverCardTrigger,
 } from "../src/hover-card"
 import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+  NavigationMenuViewport,
+} from "../src/navigation-menu"
+import {
   Tooltip,
   TooltipArrow,
   TooltipContent,
@@ -745,6 +754,37 @@ describe("checkDirection on the native host", () => {
                   <Text>Design engineer on the payments team.</Text>
                 </HoverCardContent>
               </HoverCard>
+            </OverlayHost>
+          )
+          return screen.container
+        },
+        { os, act }
+      )
+    ).resolves.toBeUndefined()
+  })
+
+  test("passes on a navigation menu, its viewport placed against the open trigger", async () => {
+    await expect(
+      checkDirection(
+        async () => {
+          await cleanup()
+          await render(
+            <OverlayHost>
+              <NavigationMenu defaultValue="guides">
+                <NavigationMenuList>
+                  <NavigationMenuItem value="guides">
+                    <NavigationMenuTrigger>
+                      <Text>Guides</Text>
+                    </NavigationMenuTrigger>
+                    <NavigationMenuContent>
+                      <NavigationMenuLink>
+                        <Text>Introduction</Text>
+                      </NavigationMenuLink>
+                    </NavigationMenuContent>
+                  </NavigationMenuItem>
+                </NavigationMenuList>
+                <NavigationMenuViewport />
+              </NavigationMenu>
             </OverlayHost>
           )
           return screen.container
