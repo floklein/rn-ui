@@ -487,5 +487,7 @@
   "@ui-sdk/react-native/toolbar": 16321,
   "@ui-sdk/react-native/popover": 36228,
   "@ui-sdk/react-native/popover (lazy)": 6067,
-  "@ui-sdk/react-native/tooltip": 34698
+  "@ui-sdk/react-native/tooltip": 34698,
+  "@ui-sdk/react-native/trigger-menu": 49515,
+  "@ui-sdk/react-native/trigger-menu (lazy)": 114
 }

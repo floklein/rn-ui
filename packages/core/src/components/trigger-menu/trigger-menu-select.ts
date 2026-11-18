@@ -162,7 +162,7 @@ function createTriggerSelect({
       return
     }
     if (level.item) {
-      return accept(event, { tab })
+      return accept(event, { tab, key })
     }
     const item = itemFor(key)
     const at = levels.caret()
@@ -191,8 +191,15 @@ function createTriggerSelect({
     )
   }
 
-  // Accepts the current argument: the highlighted suggestion, else the typed text.
-  function accept(event?: Event, { tab = false } = {}) {
+  // Accepts the current argument: the suggestion chosen, else the highlighted
+  // one, else the typed text. A touch chooses without highlighting first.
+  function accept(
+    event?: Event,
+    {
+      tab = false,
+      key = highlighted(),
+    }: { tab?: boolean; key?: string | null } = {}
+  ) {
     const level = levels.current()!
     const argument = argumentOf(level)
     const at = levels.caret()
@@ -200,7 +207,6 @@ function createTriggerSelect({
       return
     }
     const query = (levels.textFrom(level.queryStart) ?? "").trim()
-    const key = highlighted()
     const chosen = key !== null ? itemFor(key) : undefined
     const value = chosen
       ? toKey(chosen.value)

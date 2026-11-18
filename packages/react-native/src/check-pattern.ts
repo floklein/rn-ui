@@ -32,6 +32,8 @@ import {
  * A hover card's triggers are its links, which activating never opens.
  * A combobox that's a `TextInput` is checked as an editable one: typing
  * opens its list, which it does by typing a letter and taking it back out.
+ * A trigger menu's field is its first `TextInput`, and its list opens on
+ * the first of `@`, `/`, `#` and `:` typed at the end that opens it.
  * @experimental
  */
 type NativePattern =
@@ -63,6 +65,7 @@ type NativePattern =
   | "toast"
   | "toolbar"
   | "tooltip"
+  | "trigger-menu"
   | "window-splitter"
 
 function createContext(root: HostNode, options: CheckOptions) {
@@ -1546,6 +1549,102 @@ async function editableComboboxPattern(
   }
 }
 
+// Suggestions opened by a trigger typed in a text field: focus stays in the
+// field while the list opens, choosing an option writes it into the text,
+// and iOS's escape gesture on the list closes it with focus back in the field.
+async function triggerMenuPattern(context: Context) {
+  const field = () => textFieldsIn(context.root)[0]
+  if (!field()) {
+    context.problem(context.root, "has no text field to type a trigger in.")
+    return
+  }
+  requireName(context, field(), "text field")
+  const isCombobox = roleOf(field()) === "combobox"
+  const open = () => optionsOf(context).length > 0
+  if (isCombobox && typeof stateOf(field()).expanded !== "boolean") {
+    context.problem(
+      field(),
+      "has no expanded state; a single-line field with the combobox role says whether its list is open (APG combobox)."
+    )
+  }
+  const text = () => (field().props.value as string | undefined) ?? ""
+  const start = text()
+  const type = (next: string) =>
+    watched(() => field().props.onChangeText?.(next), context.act)
+  let requests: unknown[] = []
+  let typed = ""
+  for (const trigger of ["@", "/", "#", ":"]) {
+    typed = `${start}${trigger}`
+    requests = await type(typed)
+    if (open()) {
+      break
+    }
+    await type(start)
+  }
+  if (!open()) {
+    context.problem(
+      field(),
+      "shows no option after a trigger is typed; an option is a button with a selected state."
+    )
+    return
+  }
+  if (requests.length) {
+    context.problem(
+      field(),
+      "requests accessibility focus as typing opens its list; focus stays in the field."
+    )
+  }
+  if (isCombobox && stateOf(field()).expanded !== true) {
+    context.problem(field(), "stays collapsed while its list is open.")
+  }
+  if (openModal(context)) {
+    context.problem(
+      field(),
+      "opens its list in a Modal, which takes the screen reader and the keyboard from the field."
+    )
+  }
+  for (const option of optionsOf(context)) {
+    requireName(context, option, "option")
+  }
+  if (context.os === "ios") {
+    const escapable = shownNodes(context.root).find(
+      (node) => typeof node.props.onAccessibilityEscape === "function"
+    )
+    if (!escapable) {
+      context.problem(
+        field(),
+        "opens a list with no view that takes VoiceOver's escape gesture, which closes it."
+      )
+    } else {
+      const escaping = await performWatched(escapable, "escape", context.act)
+      if (open()) {
+        context.problem(field(), "stays open after the escape action.")
+      } else if (!escaping.length) {
+        context.problem(
+          field(),
+          "requests no accessibility focus after the escape action; focus returns to the field."
+        )
+      }
+      await type(start)
+      await type(typed)
+    }
+  }
+  if (!open()) {
+    return
+  }
+  const before = text()
+  const target = optionsOf(context).find((node) => !isDisabled(node))
+  if (target) {
+    await performWatched(target, "activate", context.act)
+    if (text() === before) {
+      context.problem(
+        field(),
+        "keeps its text after an option is chosen; choosing an option writes it in."
+      )
+    }
+  }
+}
+
 const patterns: Record<NativePattern, (context: Context) => Promise<void>> = {
   accordion: (context) => checkExpandable(context, "accordion"),
   alertdialog: (context) => dialogPattern(context, "alert dialog"),
@@ -1575,6 +1674,7 @@ const patterns: Record<NativePattern, (context: Context) => Promise<void>> = {
   toast: toastPattern,
   toolbar: toolbarPattern,
   tooltip: tooltipPattern,
+  "trigger-menu": triggerMenuPattern,
   "window-splitter": adjustablePattern("window splitter"),
 }
 

@@ -78,6 +78,11 @@ export {
 } from "./components/toast/toast-native"
 export { timelineNative } from "./components/timeline/timeline-native"
 export { toggleNative } from "./components/toggle/toggle-native"
+export {
+  type TriggerMenuEditor,
+  triggerMenuEditor,
+  triggerMenuNative,
+} from "./components/trigger-menu/trigger-menu-native"
 export { toolbarNative } from "./components/toolbar/toolbar-native"
 export {
   type NativeBehavior,

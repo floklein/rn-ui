@@ -72,7 +72,8 @@
     "./toast": "./src/toast.tsx",
     "./toggle": "./src/toggle.tsx",
     "./toolbar": "./src/toolbar.tsx",
-    "./tooltip": "./src/tooltip.tsx"
+    "./tooltip": "./src/tooltip.tsx",
+    "./trigger-menu": "./src/trigger-menu.tsx"
   },
   "sideEffects": [
     "./src/native-host.ts",
@@ -308,6 +309,10 @@
       "./tooltip": {
         "types": "./dist/tooltip.d.ts",
         "default": "./dist/tooltip.js"
+      },
+      "./trigger-menu": {
+        "types": "./dist/trigger-menu.d.ts",
+        "default": "./dist/trigger-menu.js"
       }
     }
   },
