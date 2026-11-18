@@ -123,6 +123,26 @@ describe("choosing", () => {
     )
   })
 
+  test("a disabled argument suggestion can't be chosen", () => {
+    const commands = [
+      {
+        value: "status",
+        label: "status",
+        arguments: [
+          {
+            name: "status",
+            items: [{ value: "busy", label: "busy", disabled: true }],
+          },
+        ],
+      },
+    ]
+    const { editor, api } = setup([{ char: "/", items: commands }])
+    editor.type("/")
+    api.internal.choose("status")
+    api.internal.choose("busy")
+    expect(editor.text).toBe("/status ")
+  })
+
   test("preventDefault skips the insertion", () => {
     const { editor, api } = setup([{ char: "@", items: people }], {
       onSelect: (value, details) => details.preventDefault(),

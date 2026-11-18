@@ -208,6 +208,9 @@ function createTriggerSelect({
     }
     const query = (levels.textFrom(level.queryStart) ?? "").trim()
     const chosen = key !== null ? itemFor(key) : undefined
+    if (chosen?.disabled) {
+      return
+    }
     const value = chosen
       ? toKey(chosen.value)
       : argument.allowCustomValue !== false
