@@ -141,7 +141,13 @@ function Tree<Mode extends TreeMode = "single">({
   const content = children ?? (data && <TreeItems items={data} />)
   return (
     <ItemContext value={null}>
-      {usePart(handle, "root", {}, { ...props, children: content }, View)}
+      {usePart(
+        handle,
+        "root",
+        {},
+        { ...props, children: content } as Record<string, unknown>,
+        View
+      )}
     </ItemContext>
   )
 }
@@ -251,7 +257,13 @@ function TreeGroup({
 }: PartProps<typeof View, TreeGroupState> &
   Omit<TreeGroupProps, "hiddenUntilFound">) {
   const value = React.useContext(ItemContext) ?? undefined
-  return usePart(tree, "group", { value, keepMounted }, props, View)
+  return usePart(
+    tree,
+    "group",
+    { value, keepMounted },
+    props as Record<string, unknown>,
+    View
+  )
 }
 
 /**
