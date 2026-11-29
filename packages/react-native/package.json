@@ -45,6 +45,7 @@
     "./label": "./src/label.tsx",
     "./listbox": "./src/listbox.tsx",
     "./meter": "./src/meter.tsx",
+    "./navigation-menu": "./src/navigation-menu.tsx",
     "./number-input": "./src/number-input.tsx",
     "./observe": "./src/observe.ts",
     "./otp-input": "./src/otp-input.tsx",
@@ -196,6 +197,10 @@
       "./meter": {
         "types": "./dist/meter.d.ts",
         "default": "./dist/meter.js"
+      },
+      "./navigation-menu": {
+        "types": "./dist/navigation-menu.d.ts",
+        "default": "./dist/navigation-menu.js"
       },
       "./number-input": {
         "types": "./dist/number-input.d.ts",
