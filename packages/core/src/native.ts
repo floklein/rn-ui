@@ -6,6 +6,12 @@
  * @module
  */
 export { accordionNative } from "./components/accordion/accordion-native"
+export {
+  autocompleteNative,
+  pressAutocompleteTrigger,
+  submitAutocomplete,
+  typeAutocomplete,
+} from "./components/autocomplete/autocomplete-native"
 export { calendarNative } from "./components/calendar/calendar-native"
 export {
   carouselNative,
@@ -47,6 +53,10 @@ export { dialogNative } from "./components/dialog/dialog-native"
 export { drawerNative } from "./components/drawer/drawer-native"
 export { fieldNative } from "./components/field/field-native"
 export { ratingNative } from "./components/rating/rating-native"
+export {
+  focusListboxItem,
+  listboxNative,
+} from "./components/listbox/listbox-root-native"
 export {
   nativeResizable,
   resizableNative,
