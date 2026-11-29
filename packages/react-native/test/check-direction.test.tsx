@@ -57,6 +57,7 @@ import {
 } from "../src/number-input"
 import { DateInput } from "../src/date-input"
 import { TimeInput } from "../src/time-input"
+import { TokenInput, TokenInputEditor } from "../src/token-input"
 import { OTPInput, OTPInputGroup, OTPInputSlot } from "../src/otp-input"
 import { OverlayHost } from "../src/overlays"
 import {
@@ -951,6 +952,26 @@ describe("checkDirection on the native host", () => {
                 <NumberInputIncrement aria-label="Increase" />
               </NumberInputGroup>
             </NumberInput>
+          )
+          return screen.container
+        },
+        { os, act }
+      )
+    ).resolves.toBeUndefined()
+  })
+
+  test("passes on a token input", async () => {
+    await expect(
+      checkDirection(
+        async () => {
+          await render(
+            <View style={{ flexDirection: "row" }}>
+              <TokenInput
+                defaultValue={[{ type: "mention", value: "ada", label: "Ada" }]}
+              >
+                <TokenInputEditor aria-label="To" />
+              </TokenInput>
+            </View>
           )
           return screen.container
         },
