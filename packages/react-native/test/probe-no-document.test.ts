@@ -14,16 +14,13 @@ const probe = (args: string[] = []) =>
   )
 
 describe("the no-document probe", () => {
-  test("lists the press throws of core as native resolves it, each against its component, and none for switch, input, password input, field, otp input, number input, date input, time input, autocomplete or command", () => {
+  test("lists the press throws of core as native resolves it, each against its component, and none for switch, input, password input, field, otp input, number input, date input, time input, autocomplete, command, trigger menu or tree", () => {
     const { status, stdout } = probe()
     const throws = stdout
       .split("\n")
       .filter((line) => line.includes(" throws "))
       .map((line) => line.replace(/ throws .*/, ""))
-    expect(throws).toEqual([
-      "combobox (pending): combobox label press",
-      "tree (pending): tree item press",
-    ])
+    expect(throws).toEqual(["combobox (pending): combobox label press"])
     expect(stdout).not.toMatch(/^switch/m)
     expect(stdout).not.toMatch(/^input/m)
     expect(stdout).not.toMatch(/^password-input/m)
@@ -33,7 +30,9 @@ describe("the no-document probe", () => {
     expect(stdout).not.toMatch(/^time-input/m)
     expect(stdout).not.toMatch(/^autocomplete.* throws /m)
     expect(stdout).not.toMatch(/^command.* throws /m)
+    expect(stdout).not.toMatch(/^trigger-menu.* throws /m)
     expect(stdout).not.toMatch(/^field/m)
+    expect(stdout).not.toMatch(/^tree.* throws /m)
     expect(status).toBe(0)
   })
 
@@ -43,14 +42,14 @@ describe("the no-document probe", () => {
       readFileSync(path.join(__dirname, "../registry.json"), "utf8")
     )
     registry.pending = registry.pending.filter(
-      (name: string) => name !== "tree"
+      (name: string) => name !== "combobox"
     )
     const file = path.join(dir, "registry.json")
     writeFileSync(file, JSON.stringify(registry))
     const { status, stdout } = probe(["--registry", file])
     rmSync(dir, { recursive: true, force: true })
     expect(stdout).toContain(
-      "tree: tree item press throws ReferenceError: HTMLElement is not defined"
+      "combobox: combobox label press throws ReferenceError: HTMLLabelElement is not defined"
     )
     expect(status).toBe(1)
   })

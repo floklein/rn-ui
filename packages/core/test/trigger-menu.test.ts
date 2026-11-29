@@ -100,6 +100,49 @@ describe("choosing", () => {
     )
   })
 
+  test("choosing an argument's suggestion that isn't highlighted, like a touch does, takes it", () => {
+    const onSelect = vi.fn()
+    const commands = [
+      {
+        value: "status",
+        label: "status",
+        arguments: [{ name: "status", items: ["available", "busy"] }],
+      },
+    ]
+    const { editor, api } = setup([{ char: "/", items: commands }], {
+      onSelect,
+    })
+    editor.type("/")
+    api.internal.choose("status")
+    expect(api.internal.store.get().highlighted).toBe("available")
+    api.internal.choose("busy")
+    expect(editor.text).toBe("/status busy ")
+    expect(onSelect).toHaveBeenCalledWith(
+      "status",
+      expect.objectContaining({ arguments: { status: "busy" } })
+    )
+  })
+
+  test("a disabled argument suggestion can't be chosen", () => {
+    const commands = [
+      {
+        value: "status",
+        label: "status",
+        arguments: [
+          {
+            name: "status",
+            items: [{ value: "busy", label: "busy", disabled: true }],
+          },
+        ],
+      },
+    ]
+    const { editor, api } = setup([{ char: "/", items: commands }])
+    editor.type("/")
+    api.internal.choose("status")
+    api.internal.choose("busy")
+    expect(editor.text).toBe("/status ")
+  })
+
   test("preventDefault skips the insertion", () => {
     const { editor, api } = setup([{ char: "@", items: people }], {
       onSelect: (value, details) => details.preventDefault(),

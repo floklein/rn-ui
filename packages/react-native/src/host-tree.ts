@@ -184,22 +184,28 @@ function describe(node: HostNode) {
 
 // A press with no accessibility action declared reaches `Pressable` through
 // its `onClick`, which ignores an event whose target isn't the view itself.
+// A React Native event, so a handler can preventDefault() a merged one.
+function syntheticEvent(nativeEvent: object) {
+  let prevented = false
+  return {
+    nativeEvent,
+    stopPropagation() {},
+    preventDefault() {
+      prevented = true
+    },
+    isDefaultPrevented: () => prevented,
+  }
+}
+
 function perform(node: HostNode, action: Action) {
   if (action === "escape") {
     node.props.onAccessibilityEscape?.()
   } else if (action === "back") {
     node.props.onRequestClose?.()
   } else if (actionsOf(node).includes(action)) {
-    node.props.onAccessibilityAction?.({ nativeEvent: { actionName: action } })
+    node.props.onAccessibilityAction?.(syntheticEvent({ actionName: action }))
   } else {
-    const event = {
-      nativeEvent: {},
-      target: node,
-      currentTarget: node,
-      stopPropagation() {},
-      preventDefault() {},
-      isDefaultPrevented: () => false,
-    }
+    const event = { ...syntheticEvent({}), target: node, currentTarget: node }
     ;(node.props.onClick ?? node.props.onPress)?.(event)
   }
 }

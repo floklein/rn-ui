@@ -34,10 +34,13 @@ import {
  * A menu's button is the first with an expanded state; its items are the
  * menu items, checkboxes and radios it shows once open, and a menu item with
  * an expanded state opens a submenu.
+ * A tree's items are its buttons, its branches those with an expanded state.
  * A combobox that's a `TextInput` is checked as an editable one: typing
  * opens its list, which it does by typing a letter and taking it back out.
  * A command list is a `TextInput` combobox over an inline list that never
  * closes: it types a letter and takes it back out, and runs a command.
+ * A trigger menu's field is its first `TextInput`, and its list opens on
+ * the first of `@`, `/`, `#` and `:` typed at the end that opens it.
  * @experimental
  */
 type NativePattern =
@@ -71,7 +74,9 @@ type NativePattern =
   | "toast"
   | "toolbar"
   | "tooltip"
+  | "tree"
   | "treegrid"
+  | "trigger-menu"
   | "window-splitter"
 
 function createContext(root: HostNode, options: CheckOptions) {
@@ -399,7 +404,7 @@ async function checkContentFollows(
   return true
 }
 
-const articles = { disclosure: "a", accordion: "an" }
+const articles = { disclosure: "a", accordion: "an", treeview: "a" }
 
 // An accordion's open item that can't close turns disabled (APG accordion).
 // TalkBack offers expand or collapse from the expanded state alone, so on
@@ -1376,6 +1381,67 @@ async function listboxPattern(context: Context) {
   for (const option of optionsOf(context)) {
     requireName(context, option, "option")
   }
+  await checkActivationSelects(context, "APG listbox")
+}
+
+// Each item is its own element, named. A branch shows its items while it's
+// expanded, and with a selection, activating an item selects it (APG treeview).
+async function treePattern(context: Context) {
+  const items = context.withRole("button")
+  if (!items.length) {
+    context.problem(
+      context.root,
+      "has no button, so it has no items (APG treeview)."
+    )
+    return
+  }
+  for (const item of items) {
+    requireName(context, item, "tree item")
+  }
+  const branched = items.some(
+    (item) => typeof stateOf(item).expanded === "boolean"
+  )
+  if (branched && context.os === "ios") {
+    await checkExpandable(context, "treeview")
+  } else if (branched) {
+    await checkBranchActions(context)
+  }
+  await checkActivationSelects(context, "APG treeview")
+}
+
+// TalkBack opens a branch with its expand action, so on Android a branch
+// that only selects on activation, like with `expandOnPress={false}`, passes.
+async function checkBranchActions(context: Context) {
+  const branches = () =>
+    context
+      .withRole("button")
+      .filter((node) => typeof stateOf(node).expanded === "boolean")
+  for (const index of branches().keys()) {
+    const branch = () => branches()[index]
+    const actions: Action[] = stateOf(branch()).expanded
+      ? ["collapse", "expand"]
+      : ["expand", "collapse"]
+    for (const action of actions) {
+      if (!branch() || isDisabled(branch())) {
+        break
+      }
+      if (!actionsOf(branch()).includes(action)) {
+        context.problem(
+          branch(),
+          `has no ${action} action; TalkBack opens and closes a branch with it.`
+        )
+        break
+      }
+      if (
+        !(await checkContentFollows(context, branch, action, "APG treeview"))
+      ) {
+        break
+      }
+    }
+  }
+}
+
+async function checkActivationSelects(context: Context, apg: string) {
   for (const name of optionsOf(context).map(nameOf)) {
     const option = () =>
       optionsOf(context).find((node) => nameOf(node) === name)
@@ -1396,7 +1462,7 @@ async function listboxPattern(context: Context) {
     } else if (!isDisabled(before) && stateOf(after).selected !== true) {
       context.problem(
         after,
-        "isn't selected after the activate action; activating an option selects it (APG listbox)."
+        `isn't selected after the activate action; activating an option selects it (${apg}).`
       )
     }
   }
@@ -1912,6 +1978,102 @@ async function commandPattern(context: Context) {
   await type(text)
 }
 
+// Suggestions opened by a trigger typed in a text field: focus stays in the
+// field while the list opens, choosing an option writes it into the text,
+// and iOS's escape gesture on the list closes it with focus back in the field.
+async function triggerMenuPattern(context: Context) {
+  const field = () => textFieldsIn(context.root)[0]
+  if (!field()) {
+    context.problem(context.root, "has no text field to type a trigger in.")
+    return
+  }
+  requireName(context, field(), "text field")
+  const isCombobox = roleOf(field()) === "combobox"
+  const open = () => optionsOf(context).length > 0
+  if (isCombobox && typeof stateOf(field()).expanded !== "boolean") {
+    context.problem(
+      field(),
+      "has no expanded state; a single-line field with the combobox role says whether its list is open (APG combobox)."
+    )
+  }
+  const text = () => (field().props.value as string | undefined) ?? ""
+  const start = text()
+  const type = (next: string) =>
+    watched(() => field().props.onChangeText?.(next), context.act)
+  let requests: unknown[] = []
+  let typed = ""
+  for (const trigger of ["@", "/", "#", ":"]) {
+    typed = `${start}${trigger}`
+    requests = await type(typed)
+    if (open()) {
+      break
+    }
+    await type(start)
+  }
+  if (!open()) {
+    context.problem(
+      field(),
+      "shows no option after a trigger is typed; an option is a button with a selected state."
+    )
+    return
+  }
+  if (requests.length) {
+    context.problem(
+      field(),
+      "requests accessibility focus as typing opens its list; focus stays in the field."
+    )
+  }
+  if (isCombobox && stateOf(field()).expanded !== true) {
+    context.problem(field(), "stays collapsed while its list is open.")
+  }
+  if (openModal(context)) {
+    context.problem(
+      field(),
+      "opens its list in a Modal, which takes the screen reader and the keyboard from the field."
+    )
+  }
+  for (const option of optionsOf(context)) {
+    requireName(context, option, "option")
+  }
+  if (context.os === "ios") {
+    const escapable = shownNodes(context.root).find(
+      (node) => typeof node.props.onAccessibilityEscape === "function"
+    )
+    if (!escapable) {
+      context.problem(
+        field(),
+        "opens a list with no view that takes VoiceOver's escape gesture, which closes it."
+      )
+    } else {
+      const escaping = await performWatched(escapable, "escape", context.act)
+      if (open()) {
+        context.problem(field(), "stays open after the escape action.")
+      } else if (!escaping.length) {
+        context.problem(
+          field(),
+          "requests no accessibility focus after the escape action; focus returns to the field."
+        )
+      }
+      await type(start)
+      await type(typed)
+    }
+  }
+  if (!open()) {
+    return
+  }
+  const before = text()
+  const target = optionsOf(context).find((node) => !isDisabled(node))
+  if (target) {
+    await performWatched(target, "activate", context.act)
+    if (text() === before) {
+      context.problem(
+        field(),
+        "keeps its text after an option is chosen; choosing an option writes it in."
+      )
+    }
+  }
+}
+
 const patterns: Record<NativePattern, (context: Context) => Promise<void>> = {
   accordion: (context) => checkExpandable(context, "accordion"),
   alertdialog: (context) => dialogPattern(context, "alert dialog"),
@@ -1943,7 +2105,9 @@ const patterns: Record<NativePattern, (context: Context) => Promise<void>> = {
   toast: toastPattern,
   toolbar: toolbarPattern,
   tooltip: tooltipPattern,
+  tree: treePattern,
   treegrid: treegridPattern,
+  "trigger-menu": triggerMenuPattern,
   "window-splitter": adjustablePattern("window splitter"),
 }
 
@@ -1960,8 +2124,13 @@ async function checkActions(context: Context) {
   for (const action of osActions[context.os]) {
     const elements = context.elements()
     for (const node of elements.filter((node) => hasAction(node, action))) {
-      // An earlier action can take this one away, like a field's expand from its list's button.
-      if (isDisabled(node) || !hasAction(node, action)) {
+      // An earlier action can take this one away, like a field's expand from its
+      // list's button, or remove the element, like a branch inside a collapsed one.
+      if (
+        isDisabled(node) ||
+        !hasAction(node, action) ||
+        !context.elements().includes(node)
+      ) {
         continue
       }
       // Content shown or hidden before it can move it among the elements.

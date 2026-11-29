@@ -77,6 +77,8 @@
     "./toggle": "./src/toggle.tsx",
     "./toolbar": "./src/toolbar.tsx",
     "./tooltip": "./src/tooltip.tsx",
+    "./tree": "./src/tree.tsx",
+    "./trigger-menu": "./src/trigger-menu.tsx",
     "./waterfall": "./src/waterfall.tsx"
   },
   "sideEffects": [
@@ -331,6 +333,14 @@
       "./tooltip": {
         "types": "./dist/tooltip.d.ts",
         "default": "./dist/tooltip.js"
+      },
+      "./tree": {
+        "types": "./dist/tree.d.ts",
+        "default": "./dist/tree.js"
+      },
+      "./trigger-menu": {
+        "types": "./dist/trigger-menu.d.ts",
+        "default": "./dist/trigger-menu.js"
       },
       "./waterfall": {
         "types": "./dist/waterfall.d.ts",

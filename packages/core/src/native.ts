@@ -60,6 +60,11 @@ export {
 export { numberInputNative } from "./components/number-input/number-input-native"
 export { popoverNative } from "./components/popover/popover-native"
 export { tooltipNative } from "./components/tooltip/tooltip-native"
+export {
+  expandTreeItem,
+  focusTreeItem,
+  treeNative,
+} from "./components/tree/tree-native"
 export { radioNative } from "./components/radio/radio-native"
 export { dialogNative } from "./components/dialog/dialog-native"
 export { drawerNative } from "./components/drawer/drawer-native"
@@ -95,6 +100,11 @@ export {
 } from "./components/toast/toast-native"
 export { timelineNative } from "./components/timeline/timeline-native"
 export { toggleNative } from "./components/toggle/toggle-native"
+export {
+  type TriggerMenuEditor,
+  triggerMenuEditor,
+  triggerMenuNative,
+} from "./components/trigger-menu/trigger-menu-native"
 export { toolbarNative } from "./components/toolbar/toolbar-native"
 export { waterfallNative } from "./components/waterfall/waterfall-native"
 export {

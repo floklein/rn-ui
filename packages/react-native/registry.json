@@ -718,7 +718,7 @@
       "file": "size-budget.json",
       "mirrors": ["size-budget.json"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
-      "why": "Budgets for @ui-sdk/react-native/primitive, switch, button, checkbox, collapsible, accordion, toggle, avatar, radio, rating, segmented-control, tabs, testing, input, textarea, password-input, otp-input, slider, color, color-picker, dialog, alert-dialog, popover, file-input, overlays, toast, select, async-options, text-match, autocomplete, listbox and menu."
+      "why": "Budgets for @ui-sdk/react-native/primitive, switch, button, checkbox, collapsible, accordion, toggle, avatar, radio, rating, segmented-control, tabs, testing, input, textarea, password-input, otp-input, slider, color, color-picker, dialog, alert-dialog, popover, file-input, overlays, toast, select, async-options, text-match, autocomplete, listbox, tree and menu."
     },
     {
       "kind": "behavior",
@@ -1266,6 +1266,16 @@
     },
     {
       "kind": "behavior",
+      "file": "packages/core/src/components/tree/tree-native.ts",
+      "mirrors": [
+        "packages/core/src/components/tree/tree.ts",
+        "packages/core/src/components/tree/tree-api.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "What the item slot's bind orchestrates: an item joins the tree (internal.joinItem: the roving tab stop, its place among its siblings, deep expansion) with a stand-in from nativeElement while it's mounted. focusTreeItem is the roving group's focusin for one item, from the focus the native host reports on the item's view, and expandTreeItem stands in for ArrowRight and ArrowLeft, which React Native never reports, for TalkBack's expand and collapse."
+    },
+    {
+      "kind": "behavior",
       "file": "packages/core/src/components/select/select-native.ts",
       "mirrors": [
         "packages/core/src/components/select/select-parts.ts",
@@ -1287,6 +1297,13 @@
       "mirrors": ["packages/core/src/foundation/text/match.ts"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
       "why": "Listens for languagechange only where window has addEventListener: React Native's window is the global object, with no events, so filtering threw on native."
+    },
+    {
+      "kind": "edit",
+      "file": "packages/core/src/components/tree/tree-api.ts",
+      "mirrors": ["packages/core/src/components/tree/tree-api.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "press checks for a text field being edited without instanceof HTMLElement, which threw on a host with no DOM; bindItem's join (roving, siblings, deep expansion) is internal.joinItem, which native items call without the DOM's focus recovery; internal.focused gives an item the tab stop and calls onHighlight when the native host reports its focus."
     },
     {
       "kind": "twin",
@@ -1363,6 +1380,52 @@
       "mirrors": ["packages/core/src/components/timeline/timeline.ts"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
       "why": "measure() writes the count and indexes through timeline-order.ts (orderEvents), which has a native twin, instead of setting the CSS variables itself, and writes positions and size when it returns true."
+    },
+    {
+      "kind": "behavior",
+      "file": "packages/core/src/components/trigger-menu/trigger-menu-native.ts",
+      "mirrors": [
+        "packages/core/src/components/trigger-menu/trigger-menu-parts.ts",
+        "packages/core/src/components/trigger-menu/trigger-menu-keyboard.ts",
+        "packages/core/src/foundation/text/caret.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "What the content, list, item, group-label and empty slots' bind orchestrate: the flags they set while mounted, a suggestion's registration with the engine (listbox-native.ts), the popup's layer and exit (popup-native.ts) with focus left in the field and back there after a keyboard or a screen reader chooses or escapes in the list; the editor textFieldAdapter builds for the input slot, over a TextInput's text, selection and focus (triggerMenuEditor), and what Enter does in the keydown handler, from the return key or a new line typed while the menu takes it."
+    },
+    {
+      "kind": "twin",
+      "file": "packages/core/src/components/trigger-menu/trigger-menu-keys.native.ts",
+      "mirrors": [
+        "packages/core/src/components/trigger-menu/trigger-menu-api.ts",
+        "packages/core/src/components/trigger-menu/trigger-menu-keys.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "A TextInput reports no arrow keys or Tab, so the status a screen reader hears says only the count, without the web's \"Up and Down to choose, Enter to insert\"."
+    },
+    {
+      "kind": "reroute",
+      "file": "packages/core/src/components/trigger-menu/trigger-menu-api.ts",
+      "mirrors": [
+        "packages/core/src/components/trigger-menu/trigger-menu-api.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "internal.popupCore holds the popup's own internals, which popup-native.ts and the adapter's placement read, and internal.store, levels and accept are what the native return key reads; the keys the status names come from trigger-menu-keys.ts, which has a native twin; Back, which only the native host sends, ends the match as Escape does. None of it changes the web."
+    },
+    {
+      "kind": "edit",
+      "file": "packages/core/src/components/trigger-menu/trigger-menu-select.ts",
+      "mirrors": [
+        "packages/core/src/components/trigger-menu/trigger-menu-select.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "Choosing an argument's suggestion takes that suggestion, not the highlighted one: a touch, which never moves the highlight, inserted the highlighted suggestion instead (on the web too); a disabled argument suggestion is refused as a disabled item is. Upstream candidate."
+    },
+    {
+      "kind": "edit",
+      "file": "packages/core/test/trigger-menu.test.ts",
+      "mirrors": ["packages/core/test/trigger-menu.test.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "A test for the trigger-menu-select.ts fix: choosing an argument's suggestion that isn't highlighted takes it."
     }
   ],
   "components": {
@@ -2538,9 +2601,79 @@
           "reason": "The hidden input a form submits, resets and autofills: native has no forms, so it isn't rendered, and name and form are left out of the native types."
         }
       }
+    },
+    "tree": {
+      "entry": "packages/react-native/src/tree.tsx",
+      "slots": {
+        "tree.root": {
+          "covered": "packages/react-native/src/tree.tsx",
+          "reason": "Its bind watches a disabled fieldset, which a disabled FieldSet does through usePart, and watches the DOM for items that move without leaving, which nothing reports on native: a sorted folder keeps the order its items joined in until they remount."
+        },
+        "tree.item": {
+          "covered": "packages/core/src/components/tree/tree-native.ts",
+          "reason": "Its bind joins the tree, which tree-native.ts does with a stand-in from nativeElement, and recovers focus when the item leaves holding it, which the native host can't see: the OS moves keyboard focus itself. Its keydown handles arrow keys, Home, End, *, Enter, Space, typeahead and select all, which React Native never reports (spec, Hardware keyboards): the OS moves focus between items, Enter and Space press the item, and TalkBack's expand and collapse reach expandTreeItem. The adapter passes the row's text as its label."
+        },
+        "tree.label": {
+          "needs": "nothing",
+          "reason": "Its bind takes a link label out of the tab order; a native label is a Text with no href, so it's never a link of its own."
+        },
+        "tree.indicator": {
+          "needs": "nothing",
+          "reason": "It has no bind; its press reaches internal.pressIndicator through usePart, and Alt has no counterpart on touch."
+        },
+        "tree.checkbox": {
+          "needs": "nothing",
+          "reason": "It has no bind; its press reaches internal.pressCheckbox through usePart."
+        },
+        "tree.group": {
+          "needs": "nothing",
+          "reason": "Its bind animates the group open and closed and reveals it for find in page. On native the group's presence is the adapter's, find in page doesn't exist, and hiddenUntilFound is left out of the native types."
+        }
+      }
+    },
+    "trigger-menu": {
+      "entry": "packages/react-native/src/trigger-menu.tsx",
+      "slots": {
+        "triggerMenu.input": {
+          "covered": "packages/core/src/components/trigger-menu/trigger-menu-native.ts",
+          "reason": "Its bind builds the editor for its <textarea> or <input> with textFieldAdapter, which reads the DOM field's value, selection, composition and caret position; on native the adapter builds triggerMenuEditor over the TextInput instead, which finds each edit by diffing the text onChangeText reports, takes the caret from onSelectionChange (the caret after the edit until it's reported, and not the caret a refused return key still reports), and has the adapter show what the menu writes. Its keydown takes arrow keys, Enter, Tab, Escape, Home and End, which React Native never reports from a TextInput: the return key's onSubmitEditing, and a new line typed into a multiline field while the menu takes the return key, accept an argument or choose the highlighted suggestion; a keyboard reaches the suggestions as their own elements; Android's Back and VoiceOver's escape gesture dismiss the match; the ctrl+space shortcut has no counterpart."
+        },
+        "triggerMenu.content": {
+          "covered": "packages/core/src/components/trigger-menu/trigger-menu-native.ts",
+          "reason": "Its bind shows the list: the layer with focus left in the field, which popup-native.ts and trigger-menu-native.ts restate, with focus back in the field once a keyboard or a screen reader chooses or escapes in the list, and its placement against the field's box, above or below it, which placement-native.ts computes from the boxes packages/react-native/src/placement.ts measures, since a TextInput reports no caret position. It settles whether the list is empty a microtask after it mounts, which trigger-menu-native.ts does. Its pointerdown keeps focus in the editor, which a touch on a Pressable never takes. Its connect registers the element for Escape's ownership, which native has no element for."
+        },
+        "triggerMenu.list": {
+          "covered": "packages/core/src/components/trigger-menu/trigger-menu-native.ts",
+          "reason": "Its bind marks the menu listed while it's mounted, which trigger-menu-native.ts does."
+        },
+        "triggerMenu.item": {
+          "covered": "packages/core/src/foundation/lists/listbox-native.ts",
+          "reason": "Its bind registers the suggestion with the listbox engine, which trigger-menu-native.ts does with the stand-in listbox-native.ts makes; the adapter passes the suggestion's text as its label, where the DOM host reads the element's text. Its pointermove highlights under a mouse and its pointerdown keeps focus in the editor, neither of which a touch does."
+        },
+        "triggerMenu.item-icon": {
+          "needs": "nothing",
+          "reason": "Its bind adds the stylesheet that mirrors an icon and checks in development that an item with only an icon is named; on native the translation flips a mirrored icon right to left, and an icon is hidden from screen readers."
+        },
+        "triggerMenu.group-label": {
+          "covered": "packages/core/src/components/trigger-menu/trigger-menu-native.ts",
+          "reason": "Its bind lists the group's key among the labeled groups while it's mounted, which trigger-menu-native.ts does, so the group is named by its label."
+        },
+        "triggerMenu.empty": {
+          "covered": "packages/core/src/components/trigger-menu/trigger-menu-native.ts",
+          "reason": "Its bind marks that an empty part is rendered, so no matches keeps the menu open, which trigger-menu-native.ts does; it stashes a web component's message while suggestions match, which TriggerMenuEmpty does by rendering its children only while its state says empty."
+        },
+        "triggerMenu.status": {
+          "needs": "nothing",
+          "reason": "Its bind has the status said through it, which the web writes into its element as text; native has no element, so core says the count through the host's announcement whether or not it's rendered, without the web's keys (trigger-menu-keys.native.ts), and TriggerMenuStatus renders the app's own content."
+        },
+        "triggerMenu.hint": {
+          "needs": "nothing",
+          "reason": "Its bind places the hint at the caret and writes its text; a TextInput reports no caret position, so TriggerMenuHint is a Text that renders the hints where the app puts it."
+        }
+      }
     }
   },
-  "pending": ["combobox", "menubar", "token-input", "tree", "trigger-menu"],
+  "pending": ["combobox", "menubar", "token-input"],
   "exemptions": [
     {
       "component": "switch",
@@ -2933,6 +3066,18 @@
       "reason": "Keyboard shortcuts are web-only: the native region has no shortcut option."
     },
     {
+      "component": "tree",
+      "example": "find-in-page",
+      "feature": "Find in page expanding the branch that holds a match",
+      "reason": "React Native has no find in page: hiddenUntilFound is left out of the native types."
+    },
+    {
+      "component": "tree",
+      "example": "rtl",
+      "feature": "A direction for part of the screen",
+      "reason": "React Native has one direction for the whole app, from I18nManager."
+    },
+    {
       "component": "resizable",
       "example": "keyboard",
       "feature": "Arrow keys, Home, End and Enter on a handle",
@@ -3099,6 +3244,12 @@
       "example": "shortcuts",
       "feature": "Keyboard shortcuts shown on items and run while closed",
       "reason": "Native Menu has no shortcut: touch screens have no shortcuts to show, and the native types leave the prop out."
+    },
+    {
+      "component": "trigger-menu",
+      "example": "editor",
+      "feature": "A field you render yourself, adapted with textFieldAdapter",
+      "reason": "textFieldAdapter reads a DOM <input> or <textarea>; on native TriggerMenuInput is the field, and an editor of your own passes its own TextEditorAdapter as `editor`."
     }
   ]
 }
