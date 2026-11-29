@@ -74,6 +74,15 @@ import {
   HoverCardTrigger,
 } from "../src/hover-card"
 import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+  NavigationMenuViewport,
+} from "../src/navigation-menu"
+import {
   Tooltip,
   TooltipArrow,
   TooltipContent,
@@ -138,6 +147,7 @@ import {
   TimelineTitle,
 } from "../src/timeline"
 import { Toolbar, ToolbarButton, ToolbarSeparator } from "../src/toolbar"
+import { Waterfall, WaterfallAxis, WaterfallHeaderRow } from "../src/waterfall"
 
 const os = Platform.OS === "android" ? "android" : "ios"
 
@@ -583,6 +593,43 @@ describe("checkDirection on the native host", () => {
     ).resolves.toBeUndefined()
   })
 
+  test("passes on a waterfall with its axis", async () => {
+    await expect(
+      checkDirection(
+        async () => {
+          await render(
+            <Waterfall
+              aria-label="Requests"
+              items={[
+                {
+                  value: "document",
+                  label: "GET /",
+                  start: 0,
+                  duration: 1000,
+                  children: [
+                    {
+                      value: "styles",
+                      label: "GET /app.css",
+                      start: 120,
+                      duration: 340,
+                    },
+                  ],
+                },
+              ]}
+              defaultExpanded={["document"]}
+            >
+              <WaterfallHeaderRow>
+                <WaterfallAxis />
+              </WaterfallHeaderRow>
+            </Waterfall>
+          )
+          return screen.container
+        },
+        { os, act }
+      )
+    ).resolves.toBeUndefined()
+  })
+
   test("passes on a toolbar", async () => {
     await expect(
       checkDirection(
@@ -744,6 +791,37 @@ describe("checkDirection on the native host", () => {
                   <Text>Design engineer on the payments team.</Text>
                 </HoverCardContent>
               </HoverCard>
+            </OverlayHost>
+          )
+          return screen.container
+        },
+        { os, act }
+      )
+    ).resolves.toBeUndefined()
+  })
+
+  test("passes on a navigation menu, its viewport placed against the open trigger", async () => {
+    await expect(
+      checkDirection(
+        async () => {
+          await cleanup()
+          await render(
+            <OverlayHost>
+              <NavigationMenu defaultValue="guides">
+                <NavigationMenuList>
+                  <NavigationMenuItem value="guides">
+                    <NavigationMenuTrigger>
+                      <Text>Guides</Text>
+                    </NavigationMenuTrigger>
+                    <NavigationMenuContent>
+                      <NavigationMenuLink>
+                        <Text>Introduction</Text>
+                      </NavigationMenuLink>
+                    </NavigationMenuContent>
+                  </NavigationMenuItem>
+                </NavigationMenuList>
+                <NavigationMenuViewport />
+              </NavigationMenu>
             </OverlayHost>
           )
           return screen.container

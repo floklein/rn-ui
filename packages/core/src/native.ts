@@ -19,11 +19,19 @@ export {
   type NativeCarousel,
 } from "./components/carousel/carousel-native"
 export { checkboxNative } from "./components/checkbox/checkbox-native"
+export { collapsibleNative } from "./components/collapsible/collapsible-native"
 export {
   colorPickerNative,
   nativeColorPicker,
 } from "./components/color-picker/color-picker-native"
-export { collapsibleNative } from "./components/collapsible/collapsible-native"
+export {
+  backCommand,
+  commandNative,
+  escapeCommand,
+  focusCommand,
+  submitCommand,
+  typeCommand,
+} from "./components/command/command-native"
 export { dateInputNative } from "./components/date-input/date-input-native"
 export {
   datePickerNative,
@@ -45,6 +53,10 @@ export {
   openMenuContext,
   pressMenuTrigger,
 } from "./components/menu/menu-native"
+export {
+  nativeNavigationMenu,
+  navigationMenuNative,
+} from "./components/navigation-menu/navigation-menu-native"
 export { numberInputNative } from "./components/number-input/number-input-native"
 export { popoverNative } from "./components/popover/popover-native"
 export { tooltipNative } from "./components/tooltip/tooltip-native"
@@ -84,6 +96,7 @@ export {
 export { timelineNative } from "./components/timeline/timeline-native"
 export { toggleNative } from "./components/toggle/toggle-native"
 export { toolbarNative } from "./components/toolbar/toolbar-native"
+export { waterfallNative } from "./components/waterfall/waterfall-native"
 export {
   type NativeBehavior,
   type NativeDrag,
@@ -105,4 +118,5 @@ export {
   type NativeSheetView,
 } from "./foundation/popups/native-sheet"
 export { placeNative } from "./foundation/popups/placement-native"
+export { presentSheets } from "./foundation/popups/present-sheets"
 export { pressTrigger } from "./foundation/popups/popup-native"

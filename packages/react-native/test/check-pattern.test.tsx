@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native"
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react-native"
 import { createSwitchController } from "@ui-sdk/core/switch"
 import { build } from "esbuild"
 import path from "node:path"
@@ -27,6 +33,15 @@ import {
   CollapsibleTrigger,
 } from "../src/collapsible"
 import { Field, FieldLabel } from "../src/field"
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+  NavigationMenuViewport,
+} from "../src/navigation-menu"
 import {
   HoverCard,
   HoverCardContent,
@@ -160,6 +175,13 @@ import {
   TimelineTitle,
 } from "../src/timeline"
 import { Tooltip, TooltipContent, TooltipTrigger } from "../src/tooltip"
+import {
+  Waterfall,
+  WaterfallBar,
+  WaterfallRow,
+  WaterfallRowHeader,
+  type WaterfallData,
+} from "../src/waterfall"
 
 const os = Platform.OS === "android" ? "android" : "ios"
 const check = () => checkPattern(screen.container, "switch", { os, act })
@@ -1014,6 +1036,42 @@ describe("checkPattern's disclosure pattern on the native host", () => {
       </Collapsible>
     )
     await expect(checkDisclosure()).resolves.toBeUndefined()
+  })
+
+  test("passes on a navigation menu, with a viewport and without one", async () => {
+    for (const viewport of [true, false]) {
+      await cleanup()
+      await render(
+        <OverlayHost>
+          <NavigationMenu>
+            <NavigationMenuList>
+              <NavigationMenuItem value="guides">
+                <NavigationMenuTrigger>
+                  <Text>Guides</Text>
+                </NavigationMenuTrigger>
+                <NavigationMenuContent>
+                  <NavigationMenuLink>
+                    <Text>Introduction</Text>
+                  </NavigationMenuLink>
+                </NavigationMenuContent>
+              </NavigationMenuItem>
+              <NavigationMenuItem value="components">
+                <NavigationMenuTrigger>
+                  <Text>Components</Text>
+                </NavigationMenuTrigger>
+                <NavigationMenuContent>
+                  <NavigationMenuLink>
+                    <Text>Dialog</Text>
+                  </NavigationMenuLink>
+                </NavigationMenuContent>
+              </NavigationMenuItem>
+            </NavigationMenuList>
+            {viewport && <NavigationMenuViewport />}
+          </NavigationMenu>
+        </OverlayHost>
+      )
+      await expect(checkDisclosure()).resolves.toBeUndefined()
+    }
   })
 
   test("fails on a button whose content doesn't follow its expanded state after the activate action", async () => {
@@ -1872,6 +1930,122 @@ describe("checkPattern's dialog patterns on the native host", () => {
   })
 })
 
+describe("checkPattern's treegrid pattern on the native host", () => {
+  const checkTreegrid = () =>
+    checkPattern(screen.container, "treegrid", { os, act })
+  const spans: WaterfallData = [
+    {
+      value: "document",
+      label: "GET /",
+      start: 0,
+      duration: 1000,
+      children: [
+        { value: "styles", label: "GET /app.css", start: 120, duration: 340 },
+      ],
+    },
+    { value: "font", label: "GET /font.woff2", start: 1000, duration: 1000 },
+  ]
+
+  test("passes on a waterfall, collapsed or expanded", async () => {
+    await render(<Waterfall items={spans} aria-label="Requests" />)
+    await expect(checkTreegrid()).resolves.toBeUndefined()
+    await render(
+      <Waterfall
+        items={spans}
+        aria-label="Requests"
+        defaultExpanded={["document"]}
+        defaultValue="styles"
+      />
+    )
+    await expect(checkTreegrid()).resolves.toBeUndefined()
+  })
+
+  test("fails with no grid role", async () => {
+    await render(
+      <View>
+        <Text>GET /</Text>
+      </View>
+    )
+    await expect(checkTreegrid()).rejects.toThrow(
+      "has no view with the grid role"
+    )
+  })
+
+  test("fails on a grid with no row a screen reader reads as one element", async () => {
+    await render(
+      <View accessibilityRole="grid" accessibilityLabel="Requests" />
+    )
+    await expect(checkTreegrid()).rejects.toThrow("holds no row")
+  })
+
+  test("fails on a row whose activation doesn't select it", async () => {
+    await render(
+      <View accessibilityRole="grid" accessibilityLabel="Requests">
+        <Pressable accessibilityRole="button" onPress={() => {}}>
+          <Text>GET /</Text>
+        </Pressable>
+      </View>
+    )
+    await expect(checkTreegrid()).rejects.toThrow(
+      "isn't selected after the activate action"
+    )
+  })
+
+  test("fails on a span with children whose expand action doesn't open it", async () => {
+    function Stuck() {
+      const [selected, setSelected] = useState(false)
+      return (
+        <View accessibilityRole="grid" accessibilityLabel="Requests">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: false, selected }}
+            accessibilityActions={[{ name: "expand", label: "Expand" }]}
+            onAccessibilityAction={() => {}}
+            onPress={() => setSelected(true)}
+          >
+            <Text>GET /</Text>
+          </Pressable>
+        </View>
+      )
+    }
+    await render(<Stuck />)
+    await expect(checkTreegrid()).rejects.toThrow(
+      "stays collapsed after the expand action"
+    )
+  })
+
+  test("fails on a span with children that has no expand action", async () => {
+    function NoAction() {
+      const [selected, setSelected] = useState(false)
+      return (
+        <View accessibilityRole="grid" accessibilityLabel="Requests">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: false, selected }}
+            onPress={() => setSelected(true)}
+          >
+            <Text>GET /</Text>
+          </Pressable>
+        </View>
+      )
+    }
+    await render(<NoAction />)
+    await expect(checkTreegrid()).rejects.toThrow("has no expand action")
+  })
+
+  test("fails on a row with no name", async () => {
+    await render(
+      <Waterfall items={spans} aria-label="Requests">
+        <WaterfallRow value="font">
+          <WaterfallRowHeader />
+          <WaterfallBar accessibilityLabel="" />
+        </WaterfallRow>
+      </Waterfall>
+    )
+    await expect(checkTreegrid()).rejects.toThrow("a row needs")
+  })
+})
+
 describe("checkPattern's toolbar pattern on the native host", () => {
   test("passes on a toolbar whose buttons, toggles, links and fields are each their own element", async () => {
     const onPressedChange = jest.fn()
@@ -2280,5 +2454,43 @@ describe("checkPattern's window splitter pattern on the native host", () => {
     await expect(checkSplitter()).rejects.toThrow(
       /has no name; a window splitter needs/
     )
+  })
+})
+
+describe("checkPattern's command pattern on the native host", () => {
+  const check = () => checkPattern(screen.container, "command", { os, act })
+
+  test("fails on a search field with no command shown before typing", async () => {
+    await render(
+      <TextInput
+        accessibilityRole="combobox"
+        accessibilityLabel="Search commands"
+        accessibilityState={os === "ios" ? { expanded: true } : {}}
+      />
+    )
+    await expect(check()).rejects.toThrow("shows no command")
+  })
+
+  test("fails on an Android field with an expanded state TalkBack would collapse", async () => {
+    await render(
+      <View>
+        <TextInput
+          accessibilityRole="combobox"
+          accessibilityLabel="Search commands"
+          accessibilityState={{ expanded: true }}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ selected: true }}
+        >
+          <Text>Calendar</Text>
+        </Pressable>
+      </View>
+    )
+    if (os === "android") {
+      await expect(check()).rejects.toThrow("offers a collapse")
+    } else {
+      await expect(check()).rejects.not.toThrow("offers a collapse")
+    }
   })
 })

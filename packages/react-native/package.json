@@ -30,6 +30,7 @@
     "./collapsible": "./src/collapsible.tsx",
     "./color": "./src/color.ts",
     "./color-picker": "./src/color-picker.tsx",
+    "./command": "./src/command.tsx",
     "./date": "./src/date.ts",
     "./date-input": "./src/date-input.tsx",
     "./date-picker": "./src/date-picker.tsx",
@@ -46,6 +47,7 @@
     "./listbox": "./src/listbox.tsx",
     "./menu": "./src/menu.tsx",
     "./meter": "./src/meter.tsx",
+    "./navigation-menu": "./src/navigation-menu.tsx",
     "./number-input": "./src/number-input.tsx",
     "./observe": "./src/observe.ts",
     "./otp-input": "./src/otp-input.tsx",
@@ -62,6 +64,7 @@
     "./segmented-control": "./src/segmented-control.tsx",
     "./select": "./src/select.tsx",
     "./separator": "./src/separator.tsx",
+    "./sheet": "./src/sheet.tsx",
     "./slider": "./src/slider.tsx",
     "./switch": "./src/switch.tsx",
     "./tabs": "./src/tabs.tsx",
@@ -73,11 +76,14 @@
     "./toast": "./src/toast.tsx",
     "./toggle": "./src/toggle.tsx",
     "./toolbar": "./src/toolbar.tsx",
-    "./tooltip": "./src/tooltip.tsx"
+    "./tooltip": "./src/tooltip.tsx",
+    "./waterfall": "./src/waterfall.tsx"
   },
   "sideEffects": [
     "./src/native-host.ts",
-    "./dist/native-host.js"
+    "./src/sheet.tsx",
+    "./dist/native-host.js",
+    "./dist/sheet.js"
   ],
   "files": [
     "dist",
@@ -136,6 +142,10 @@
       "./color-picker": {
         "types": "./dist/color-picker.d.ts",
         "default": "./dist/color-picker.js"
+      },
+      "./command": {
+        "types": "./dist/command.d.ts",
+        "default": "./dist/command.js"
       },
       "./date": {
         "types": "./dist/date.d.ts",
@@ -200,6 +210,10 @@
       "./meter": {
         "types": "./dist/meter.d.ts",
         "default": "./dist/meter.js"
+      },
+      "./navigation-menu": {
+        "types": "./dist/navigation-menu.d.ts",
+        "default": "./dist/navigation-menu.js"
       },
       "./number-input": {
         "types": "./dist/number-input.d.ts",
@@ -266,6 +280,10 @@
         "types": "./dist/separator.d.ts",
         "default": "./dist/separator.js"
       },
+      "./sheet": {
+        "types": "./dist/sheet.d.ts",
+        "default": "./dist/sheet.js"
+      },
       "./slider": {
         "types": "./dist/slider.d.ts",
         "default": "./dist/slider.js"
@@ -313,6 +331,10 @@
       "./tooltip": {
         "types": "./dist/tooltip.d.ts",
         "default": "./dist/tooltip.js"
+      },
+      "./waterfall": {
+        "types": "./dist/waterfall.d.ts",
+        "default": "./dist/waterfall.js"
       }
     }
   },

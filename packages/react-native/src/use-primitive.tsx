@@ -531,7 +531,8 @@ function usePart<P extends Primitive, S extends NativeSlot<P>>(
 }
 
 // `usePart`, with the press a part delivers in place of its slot's, like a
-// popup trigger's, which passes the opener its source stands for.
+// popup trigger's, which passes the opener its source stands for, and what a
+// screen reader's expand or collapse does where a press doesn't, like a waterfall row's.
 function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
   handle: P | PrimitiveHandle<P>,
   slot: S,
@@ -540,7 +541,8 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
     ref?: React.Ref<any>
   } & ExitPropsOf<P, S> = {},
   Host?: React.ElementType,
-  pressOf?: (part: Part) => () => void
+  pressOf?: (part: Part) => () => void,
+  expandOf?: (part: Part) => () => void
 ) {
   const primitive = typeof handle === "function" ? handle : handle.primitive
   const { context, provides, keyed } = scopeOf(primitive)
@@ -695,7 +697,7 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
   )
 
   // Kept mounted isn't shown: an agent reads a part only while its slot is present.
-  const { outside, inside: marked } = useMarks(
+  const { inside: marked } = useMarks(
     marks,
     !presentNow ||
       presence.exiting ||
@@ -750,12 +752,13 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
               }
               const expanded =
                 attrs(part, slotProps)["aria-expanded"] === "true"
+              const toggle = expandOf ? expandOf(part) : activate
               if (
-                activate &&
+                toggle &&
                 ((actionName === "expand" && !expanded) ||
                   (actionName === "collapse" && expanded))
               ) {
-                withSource("virtual", activate)
+                withSource("virtual", toggle)
               }
             },
           }
@@ -827,9 +830,9 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
         }
       : undefined
   )
-  if (marked !== outside) {
-    element = <AgentContext value={marked}>{element}</AgentContext>
-  }
+  // Always provided: a part that starts exiting hides, and a provider added
+  // only then would remount its view mid-exit.
+  element = <AgentContext value={marked}>{element}</AgentContext>
   if (provided === scope) {
     return element
   }

@@ -4,6 +4,7 @@ import {
   type HostInstance,
   I18nManager,
   Keyboard,
+  StyleSheet,
   Text,
   View,
 } from "react-native"
@@ -207,6 +208,28 @@ test("the keyboard and the bottom inset are excluded once", async () => {
   } finally {
     metrics.mockRestore()
   }
+})
+
+test("a non-modal popover draws nothing over the screen, so presses reach it", async () => {
+  type Node = { type: string; props: any; children: (Node | string)[] }
+  const all = (node: Node): Node[] => [
+    node,
+    ...node.children.flatMap((child) =>
+      typeof child === "string" ? [] : all(child)
+    ),
+  ]
+  const covers = () =>
+    all(screen.container as unknown as Node).filter(
+      (node) =>
+        node.type === "View" &&
+        node.props.accessible === false &&
+        StyleSheet.flatten(node.props.style)?.bottom === 0
+    )
+  await render(<Example defaultOpen modal />)
+  expect(covers()).toHaveLength(1)
+  await cleanup()
+  await render(<Example defaultOpen />)
+  expect(covers()).toEqual([])
 })
 
 test("a modal popover renders in a Modal, placed against the trigger outside it", async () => {

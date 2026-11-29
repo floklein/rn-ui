@@ -1,0 +1,286 @@
+import { act, fireEvent, render, screen } from "@testing-library/react-native"
+import { createRef } from "react"
+import {
+  Animated,
+  Dimensions,
+  StyleSheet,
+  Text,
+  View,
+  type HostInstance,
+} from "react-native"
+import "../src/sheet"
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "../src/dialog"
+import {
+  DatePicker,
+  DatePickerContent,
+  DatePickerInput,
+  DatePickerTrigger,
+} from "../src/date-picker"
+import { Drawer, DrawerContent, DrawerTitle } from "../src/drawer"
+import { OverlayHost } from "../src/overlays"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
+} from "../src/popover"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../src/select"
+
+// Gesture Handler's state calls go to its native module, which Jest lacks.
+Object.assign(globalThis, { _setGestureStateAsync: () => {} })
+
+let measureInWindow: jest.Mock | undefined
+beforeEach(async () => {
+  const ref = createRef<HostInstance>()
+  await render(<View ref={ref} />)
+  measureInWindow = ref.current!.measureInWindow as unknown as jest.Mock
+  measureInWindow.mockImplementation((onSuccess) => onSuccess(0, 0, 400, 800))
+})
+afterEach(() => measureInWindow?.mockReset())
+
+const content = () =>
+  screen.queryByTestId("content", { includeHiddenElements: true })
+
+function inModal(node: { type: unknown; parent: unknown } | null): boolean {
+  return !!node && (node.type === "Modal" || inModal(node.parent as never))
+}
+
+// The sheet's frame fills the screen, 800 tall; the content is 400 tall.
+async function layOut(height = 400) {
+  const sheet = content()!.parent!
+  await fireEvent(sheet.parent!.parent!, "layout", {
+    nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
+  })
+  await fireEvent(sheet, "layout", {
+    nativeEvent: { layout: { x: 0, y: 800 - height, width: 400, height } },
+  })
+}
+
+const sheetView = () => content()!.parent!
+const detector = () => sheetView().parent!
+const translateY = () =>
+  Object.assign(
+    {},
+    ...(StyleSheet.flatten(sheetView().props.style as never) as any).transform
+  ).translateY
+
+const settled = () => act(() => new Promise((done) => setTimeout(done, 700)))
+
+function touch(eventType: number, y: number) {
+  return act(() =>
+    detector().props.onGestureHandlerTouchEvent({
+      handlerTag: detector().props.handlerTags[0],
+      state: 2,
+      eventType,
+      numberOfTouches: 1,
+      allTouches: [{ id: 0, x: 200, y, absoluteX: 200, absoluteY: y }],
+      changedTouches: [{ id: 0, x: 200, y, absoluteX: 200, absoluteY: y }],
+      pointerType: 0,
+    })
+  )
+}
+
+function release() {
+  return act(() =>
+    detector().props.onGestureHandlerStateChange({
+      handlerTag: detector().props.handlerTags[0],
+      state: 5,
+      oldState: 4,
+      handlerData: { velocityX: 0, velocityY: 2000, numberOfPointers: 1 },
+    })
+  )
+}
+
+function Edit(props: React.ComponentProps<typeof Dialog>) {
+  return (
+    <Dialog {...props}>
+      <DialogTrigger>
+        <Text>Edit profile</Text>
+      </DialogTrigger>
+      <DialogBackdrop testID="backdrop" />
+      <DialogContent testID="content">
+        <DialogTitle>Edit profile</DialogTitle>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+describe("with the sheet entry", () => {
+  test("presentation sheet presents a dialog as a sheet in a Modal, which slides up to rest", async () => {
+    const timing = Animated.timing
+    const inJavaScript = jest
+      .spyOn(Animated, "timing")
+      .mockImplementation((value, config) =>
+        timing(value, { ...config, useNativeDriver: false })
+      )
+    await render(<Edit presentation="sheet" />)
+    await fireEvent.press(screen.getByRole("button", { name: "Edit profile" }))
+    await layOut()
+    expect(inModal(content() as never)).toBe(true)
+    expect(translateY()).toBeGreaterThan(0)
+    await settled()
+    await screen.rerender(<Edit presentation="sheet" />)
+    expect(screen.getByRole("header", { name: "Edit profile" })).toBeTruthy()
+    expect(Math.abs(translateY())).toBeLessThan(1)
+    inJavaScript.mockRestore()
+  })
+
+  test("a swipe down past half its height dismisses it with the swipe reason", async () => {
+    const onOpenChange = jest.fn()
+    await render(<Edit presentation="sheet" onOpenChange={onOpenChange} />)
+    await fireEvent.press(screen.getByRole("button", { name: "Edit profile" }))
+    await layOut()
+    await settled()
+    await touch(1, 450)
+    await touch(2, 500)
+    await touch(2, 700)
+    await release()
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: "swipe" })
+    )
+    await settled()
+    expect(content()).toBeNull()
+  })
+
+  test("presentation auto presents as a sheet on a phone-sized window, and as a dialog on a wider one", async () => {
+    const window = Dimensions.get("window")
+    const size = jest.spyOn(Dimensions, "get")
+    size.mockReturnValue({ ...window, width: 390, height: 844 })
+    await render(<Edit presentation="auto" />)
+    await fireEvent.press(screen.getByRole("button", { name: "Edit profile" }))
+    expect(detector().props.handlerTags).toBeDefined()
+    await screen.unmount()
+    size.mockReturnValue({ ...window, width: 1024, height: 768 })
+    await render(<Edit presentation="auto" />)
+    await fireEvent.press(screen.getByRole("button", { name: "Edit profile" }))
+    expect(content()!.parent!.props.handlerTags).toBeUndefined()
+    size.mockRestore()
+  })
+
+  test("presentation auto open from the start presents as a sheet on a phone", async () => {
+    const window = Dimensions.get("window")
+    const size = jest.spyOn(Dimensions, "get")
+    size.mockReturnValue({ ...window, width: 390, height: 844 })
+    await render(<Edit presentation="auto" defaultOpen />)
+    expect(detector().props.handlerTags).toBeDefined()
+    size.mockRestore()
+  })
+
+  test("a sheet taller than the screen is capped below the top inset, so its content can shrink and scroll", async () => {
+    await render(
+      <OverlayHost insets={{ top: 50 }}>
+        <Edit presentation="sheet" defaultOpen />
+      </OverlayHost>
+    )
+    await layOut(1600)
+    expect(StyleSheet.flatten(sheetView().props.style).maxHeight).toBe(750)
+  })
+
+  test("a drawer, a sheet of its own, isn't presented in a second sheet", async () => {
+    await render(
+      <Drawer defaultOpen>
+        <DrawerContent testID="content">
+          <DrawerTitle>Notes</DrawerTitle>
+        </DrawerContent>
+      </Drawer>
+    )
+    type Node = { props: any; children: (Node | string)[] }
+    const all = (node: Node): Node[] => [
+      node,
+      ...node.children.flatMap((child) =>
+        typeof child === "string" ? [] : all(child)
+      ),
+    ]
+    const detectors = all(screen.container as unknown as Node).filter(
+      (node) => node.props.handlerTags
+    )
+    expect(detectors).toHaveLength(1)
+  })
+
+  test("a popover presented as a sheet is modal, unplaced, and its dim takes an outside press", async () => {
+    const onOpenChange = jest.fn()
+    await render(
+      <OverlayHost>
+        <Popover presentation="sheet" onOpenChange={onOpenChange}>
+          <PopoverTrigger>
+            <Text>Filters</Text>
+          </PopoverTrigger>
+          <PopoverContent testID="content">
+            <PopoverTitle>Filters</PopoverTitle>
+          </PopoverContent>
+        </Popover>
+      </OverlayHost>
+    )
+    await fireEvent.press(screen.getByRole("button", { name: "Filters" }))
+    await layOut()
+    expect(inModal(content() as never)).toBe(true)
+    expect(StyleSheet.flatten(content()!.props.style)?.position).toBeUndefined()
+    const dim = sheetView().parent!.parent!.parent!.children[0] as any
+    await fireEvent.press(dim.children[0])
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: "outside-press" })
+    )
+  })
+
+  test("a select presented as a sheet lists its options in the sheet, and choosing one closes it", async () => {
+    const onValueChange = jest.fn()
+    await render(
+      <OverlayHost>
+        <Select<string> presentation="sheet" onValueChange={onValueChange}>
+          <SelectTrigger testID="trigger" aria-label="Fruit">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent testID="content">
+            <SelectItem value="apple">
+              <Text>Apple</Text>
+            </SelectItem>
+            <SelectItem value="cherry">
+              <Text>Cherry</Text>
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </OverlayHost>
+    )
+    await fireEvent.press(screen.getByTestId("trigger"))
+    await layOut(200)
+    expect(inModal(content() as never)).toBe(true)
+    expect(detector().props.handlerTags).toBeDefined()
+    await fireEvent.press(
+      screen.getByRole("button", {
+        name: "Cherry",
+        includeHiddenElements: true,
+      })
+    )
+    expect(onValueChange).toHaveBeenLastCalledWith("cherry", expect.anything())
+  })
+
+  test("a date picker presented as a sheet shows its calendar in the sheet, unplaced", async () => {
+    await render(
+      <OverlayHost>
+        <DatePicker locale="en-US" today="2026-10-01" presentation="sheet">
+          <DatePickerInput aria-label="Due date" />
+          <DatePickerTrigger testID="trigger" />
+          <DatePickerContent testID="content" />
+        </DatePicker>
+      </OverlayHost>
+    )
+    await fireEvent.press(screen.getByTestId("trigger"))
+    await layOut(300)
+    expect(detector().props.handlerTags).toBeDefined()
+    expect(StyleSheet.flatten(content()!.props.style)?.position).toBeUndefined()
+  })
+})

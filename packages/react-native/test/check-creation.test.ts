@@ -10,6 +10,7 @@ import { popover } from "@ui-sdk/core/popover"
 import { tooltip } from "@ui-sdk/core/tooltip"
 import { hoverCard } from "@ui-sdk/core/hover-card"
 import { imageCropper } from "@ui-sdk/core/image-cropper"
+import { navigationMenu } from "@ui-sdk/core/navigation-menu"
 import { input, inputGroup, textarea } from "@ui-sdk/core/input"
 import { label } from "@ui-sdk/core/label"
 import { meter } from "@ui-sdk/core/meter"
@@ -38,6 +39,7 @@ import { createToaster, toastRegion } from "@ui-sdk/core/toast"
 import { toggle, toggleGroup } from "@ui-sdk/core/toggle"
 import { timeline } from "@ui-sdk/core/timeline"
 import { toolbar } from "@ui-sdk/core/toolbar"
+import { waterfall } from "@ui-sdk/core/waterfall"
 import { checkCreation } from "../src/testing"
 
 describe("checkCreation", () => {
@@ -49,6 +51,42 @@ describe("checkCreation", () => {
     expect(() => checkCreation(button, {})).not.toThrow()
     expect(() =>
       checkCreation(button, { disabled: true, focusableWhenDisabled: true })
+    ).not.toThrow()
+  })
+
+  test("passes on a waterfall, collapsed, or expanded with a span selected and a range", () => {
+    const items = [
+      {
+        value: "document",
+        label: "GET /",
+        start: 0,
+        duration: 1000,
+        children: [
+          { value: "styles", label: "GET /app.css", start: 120, duration: 340 },
+        ],
+      },
+    ]
+    const props = {
+      row: { value: "styles" },
+      "row-header": { value: "styles" },
+      indicator: { value: "document" },
+      cell: { value: "styles" },
+      bar: { value: "styles" },
+      tick: { time: 500 },
+      mark: { time: 400 },
+    }
+    expect(() => checkCreation(waterfall, { items }, props)).not.toThrow()
+    expect(() =>
+      checkCreation(
+        waterfall,
+        {
+          items,
+          defaultExpanded: ["document"],
+          defaultValue: "styles",
+          range: [100, 600],
+        },
+        props
+      )
     ).not.toThrow()
   })
 
@@ -388,6 +426,13 @@ describe("checkCreation", () => {
   test("passes on a hover card, open or closed", () => {
     expect(() => checkCreation(hoverCard, {})).not.toThrow()
     expect(() => checkCreation(hoverCard, { defaultOpen: true })).not.toThrow()
+  })
+
+  test("passes on a navigation menu, open or closed", () => {
+    expect(() => checkCreation(navigationMenu, {})).not.toThrow()
+    expect(() =>
+      checkCreation(navigationMenu, { defaultValue: "guides" })
+    ).not.toThrow()
   })
 
   test("passes on a dialog and an alert dialog, open or closed", () => {

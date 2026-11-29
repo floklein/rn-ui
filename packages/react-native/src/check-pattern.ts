@@ -29,12 +29,15 @@ import {
  * A toast's buttons and links each dismiss it, as action and close parts do
  * unless told otherwise; render some toasts before the check.
  * A tooltip's triggers are its buttons, each named or described by its text.
+ * A treegrid's rows are the buttons in its grid view, each read as one element.
  * A hover card's triggers are its links, which activating never opens.
  * A menu's button is the first with an expanded state; its items are the
  * menu items, checkboxes and radios it shows once open, and a menu item with
  * an expanded state opens a submenu.
  * A combobox that's a `TextInput` is checked as an editable one: typing
  * opens its list, which it does by typing a letter and taking it back out.
+ * A command list is a `TextInput` combobox over an inline list that never
+ * closes: it types a letter and takes it back out, and runs a command.
  * @experimental
  */
 type NativePattern =
@@ -45,6 +48,7 @@ type NativePattern =
   | "carousel"
   | "checkbox"
   | "combobox"
+  | "command"
   | "date-picker"
   | "dialog"
   | "disclosure"
@@ -67,6 +71,7 @@ type NativePattern =
   | "toast"
   | "toolbar"
   | "tooltip"
+  | "treegrid"
   | "window-splitter"
 
 function createContext(root: HostNode, options: CheckOptions) {
@@ -1084,6 +1089,81 @@ async function toolbarPattern(context: Context) {
   }
 }
 
+// Native has no row role: each row is a button read as one element, which
+// activating selects, so a span with children opens and closes from the
+// expand and collapse actions instead.
+async function treegridPattern(context: Context) {
+  const grids = shownNodes(context.root).filter(
+    (node) => roleOf(node) === "grid"
+  )
+  if (!grids.length) {
+    context.problem(
+      context.root,
+      "has no view with the grid role, so it isn't a treegrid (APG treegrid)."
+    )
+    return
+  }
+  for (const grid of grids) {
+    if (context.elements().includes(grid)) {
+      context.problem(
+        grid,
+        "is one accessible element; each row of a treegrid is read on its own."
+      )
+      continue
+    }
+    const rows = () =>
+      shownNodes(grid).filter(
+        (node) => roleOf(node) === "button" && context.elements().includes(node)
+      )
+    if (!rows().length) {
+      context.problem(grid, "holds no row a screen reader can read.")
+      continue
+    }
+    for (const row of rows()) {
+      requireName(context, row, "row")
+    }
+    for (const name of rows().map(nameOf)) {
+      const row = () => rows().find((node) => nameOf(node) === name)
+      if (!name || !row() || isDisabled(row()!)) {
+        continue
+      }
+      if (!stateOf(row()!).selected) {
+        await performWatched(row()!, "activate", context.act)
+        if (row() && stateOf(row()!).selected !== true) {
+          context.problem(
+            row()!,
+            "isn't selected after the activate action; activating a row selects its span."
+          )
+        }
+      }
+      const expanded = row() && stateOf(row()!).expanded
+      if (typeof expanded !== "boolean") {
+        continue
+      }
+      const actions: Action[] = expanded
+        ? ["collapse", "expand"]
+        : ["expand", "collapse"]
+      for (const action of actions) {
+        if (!actionsOf(row()!).includes(action)) {
+          context.problem(
+            row()!,
+            `has no ${action} action; activating a row selects it, so a screen reader opens and closes a span with its actions.`
+          )
+          break
+        }
+        await performWatched(row()!, action, context.act)
+        if (stateOf(row()!).expanded !== (action === "expand")) {
+          context.problem(
+            row()!,
+            `stays ${action === "expand" ? "collapsed" : "expanded"} after the ${action} action.`
+          )
+          break
+        }
+      }
+    }
+  }
+}
+
 // Native has no list item or feed article roles, so only the list is found.
 async function timelinePattern(context: Context) {
   const lists = shownNodes(context.root).filter(
@@ -1744,6 +1824,94 @@ async function editableComboboxPattern(
   }
 }
 
+// APG combobox with an inline listbox that never closes. TalkBack would offer
+// to collapse an expanded field, so on Android it reports no expanded state.
+async function commandPattern(context: Context) {
+  const field = () => context.withRole("combobox")[0]
+  if (!field() || field().type !== "TextInput") {
+    context.problem(
+      context.root,
+      "has no TextInput with the combobox role, so it has no search field (APG combobox)."
+    )
+    return
+  }
+  requireName(context, field(), "combobox")
+  const { expanded } = stateOf(field())
+  if (context.os === "ios" && expanded !== true) {
+    context.problem(
+      field(),
+      "isn't expanded; its list is always shown (APG combobox)."
+    )
+  }
+  if (context.os === "android" && expanded !== undefined) {
+    context.problem(
+      field(),
+      "has an expanded state, from which TalkBack offers a collapse its list never does."
+    )
+  }
+  const shown = () => optionsOf(context)
+  if (!shown().length) {
+    context.problem(
+      context.root,
+      "shows no command; a command is a button with a selected state, shown without typing."
+    )
+    return
+  }
+  for (const option of shown()) {
+    requireName(context, option, "option")
+  }
+  if (isDisabled(field())) {
+    return
+  }
+  const type = (text: string) =>
+    watched(() => field().props.onChangeText?.(text), context.act)
+  const text = (field().props.value as string | undefined) ?? ""
+  const requests = [...(await type(`${text}a`)), ...(await type(text))]
+  if (requests.length) {
+    context.problem(
+      field(),
+      "requests accessibility focus as typing filters the list; focus stays in the field (APG combobox)."
+    )
+  }
+  if (!shown().length) {
+    context.problem(
+      context.root,
+      "shows no command once typing is taken back; the list shows every command again."
+    )
+    return
+  }
+  const target = shown().find((node) => !isDisabled(node))
+  if (target) {
+    await performWatched(target, "activate", context.act)
+    if (!field() || !shown().length) {
+      context.problem(
+        context.root,
+        "hides its field or its list once a command runs; the list never closes."
+      )
+      return
+    }
+  }
+  if (context.os === "android") {
+    return
+  }
+  await type("a")
+  if (typeof field().props.onAccessibilityEscape !== "function") {
+    context.problem(
+      field(),
+      "takes no VoiceOver escape gesture while it has text; escape empties it."
+    )
+  } else {
+    await performWatched(field(), "escape", context.act)
+    if (field().props.value) {
+      context.problem(
+        field(),
+        `still shows "${field().props.value}" after the escape action; escape empties the field.`
+      )
+    }
+  }
+  await type(text)
+}
+
 const patterns: Record<NativePattern, (context: Context) => Promise<void>> = {
   accordion: (context) => checkExpandable(context, "accordion"),
   alertdialog: (context) => dialogPattern(context, "alert dialog"),
@@ -1752,6 +1920,7 @@ const patterns: Record<NativePattern, (context: Context) => Promise<void>> = {
   carousel: carouselPattern,
   checkbox: checkboxPattern,
   combobox: comboboxPattern,
+  command: commandPattern,
   "date-picker": datePickerPattern,
   dialog: (context) => dialogPattern(context, "dialog"),
   disclosure: (context) => checkExpandable(context, "disclosure"),
@@ -1774,6 +1943,7 @@ const patterns: Record<NativePattern, (context: Context) => Promise<void>> = {
   toast: toastPattern,
   toolbar: toolbarPattern,
   tooltip: tooltipPattern,
+  treegrid: treegridPattern,
   "window-splitter": adjustablePattern("window splitter"),
 }
 

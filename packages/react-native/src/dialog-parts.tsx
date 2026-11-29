@@ -21,6 +21,7 @@ import {
   OutletContext,
   PopupLayer,
   popupTrigger,
+  sheetExit,
   useOutlet,
 } from "./popup-parts"
 import { mergeProps } from "./render-element"
@@ -107,6 +108,7 @@ function dialogParts(
     initialFocus,
     finalFocus,
     keepMounted,
+    onExit,
     ...props
   }: ContentPartProps) {
     const handle = useHandle(primitive)
@@ -121,7 +123,8 @@ function dialogParts(
           onAccessibilityEscape: () => layerInput()?.escape(handle.api),
           onTouchStart: landIn(handle.api),
         },
-        props as Record<string, unknown>
+        props as Record<string, unknown>,
+        { onExit: sheetExit(handle, onExit) }
       ),
       View
     )

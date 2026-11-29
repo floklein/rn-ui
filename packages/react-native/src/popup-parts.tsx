@@ -19,7 +19,27 @@ import {
 const closeDelayFloor = 100
 
 type PopupHandle = PrimitiveHandle<any> & {
-  state: { mounted: boolean; modal: unknown }
+  state: { mounted: boolean; modal: unknown; presentation?: string }
+}
+
+// Filled by the sheet entry, so popup entries carry none of its code.
+const sheetPresentation: {
+  Sheet?: React.ComponentType<{
+    handle: PopupHandle
+    backdrop: React.ReactNode
+    children: React.ReactNode
+  }>
+  exit?: (api: object) => (done: () => void) => void
+} = {}
+
+const presentsAsSheet = (handle: PopupHandle) =>
+  handle.state.presentation === "sheet" && !!sheetPresentation.Sheet
+
+function sheetExit(
+  handle: PopupHandle,
+  onExit: ((done: () => void) => void) | undefined
+) {
+  return presentsAsSheet(handle) ? sheetPresentation.exit!(handle.api) : onExit
 }
 
 // The backdrop and content, which the root renders together in a host, or in
@@ -74,12 +94,15 @@ function PopupLayer({
   pressOutside,
   modal = handle.state.modal !== false,
   Root = React.Fragment,
+  sheet = presentsAsSheet(handle),
 }: {
   handle: PopupHandle
   outlet: Outlet
   pressOutside?: boolean
   modal?: boolean
   Root?: React.ComponentType<{ children: React.ReactNode }>
+  /** Whether it presents in the sheet entry's sheet. Drawer is a sheet of its own. */
+  sheet?: boolean
 }) {
   const { backdrop, content } = React.useSyncExternalStore(
     outlet.subscribe,
@@ -88,6 +111,24 @@ function PopupLayer({
   const mounted = React.useSyncExternalStore(
     handle.instance.subscribe,
     () => handle.state.mounted
+  )
+  const Sheet = sheet ? sheetPresentation.Sheet! : undefined
+  const shown = Sheet ? (
+    <Sheet handle={handle} backdrop={backdrop}>
+      {content}
+    </Sheet>
+  ) : (
+    <>
+      {pressOutside && modal && (
+        <Pressable
+          accessible={false}
+          style={StyleSheet.absoluteFill}
+          onPress={() => layerInput()?.outsidePress()}
+        />
+      )}
+      {backdrop}
+      {content}
+    </>
   )
   const layer = modal ? (
     <Modal
@@ -101,24 +142,11 @@ function PopupLayer({
       }}
     >
       <Root>
-        <ModalHost>
-          {pressOutside && (
-            <Pressable
-              accessible={false}
-              style={StyleSheet.absoluteFill}
-              onPress={() => layerInput()?.outsidePress()}
-            />
-          )}
-          {backdrop}
-          {content}
-        </ModalHost>
+        <ModalHost>{shown}</ModalHost>
       </Root>
     </Modal>
   ) : (
-    <>
-      {backdrop}
-      {content}
-    </>
+    shown
   )
   return useHosted(layer, mounted, {
     component: handle.primitive.name,
@@ -197,5 +225,8 @@ export {
   OutletContext,
   PopupLayer,
   popupTrigger,
+  presentsAsSheet,
+  sheetExit,
+  sheetPresentation,
   useOutlet,
 }
