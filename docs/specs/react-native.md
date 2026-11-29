@@ -119,7 +119,7 @@ From [How focus works on the native host][focus].
 
 - Support is each OS's own keyboard navigation over correctly exposed elements: every part can be reached and activated with iOS Full Keyboard Access and Android's focus traversal, and a popup can be dismissed from the keyboard where the OS routes Escape to back or to the escape gesture.
 - The adapter ships no native code to receive key events.
-- Visible focus during keyboard traversal comes from `interaction.focused`, where the OS reports focus.
+- Visible focus during keyboard traversal comes from `interaction.focused`, where the OS reports focus. A text field's `focused` follows editing on both platforms (ticket 134).
 - Left out, as a scope exception that stands only if the owner accepts it: arrow keys inside a composite, Home, End, typeahead, a combobox's arrow keys, keyboard shortcuts, a keyboard focus trap, and Escape wherever the OS doesn't route it. It is revisited when React Native delivers key events to views in a stable build.
 
 ## Popups

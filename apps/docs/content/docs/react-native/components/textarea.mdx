@@ -70,7 +70,7 @@ Enter always adds a line, and there's no submit shortcut: `TextInput` reports no
 
 ## Styling
 
-Style the textarea with a function of its state, like `(state) => [styles.textarea, state.filled && styles.filled]`. It receives the fields listed under [Part State](#part-state). On Android, set `textAlignVertical: "top"` to start the text at the top.
+Style the textarea with a function of its state, like `(state) => [styles.textarea, state.filled && styles.filled]`. It receives the fields listed under [Part State](#part-state). A second argument, `{ pressed, hovered, focused }`, says whether the textarea is being edited, in `focused`. On Android, set `textAlignVertical: "top"` to start the text at the top.
 
 ## Part State
 
