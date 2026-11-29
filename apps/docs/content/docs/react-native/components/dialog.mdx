@@ -142,6 +142,15 @@ Opening settles at once, so `onOpenChangeComplete(true)` runs as the dialog open
   caption="Open Notes as it is, then check Modal and open it again. Without Modal the notes open over the screen, which stays usable."
 />
 
+## Presentation
+
+`presentation="sheet"` presents the dialog as a sheet that rises from the bottom of the screen, and a swipe down closes it. `"auto"` picks the sheet on a phone. Both need your app to import `@ui-sdk/react-native/sheet` once; [Present as a Sheet](../sheet) covers it.
+
+<ComponentExample
+  name="dialog/presentation"
+  caption="Tap Edit Profile, then drag the sheet down to close it, or use Cancel or Save Changes."
+/>
+
 ## Nested Dialogs
 
 A dialog opened inside another renders inside its `Modal`, so it shows above it: iOS never shows a second `Modal` beside one that's open. The same holds for a dialog opened from code while another is open. Android's back button closes the topmost dialog and returns focus to its trigger.
@@ -202,7 +211,7 @@ Style each part with a function of its state, like `(state) => [styles.content, 
   name="DialogContentState"
 />
 
-With `startingStyle` and `endingStyle`, described under [Animation](#animation). `presentation` is always `"dialog"` until the sheet entry exists.
+With `startingStyle` and `endingStyle`, described under [Animation](#animation). `presentation` is `"sheet"` while the dialog [presents as a sheet](../sheet).
 
 ### DialogClose [#part-state-dialogclose]
 
@@ -222,7 +231,7 @@ Props and callbacks are the same as below, as React Native props. `DialogTrigger
 <TypeTable
   path="../../packages/core/src/components/dialog/dialog.ts"
   name="DialogOptions"
-  omit={["container", "persistentElements", "presentation"]}
+  omit={["container", "persistentElements"]}
 />
 
 ### DialogTrigger

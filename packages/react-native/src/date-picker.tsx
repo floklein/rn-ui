@@ -36,6 +36,8 @@ import {
   createOutlet,
   OutletContext,
   PopupLayer,
+  presentsAsSheet,
+  sheetExit,
   useOutlet,
 } from "./popup-parts"
 import { mergeProps, withState } from "./render-element"
@@ -317,6 +319,7 @@ function Placed({
   finalFocus,
   keepMounted,
   children,
+  onExit,
   ...props
 }: ContentPartProps) {
   const picker = useHandle(datePicker)
@@ -324,11 +327,12 @@ function Placed({
     picker.instance.subscribe,
     () => picker.state.mounted
   )
+  const sheet = presentsAsSheet(picker)
   const placement = usePlacement(
     picker.api,
     useHost(),
     props.style,
-    mounted,
+    mounted && !sheet,
     anchors
   )
   const placed = usePlaced(placement)
@@ -364,12 +368,14 @@ function Placed({
     mergeProps(
       {
         ref: placement.content,
-        style: {
-          position: "absolute",
-          top: placed?.y,
-          opacity: placed ? undefined : 0,
-          ...(placed && fromLeft(placed.x)),
-        },
+        style: sheet
+          ? undefined
+          : {
+              position: "absolute",
+              top: placed?.y,
+              opacity: placed ? undefined : 0,
+              ...(placed && fromLeft(placed.x)),
+            },
         accessibilityViewIsModal: false,
         onAccessibilityEscape: () => layerInput()?.escape(picker.api),
         onTouchStart: landIn(picker.api),
@@ -383,7 +389,8 @@ function Placed({
           const { arrowOffset: _, ...state } = placed?.state ?? {}
           return state
         }),
-      }
+      },
+      { onExit: sheetExit(picker, onExit) }
     ),
     View
   )

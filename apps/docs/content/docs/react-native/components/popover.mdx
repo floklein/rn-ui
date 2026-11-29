@@ -142,6 +142,15 @@ By default a popover is non-modal: the screen stays usable, and a press outside 
   caption="Tap Add Comment, then pick Modal and open it again. Outside presses stop reaching the screen."
 />
 
+## Presentation
+
+`presentation="sheet"` presents the popover as a sheet that rises from the bottom of the screen instead of beside its trigger. It's modal unless you pass `modal={false}`. `"auto"` picks the sheet on a phone. Both need your app to import `@ui-sdk/react-native/sheet` once; [Present as a Sheet](../sheet) covers it.
+
+<ComponentExample
+  name="popover/presentation"
+  caption="Tap Add Reminder. The popover rises as a sheet instead of opening beside its trigger."
+/>
+
 ## Focus
 
 When the popover opens from a screen reader, it moves VoiceOver or TalkBack to its title. `initialFocus="content"` moves to the content instead, and `"none"` leaves the screen reader where it is. When it closes, the screen reader moves back to the trigger, unless `finalFocus` is `"none"`.
@@ -211,7 +220,7 @@ Style each part with a function of its state, like `(state) => [styles.content, 
   name="PopoverContentState"
 />
 
-With `startingStyle` and `endingStyle`, described under [Animation](#animation), and what placement measured, undefined until it's first placed:
+With `startingStyle` and `endingStyle`, described under [Animation](#animation), and what placement measured, undefined until it's first placed and while it presents as a sheet:
 
 | Field             | Type                                     | Description                                                           |
 | ----------------- | ---------------------------------------- | --------------------------------------------------------------------- |
@@ -252,7 +261,7 @@ Props and callbacks are the same as below, as React Native props. `PopoverTrigge
 <TypeTable
   path="../../packages/core/src/components/popover/popover.ts"
   name="PopoverOptions"
-  omit={["container", "presentation", "openOnHover", "delay", "closeDelay"]}
+  omit={["container", "openOnHover", "delay", "closeDelay"]}
 />
 
 ### PopoverTrigger

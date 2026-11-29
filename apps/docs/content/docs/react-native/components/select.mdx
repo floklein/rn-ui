@@ -178,7 +178,7 @@ A value can be an object. `itemToValue` returns the string that identifies it, `
 
 ## Long Lists
 
-Cap the content's height with its state's `availableHeight` and put the items in a `ScrollView`. For a very long list, render the content state's `items` with a `FlatList`, giving each `SelectItem` its full-list `index`.
+Cap the content's height with its state's `availableHeight` and put the items in a `ScrollView`. A list presented as a sheet has no `availableHeight`: the sheet caps it at the screen, so give the content `flexShrink: 1` and the `ScrollView` scrolls the rest. For a very long list, render the content state's `items` with a `FlatList`, giving each `SelectItem` its full-list `index`.
 
 <ComponentExample
   name="select/scrollable"
@@ -216,6 +216,15 @@ By default the list renders in a `Modal`, which hides the rest of the screen fro
 <ComponentExample
   name="select/modal"
   caption="Tap Status, then tap the counter behind the list. Pick Non-modal and try again: the press reaches the counter."
+/>
+
+## Presentation
+
+`presentation="sheet"` presents the list as a sheet that rises from the bottom of the screen. `"auto"` picks the sheet on a phone. Both need your app to import `@ui-sdk/react-native/sheet` once; [Present as a Sheet](../sheet) covers it.
+
+<ComponentExample
+  name="select/presentation"
+  caption="Tap Status. The list rises as a sheet with Todo chosen. Pick another status, or tap the dim to close it."
 />
 
 ## Focus
@@ -311,7 +320,7 @@ It has no fields of its own: style it as the trigger it names.
   name="SelectContentState"
 />
 
-With `startingStyle` and `endingStyle`, described under [Animation](#animation), and what placement measured, undefined until it's first placed: `side`, `align`, `anchorWidth`, `anchorHeight`, `availableWidth`, `availableHeight`, `transformOrigin` and `arrowOffset`, as on [Popover's content](./popover#part-state-popovercontent).
+With `startingStyle` and `endingStyle`, described under [Animation](#animation), and what placement measured, undefined until it's first placed and while it presents as a sheet: `side`, `align`, `anchorWidth`, `anchorHeight`, `availableWidth`, `availableHeight`, `transformOrigin` and `arrowOffset`, as on [Popover's content](./popover#part-state-popovercontent).
 
 ### SelectItem [#part-state-selectitem]
 
@@ -393,7 +402,7 @@ Props and callbacks are the same as below, as React Native props. Each part also
 
 ### Select
 
-`name`, `form`, `autoComplete` and `container` don't exist on native, which has no forms or DOM containers. `presentation="sheet"` and `"auto"` present as the list until the sheet entry is imported.
+`name`, `form`, `autoComplete` and `container` don't exist on native, which has no forms or DOM containers. `presentation="sheet"` and `"auto"` need the [sheet entry](../sheet).
 
 <TypeTable
   path="../../packages/core/src/components/select/select.ts"

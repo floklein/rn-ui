@@ -1,4 +1,7 @@
+import type { Part } from "../kernel/primitive-types"
+import type { Layer } from "../platform/layers"
 import type { PhysicalSide } from "../platform/sides"
+import type { PopupCore } from "./create-popup"
 
 /**
  * The shared spring a sheet settles with, from one extent to another in px
@@ -89,8 +92,20 @@ function nativeSheet(api: object) {
   return bridge
 }
 
+// Set once the app imports the sheet entry: whether `"auto"` picks the
+// sheet now, and how a popup's content presents as one.
+const sheets: {
+  phone?: () => boolean
+  present?: (
+    part: Part,
+    core: Pick<PopupCore, "popup" | "rules">,
+    layer: Layer
+  ) => { close: () => void; destroy: () => void }
+} = {}
+
 export {
   nativeSheet,
+  sheets,
   type NativeScrollArea,
   type NativeSheetInput,
   type NativeSheetRanges,

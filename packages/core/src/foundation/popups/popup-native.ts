@@ -19,6 +19,7 @@ import {
 } from "./popup"
 import { resolveBehavior } from "./popup-behavior"
 import { bindTrigger } from "./popup-slots"
+import { sheets } from "./native-sheet"
 
 type PopupApi = { internal: ReturnType<typeof createPopup>["internal"] }
 
@@ -28,6 +29,7 @@ type PopupParts = {
     PopupApi["internal"],
     | "label"
     | "parts"
+    | "presentation"
     | "popup"
     | "contentProps"
     | "preset"
@@ -169,6 +171,12 @@ function popupNative<Api extends PopupParts>({
         }
       }
 
+      let sheet: ReturnType<NonNullable<typeof sheets.present>> | undefined
+      const dropSheet = () => {
+        sheet?.destroy()
+        sheet = undefined
+      }
+
       let hide: (() => void) | undefined
       function show() {
         const modal =
@@ -196,9 +204,15 @@ function popupNative<Api extends PopupParts>({
         }
         const pop = pushLayer(layer)
         const cleanup = internal.rules?.onShow?.(layer)
+        dropSheet()
+        // Drawer is a sheet of its own, with no presentation to choose.
+        if (internal.presentation && store.get().presentation === "sheet") {
+          sheet = sheets.present?.(part, internal, layer)
+        }
         hide = () => {
           hide = undefined
           cleanup?.()
+          sheet?.close()
           pop()
         }
         focusIn()
@@ -215,6 +229,9 @@ function popupNative<Api extends PopupParts>({
       }
       let open = false
       const sync = () => {
+        if (!store.get().mounted) {
+          dropSheet()
+        }
         if (returning !== undefined && !store.get().mounted) {
           queueMicrotask(returnFocus)
         }
@@ -235,6 +252,7 @@ function popupNative<Api extends PopupParts>({
       return () => {
         unsubscribe()
         hide?.()
+        dropSheet()
         release()
         returnFocus()
       }

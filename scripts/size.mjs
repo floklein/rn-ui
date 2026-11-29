@@ -230,6 +230,13 @@ const absent = {
   "@ui-sdk/vue/switch": switchOnly,
 }
 
+// Gesture Handler, which only Drawer's entry and the sheet entry may import,
+// so an app without it can use every popup.
+const gestureHandlerEntries = [
+  "@ui-sdk/react-native/drawer",
+  "@ui-sdk/react-native/sheet",
+]
+
 const budgets = flags.update ? {} : readJson(budgetFile)
 const rows = []
 const leaks = []
@@ -281,7 +288,11 @@ for (const adapter of adapters) {
         `${entry.name} contains ${marker}, which only development code has.`
       )
     }
-    strays.push(...fieldIn(entry, own.modules), ...absentIn(entry, own.modules))
+    strays.push(
+      ...fieldIn(entry, own.modules),
+      ...absentIn(entry, own.modules),
+      ...gestureHandlerIn(entry, own)
+    )
   }
 }
 for (const adapter of adapters.filter(({ name }) =>
@@ -364,6 +375,19 @@ function fieldIn(entry, modules) {
     .map(
       (module) => `${entry.name} bundles ${module}, which only a Field needs.`
     )
+}
+
+function gestureHandlerIn(entry, { code, lazy }) {
+  if (
+    !entry.name.startsWith("@ui-sdk/react-native/") ||
+    gestureHandlerEntries.includes(entry.name) ||
+    !`${code}\n${lazy}`.includes("react-native-gesture-handler")
+  ) {
+    return []
+  }
+  return [
+    `${entry.name} imports react-native-gesture-handler, which only Drawer's entry and the sheet entry may.`,
+  ]
 }
 
 // The core modules an entry bundles that `absent` says it must not.

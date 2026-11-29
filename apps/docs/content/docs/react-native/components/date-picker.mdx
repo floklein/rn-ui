@@ -164,7 +164,7 @@ Set `dismissible` to `false` while a choice is incomplete. A press outside, Andr
 
 `DatePickerContent` opens below the start input and lines up with its start. Place it with `side`, `align` and the offsets as in [Popover](./popover#placement), or pass `anchor`, a view or a point in window coordinates. Its state holds what placement measured. `keepMounted` keeps it while closed, and `finalFocus="none"` leaves the screen reader where it is when it closes.
 
-The sheet presentation comes with the sheet entry: until then, `presentation="sheet"` and `"auto"` open the popup beside the field.
+`presentation="sheet"` presents the calendar as a sheet from the bottom of the screen, and `"auto"` does on a phone, once your app imports the [sheet entry](../sheet). Without it, both open the popup beside the field.
 
 <ComponentExample
   name="date-picker/popup"
