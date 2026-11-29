@@ -27,6 +27,7 @@
     "./calendar": "./src/calendar.tsx",
     "./carousel": "./src/carousel.tsx",
     "./checkbox": "./src/checkbox.tsx",
+    "./combobox": "./src/combobox.tsx",
     "./collapsible": "./src/collapsible.tsx",
     "./color": "./src/color.ts",
     "./color-picker": "./src/color-picker.tsx",
@@ -131,6 +132,10 @@
       "./checkbox": {
         "types": "./dist/checkbox.d.ts",
         "default": "./dist/checkbox.js"
+      },
+      "./combobox": {
+        "types": "./dist/combobox.d.ts",
+        "default": "./dist/combobox.js"
       },
       "./collapsible": {
         "types": "./dist/collapsible.d.ts",

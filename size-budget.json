@@ -436,6 +436,8 @@
   "@ui-sdk/react-native/collapsible": 16279,
   "@ui-sdk/react-native/color": 5936,
   "@ui-sdk/react-native/color-picker": 30677,
+  "@ui-sdk/react-native/combobox": 55071,
+  "@ui-sdk/react-native/combobox (lazy)": 6134,
   "@ui-sdk/react-native/command": 29958,
   "@ui-sdk/react-native/command (lazy)": 114,
   "@ui-sdk/react-native/date": 3630,
