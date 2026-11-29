@@ -367,7 +367,6 @@ function PlacedContent({
 }: ContentPartProps) {
   const handle = useMenu()
   const nested = handle.api.root() !== handle.api
-  // Submenus and the menus of a vertical menubar open to the side.
   const aside =
     nested || handle.api.menubar()?.internal.orientation() === "vertical"
   const mounted = React.useSyncExternalStore(
