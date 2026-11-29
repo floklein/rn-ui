@@ -62,7 +62,15 @@ function Fixture() {
           <TokenInputEditor testID="to" aria-label="To" style={styles.editor} />
         </View>
       </TokenInput>
-      <TokenInput disabled defaultValue={[mention("kofi", "Kofi")]}>
+      <TokenInput
+        disabled
+        defaultValue={[mention("kofi", "Kofi")]}
+        renderToken={(token) => (
+          <TokenInputToken style={[styles.token, styles.locked]}>
+            <Text>{token.label}</Text>
+          </TokenInputToken>
+        )}
+      >
         <View style={styles.input}>
           <TokenInputEditor
             testID="locked"
@@ -114,10 +122,12 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     backgroundColor: "#e0e7ff",
   },
+  locked: { minWidth: 44, paddingRight: 8 },
   remove: { alignSelf: "stretch", justifyContent: "center", width: 36 },
   actions: { flexDirection: "row", gap: 8 },
   action: {
     justifyContent: "center",
+    minWidth: 44,
     minHeight: 44,
     padding: 8,
     borderRadius: 6,
