@@ -76,6 +76,7 @@
     "./toggle": "./src/toggle.tsx",
     "./toolbar": "./src/toolbar.tsx",
     "./tooltip": "./src/tooltip.tsx",
+    "./trigger-menu": "./src/trigger-menu.tsx",
     "./waterfall": "./src/waterfall.tsx"
   },
   "sideEffects": [
@@ -326,6 +327,10 @@
       "./tooltip": {
         "types": "./dist/tooltip.d.ts",
         "default": "./dist/tooltip.js"
+      },
+      "./trigger-menu": {
+        "types": "./dist/trigger-menu.d.ts",
+        "default": "./dist/trigger-menu.js"
       },
       "./waterfall": {
         "types": "./dist/waterfall.d.ts",
