@@ -1,5 +1,6 @@
 import type { ChangeSource } from "@ui-sdk/core"
 import {
+  menubarTriggerAt,
   menuNative,
   openMenuContext,
   pressMenuTrigger,
@@ -57,6 +58,7 @@ import {
   usePlacedContent,
 } from "./children"
 import { useControllerEntry, useControllerTarget } from "./controller-target"
+import { MenubarContext } from "./menubar-context"
 import { layerInput, pressSource } from "./native-host"
 import { landIn, useHost } from "./overlay-host"
 import {
@@ -137,6 +139,15 @@ const ItemContext = carry(
 
 const useMenu = () => useHandle(menu) as MenuHandle
 
+// The menus of each menubar. A touch on any of their triggers lands in all of
+// them, so it never counts as outside the open one, as on the web.
+const barMenus = new WeakMap<object, Set<object>>()
+const landInMenus = (api: MenuHandle["api"]) => {
+  const bar = api.menubar()
+  const menus = bar ? [...(barMenus.get(bar) ?? [])] : [api]
+  return () => menus.forEach((menu) => landIn(menu)())
+}
+
 /**
  * The props of `Menu`.
  * @experimental
@@ -162,15 +173,33 @@ type MenuProps = Omit<MenuOptions, "container" | "modal" | "itemShortcuts"> & {
  * @experimental
  */
 function Menu({ children, ...options }: MenuProps) {
-  const handle = usePrimitive(menu, options, menuNative) as MenuHandle
+  const menubar = React.useContext(MenubarContext)
+  const handle = usePrimitive(
+    menu,
+    { ...options, menubar: menubar ? () => menubar.api : undefined },
+    menuNative
+  ) as MenuHandle
   useControllerEntry(options.controller, handle)
+  React.useLayoutEffect(() => {
+    if (!menubar) {
+      return
+    }
+    const menus = barMenus.get(menubar.api) ?? new Set()
+    barMenus.set(menubar.api, menus.add(handle.api))
+    return () => {
+      menus.delete(handle.api)
+    }
+  }, [menubar, handle])
   const [outlet] = React.useState(createOutlet)
   const found = hasChild(children, MenuContent)
   const [placed, place] = usePlacedContent(!!options.items && !found)
   return (
     <HandleScope handle={handle as unknown as PrimitiveHandle<never>}>
       <OutletContext.Provider value={outlet}>
-        <PlacedProvider value={place}>{children}</PlacedProvider>
+        {/* A menu inside this one's content is no item of the menubar. */}
+        <MenubarContext value={null}>
+          <PlacedProvider value={place}>{children}</PlacedProvider>
+        </MenubarContext>
         <PlacedProvider value={null}>
           {options.items && !placed && !found && (
             <MenuContent>
@@ -181,8 +210,15 @@ function Menu({ children, ...options }: MenuProps) {
         <PopupLayer
           handle={handle as never}
           outlet={outlet}
-          modal={options.modal !== false}
+          modal={(options.modal ?? menubar?.state.modal) !== false}
           pressOutside
+          pressThrough={(at) => {
+            const trigger = menubar && menubarTriggerAt(menubar.api, at)
+            if (trigger) {
+              pressMenuTrigger(trigger, pressSource())
+            }
+            return !!trigger
+          }}
         />
       </OutletContext.Provider>
     </HandleScope>
@@ -211,7 +247,7 @@ function TriggerPart({
     menu,
     "trigger",
     { id: id ?? fallback, disabled, focusableWhenDisabled, payload },
-    mergeProps({ onTouchStart: landIn(handle.api) }, props),
+    mergeProps({ onTouchStart: landInMenus(handle.api) }, props),
     Pressable,
     (part) => () => pressMenuTrigger(part as never, pressSource())
   )
@@ -350,6 +386,8 @@ function PlacedContent({
 }: ContentPartProps) {
   const handle = useMenu()
   const nested = handle.api.root() !== handle.api
+  const aside =
+    nested || handle.api.menubar()?.internal.orientation() === "vertical"
   const mounted = React.useSyncExternalStore(
     handle.instance.subscribe,
     () => handle.state.mounted
@@ -362,12 +400,18 @@ function PlacedContent({
     anchorSlots
   )
   const placed = usePlaced(placement)
+  // A menu its menubar's next menu replaced leaves at once: the next one's
+  // Modal can't show while this one's is up.
+  const { onExit } = props
+  const replaced = () =>
+    !nested &&
+    handle.api.modalSetting() !== false &&
+    !!handle.api.menubar()?.isOpen()
   return usePart(
     handle,
     "content",
     {
-      side:
-        side ?? (nested ? (I18nManager.isRTL ? "left" : "right") : "bottom"),
+      side: side ?? (aside ? (I18nManager.isRTL ? "left" : "right") : "bottom"),
       align,
       sideOffset: sideOffset ?? (nested ? 0 : 4),
       alignOffset,
@@ -393,6 +437,9 @@ function PlacedContent({
       },
       {
         ...props,
+        onExit:
+          onExit &&
+          ((done: () => void) => (replaced() ? done() : onExit(done))),
         ...withState<MenuContentState & PresenceState, MenuPlacementState>(
           props,
           () => ({ ...placed?.state })

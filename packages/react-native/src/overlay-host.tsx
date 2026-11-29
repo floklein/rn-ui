@@ -10,6 +10,7 @@ import { layerInput } from "./native-host"
 import {
   HostContext,
   hostCount,
+  isOpenHost,
   openHost,
   subscribeHosts,
   topmostHost,
@@ -209,10 +210,12 @@ function useHosted(
       ? topmost
       : undefined
   const [chosen, setChosen] = React.useState<{ host?: Host }>()
-  // A non-modal one open on the first render, before the host around it has
-  // mounted, takes it once it has.
+  // A non-modal one open on the first render takes the host once it has
+  // mounted. One whose host closed under it, like a menubar's next menu
+  // opening in the Modal it replaces, takes the topmost one now.
   const keep =
     chosen &&
+    (!chosen.host || isOpenHost(chosen.host)) &&
     (popup.follow
       ? chosen.host === target
       : chosen.host || !target || popup.modal)

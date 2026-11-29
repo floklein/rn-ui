@@ -25,6 +25,7 @@ function openHost(host: Host) {
 }
 
 const hostCount = () => hosts.length
+const isOpenHost = (host: Host) => hosts.includes(host)
 
 // Not carried into a Modal, whose own host it names inside it.
 const HostContext = React.createContext<Host | null>(null)
@@ -41,6 +42,7 @@ export {
   HostContext,
   hostCount,
   isBehindModal,
+  isOpenHost,
   openHost,
   subscribeHosts,
   topmostHost,

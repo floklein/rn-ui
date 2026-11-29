@@ -2,7 +2,7 @@
 
 What the React Native expert knows. Part 1 is React Native itself, part 2 is how `@ui-sdk/react-native` is built, part 3 is the checklist a review walks. Pinned to the versions the repo installs: React Native 0.88.1 with the New Architecture, Expo SDK 58, React 19.3.0 in the playground (`packages/react-native` peers `react >=19`, `react-native >=0.88`). The research behind part 1 is `docs/research/rn-accessibility-focus-keyboards.md` on the `research/rn-accessibility-focus-keyboards` branch, read against React Native's source at `v0.88.1`. When React Native changes, update this file and the date.
 
-Last checked: 2026-11-17, against `packages/react-native` and `node_modules/react-native` 0.88.1.
+Last checked: 2026-11-29, against `packages/react-native` and `node_modules/react-native` 0.88.1.
 
 ## 1. React Native, as it behaves
 
@@ -51,6 +51,7 @@ Last checked: 2026-11-17, against `packages/react-native` and `node_modules/reac
 
 - Yoga never lets a flex basis go below a child's padding plus border (`yoga/algorithm/CalculateLayout.cpp`, `maxOrDefined(resolvedFlexBasis, paddingAndBorder)`), so `flexBasis: 0` with `flexGrow` shares hands out padding first and the shares only split what's left.
 - On an iOS device (React Native 0.88, Fabric) Resizable's panels with a `flexBasis`, as a percentage or in points, with `flexGrow: 0` laid out at their padding while Jest showed the style; a `width` or `height` in points from a measured layout works (#112). Prove a layout on a device with `device.rect`, not only in Jest.
+- `getBoundingClientRect` equals `measureInWindow` (viewport offset included). Android's viewport offset leaves out the status bar unless edge-to-edge is on, while a `statusBarTranslucent` Modal's `pageX`/`pageY` count from the screen origin (#96).
 
 ### React on native
 

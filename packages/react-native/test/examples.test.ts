@@ -47,7 +47,13 @@ describe("the native example check", () => {
   })
 
   test("doesn't hold a pending component to its examples", () => {
-    const { status, stdout } = check()
+    const { status, stdout } = check((copy) => {
+      copy.pending = ["menubar"]
+      delete copy.components.menubar
+      copy.exemptions = copy.exemptions.filter(
+        (exemption: { component: string }) => exemption.component !== "menubar"
+      )
+    })
     expect(stdout).not.toMatch(/^menubar/m)
     expect(status).toBe(0)
   })
