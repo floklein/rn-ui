@@ -164,10 +164,9 @@ const opensIntoList = (event?: Event) =>
 // How long typing must pause before result counts are announced.
 const ANNOUNCE_DELAY = 500
 
-// Says how many items match once typing pauses, through the page's shared
-// announcer, unless the component renders a status part, which says it
-// instead. `shown` is whether the list is on screen. Results that were
-// loading are said again once they arrive.
+// Says how many items match once typing pauses, unless a status part says it.
+// The wait runs only while the list is shown, so typing that opens the list
+// starts it as the list shows. Loading results are said again once they arrive.
 function announceResults({
   store,
   query,
@@ -176,6 +175,7 @@ function announceResults({
   shown,
   silent,
   announcement,
+  onDestroy,
 }: {
   store: Store<object>
   query: () => string
@@ -185,15 +185,18 @@ function announceResults({
   silent: () => boolean
   announcement: () =>
     ((change: ListAnnouncement) => string | null | undefined) | undefined
+  onDestroy: (cleanup: () => void) => void
 }) {
   let timer: ReturnType<typeof setTimeout> | undefined
   let previousQuery = query()
   let previousLoading = loading()
+  let previousShown = shown()
+  let typedWhileHidden = false
   let waiting = false
   const say = () => {
     timer = undefined
     // An empty field shows everything, or suggestions, which aren't results to count.
-    if (!shown() || silent() || !query().trim()) {
+    if (silent() || !query().trim()) {
       return
     }
     const change: ListAnnouncement = {
@@ -209,18 +212,35 @@ function announceResults({
     // Results still loading are said again once they arrive.
     waiting = change.loading
   }
-  store.subscribe(() => {
+  const stop = () => {
+    clearTimeout(timer)
+    timer = undefined
+  }
+  const unsubscribe = store.subscribe(() => {
     const next = query()
     const nowLoading = loading()
+    const nowShown = shown()
     const typed = next !== previousQuery
     const arrived = previousLoading && !nowLoading && waiting
+    const hid = previousShown && !nowShown
+    const showed = nowShown && !previousShown
     previousQuery = next
     previousLoading = nowLoading
-    if (!typed && !arrived) {
+    previousShown = nowShown
+    if (!nowShown) {
+      stop()
+      typedWhileHidden = !hid && (typedWhileHidden || typed)
       return
     }
-    clearTimeout(timer)
-    timer = setTimeout(say, ANNOUNCE_DELAY)
+    if (typed || arrived || (showed && typedWhileHidden)) {
+      typedWhileHidden = false
+      stop()
+      timer = setTimeout(say, ANNOUNCE_DELAY)
+    }
+  })
+  onDestroy(() => {
+    unsubscribe()
+    stop()
   })
 }
 

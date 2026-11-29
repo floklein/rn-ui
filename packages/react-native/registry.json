@@ -18,7 +18,7 @@
         "packages/core/src/components/autocomplete/autocomplete-api.ts"
       ],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
-      "why": "typed(input, event) hands the text and whether it was inserted at the end to internal.typeText, which the native host calls with a TextInput's text and writes an inline completion back through a callback; internal.popupCore holds the popup's own internals, which popup-native.ts and the adapter's placement read; the controller's focus() calls focusPart instead of focusing the input. None of it changes the web."
+      "why": "typed(input, event) hands the text and whether it was inserted at the end to internal.typeText, which the native host calls with a TextInput's text and writes an inline completion back through a callback; internal.popupCore holds the popup's own internals, which popup-native.ts and the adapter's placement read; the controller's focus() calls focusPart instead of focusing the input. None of it changes the web. It hands announceResults its onDestroy, so the result count wait stops with the instance (#136, a leak on the web too)."
     },
     {
       "kind": "edit",
@@ -51,7 +51,14 @@
       "file": "packages/core/src/foundation/lists/autocomplete-core.ts",
       "mirrors": ["packages/core/src/foundation/lists/autocomplete-core.ts"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
-      "why": "The result count is said only while the list is mounted (settled), so a Command closed by the command it ran, which never closes its list, doesn't say \"No results\" once it's gone. A list that's shown is always settled, so nothing else changes on either host."
+      "why": "The result count is said only while the list is mounted (settled), so a Command closed by the command it ran, which never closes its list, doesn't say \"No results\" once it's gone. A list that's shown is always settled, so nothing else changes on either host. It hands announceResults its onDestroy (#136)."
+    },
+    {
+      "kind": "edit",
+      "file": "packages/core/src/foundation/lists/listbox-search.ts",
+      "mirrors": ["packages/core/src/foundation/lists/listbox-search.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The result count wait runs only while the list is shown and stops when the instance is destroyed (#136): it outlived Select and Combobox, firing into the next native Jest file, and on the web it kept a timer after the list closed. Typing that opens the list starts the wait as the list shows, so what's said and when doesn't change."
     },
     {
       "kind": "twin",
@@ -1289,7 +1296,7 @@
       "file": "packages/core/src/components/select/select-api.ts",
       "mirrors": ["packages/core/src/components/select/select-api.ts"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
-      "why": "internal.popupCore holds the popup's own internals (createPopup's preset, parts, rules, label, trigger slot), which popup-native.ts and the adapter's placement read; spreading them into Select's internal instead left the web content detached in leaks.spec. The controller's focus() calls focusPart instead of focusing the trigger element. Neither changes the web."
+      "why": "internal.popupCore holds the popup's own internals (createPopup's preset, parts, rules, label, trigger slot), which popup-native.ts and the adapter's placement read; spreading them into Select's internal instead left the web content detached in leaks.spec. The controller's focus() calls focusPart instead of focusing the trigger element. Neither changes the web. It hands announceResults its onDestroy, so the result count wait stops with the instance (#136, a leak on the web too)."
     },
     {
       "kind": "edit",
