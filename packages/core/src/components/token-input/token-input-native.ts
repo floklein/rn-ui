@@ -6,7 +6,19 @@ import { tokensOf, type TokenInputValue } from "./token-input-model"
 const textOf = (value: TokenInputValue) =>
   value.filter((segment) => typeof segment === "string").join("")
 
-function createField(api: TokenInputApi) {
+// Whether `text` is `previous` with one range taken out and nothing put in.
+function isDeletion(previous: string, text: string) {
+  let start = 0
+  while (start < text.length && previous[start] === text[start]) {
+    start++
+  }
+  return (
+    text.length < previous.length &&
+    previous.slice(start + previous.length - text.length) === text.slice(start)
+  )
+}
+
+function createField(api: TokenInputApi, platform: "ios" | "android") {
   const { internal } = api
   // Backspace comes before its deletion on iOS, and on Android either side
   // of it, so each deletion pairs with the Backspace that made it. Only an
@@ -60,8 +72,10 @@ function createField(api: TokenInputApi) {
         return
       }
       const value = internal.latest()
-      const deleted = text.length < textOf(value).length
-      deletionFirst = deleted && !keyFirst
+      const previous = textOf(value)
+      const deleted = text.length < previous.length
+      deletionFirst =
+        platform === "android" && !keyFirst && isDeletion(previous, text)
       keyFirst = false
       disarm()
       withSource("keyboard", () =>
@@ -122,14 +136,15 @@ const fields = new WeakMap<TokenInputApi, ReturnType<typeof createField>>()
 /**
  * What a native token input's `TextInput` reports, for the token input's
  * api: its text, keys, selection, focus and return key, and a token's
- * remove action. The same object for
- * an api each time.
+ * remove action. `platform` says when Backspace is reported: before its
+ * deletion on iOS, either side of it on Android. The same object for an api
+ * each time.
  * @experimental
  */
-function nativeTokenInput(api: TokenInputApi) {
+function nativeTokenInput(api: TokenInputApi, platform: "ios" | "android") {
   let field = fields.get(api)
   if (!field) {
-    fields.set(api, (field = createField(api)))
+    fields.set(api, (field = createField(api, platform)))
   }
   return field
 }

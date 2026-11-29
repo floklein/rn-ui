@@ -10,6 +10,7 @@ import {
 import * as React from "react"
 import {
   type AccessibilityActionEvent,
+  Platform,
   Pressable,
   Text,
   TextInput,
@@ -48,6 +49,8 @@ function useTokenId(part: string) {
   }
   return id
 }
+
+const platform = Platform.OS === "ios" ? "ios" : "android"
 
 const isToken = (segment: string | Token): segment is Token =>
   typeof segment !== "string"
@@ -104,7 +107,7 @@ function TokenInputEditor({
   const { value } = React.useSyncExternalStore(subscribe, get, get)
   const renderToken = React.useContext(RenderTokenContext)
   const editable = api.internal.editable()
-  const field = nativeTokenInput(api)
+  const field = nativeTokenInput(api, platform)
   const editor = usePart(
     handle,
     "editor",
@@ -166,7 +169,7 @@ function TokenInputToken(props: PartProps<typeof View, TokenInputTokenState>) {
     .find((each) => each.id === id)
   const remove = (event: AccessibilityActionEvent) => {
     if (event.nativeEvent.actionName === "remove") {
-      nativeTokenInput(api).remove(id)
+      nativeTokenInput(api, platform).remove(id)
     }
   }
   return usePart(
@@ -176,6 +179,7 @@ function TokenInputToken(props: PartProps<typeof View, TokenInputTokenState>) {
     mergeProps(
       {
         accessible: true,
+        focusable: false,
         "aria-label": token
           ? `${token.label}, ${api.internal.describe(token)}`
           : undefined,
@@ -199,7 +203,7 @@ function TokenInputTokenRemove(props: PartProps<typeof Pressable>) {
     tokenInput,
     "token-remove",
     { id, token: id },
-    props as Record<string, unknown>,
+    mergeProps({ focusable: false }, props as Record<string, unknown>),
     Pressable
   )
 }

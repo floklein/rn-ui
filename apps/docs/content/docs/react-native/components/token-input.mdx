@@ -94,7 +94,7 @@ Backspace in the empty field reaches the last token. Choose what it does with `t
   caption="Choose a Backspace behavior, then press Backspace in the empty field."
 />
 
-`TextInput` reports Backspace apart from the deletion it makes, before it on iOS and before or after it on Android. Each deletion is paired with its Backspace, so the Backspace that empties the field removes no token; only the next one does.
+`TextInput` reports Backspace apart from the deletion it makes, before it on iOS and before or after it on Android. Each deletion is paired with its Backspace, so the Backspace that empties the field removes no token; only the next one does. On Android a Backspace just after a deletion with no key of its own, like a Cut from the edit menu, can be taken for that deletion's, so it removes no token either.
 
 ## Codec
 
@@ -235,6 +235,6 @@ With a hardware keyboard, with iOS Full Keyboard Access or on Android:
 | --------- | ------------------------------------------------------------------- |
 | Backspace | In the empty field, removes the last token, as `tokenDeletion` says |
 | Enter     | Submits, unless the field is `multiline`                            |
-| Tab       | Moves to the field, which starts editing it                         |
+| Tab       | Moves to the field, which starts editing it; tokens aren't stops    |
 
 There's no moving the caret past a token, no Delete on a token, and no undo or redo key, since the tokens aren't in the field and `TextInput` doesn't report those keys. Android reports Backspace only from the on-screen keyboard, so with a hardware keyboard Backspace in the empty field removes no token.

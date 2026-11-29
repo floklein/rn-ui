@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native"
-import { AccessibilityInfo, Text, TextInput } from "react-native"
+import { AccessibilityInfo, Platform, Text, TextInput } from "react-native"
 import { Field, FieldLabel } from "../src/field"
 import {
   createTokenInputController,
@@ -95,7 +95,7 @@ describe("TokenInput", () => {
     )
   })
 
-  test("a Backspace paired with the deletion it made removes no token, on either side of it", async () => {
+  test("a Backspace paired with the deletion it made removes no token, before it, and on Android after it", async () => {
     const onValueChange = jest.fn()
     await render(
       <Recipients defaultValue={[ada, "x"]} onValueChange={onValueChange} />
@@ -103,12 +103,42 @@ describe("TokenInput", () => {
     await backspace()
     await fireEvent.changeText(editor(), "")
     expect(lastValue(onValueChange)).toEqual(["[Ada]"])
-    await fireEvent.changeText(editor(), "y")
+    if (Platform.OS === "android") {
+      await fireEvent.changeText(editor(), "y")
+      await fireEvent.changeText(editor(), "")
+      await backspace()
+      expect(lastValue(onValueChange)).toEqual(["[Ada]"])
+    }
+    await backspace()
+    expect(lastValue(onValueChange)).toEqual([])
+  })
+
+  test("a deletion typed over a selection leaves the next Backspace to the tokens", async () => {
+    const onValueChange = jest.fn()
+    await render(
+      <Recipients defaultValue={[ada, lin]} onValueChange={onValueChange} />
+    )
+    await fireEvent.changeText(editor(), "hello")
+    await fireEvent(editor(), "keyPress", { nativeEvent: { key: "a" } })
+    await fireEvent.changeText(editor(), "a")
+    await backspace()
     await fireEvent.changeText(editor(), "")
     await backspace()
     expect(lastValue(onValueChange)).toEqual(["[Ada]"])
+  })
+
+  test("on iOS, a Cut, which reports no key, leaves the next Backspace to the tokens", async () => {
+    if (Platform.OS !== "ios") {
+      return
+    }
+    const onValueChange = jest.fn()
+    await render(
+      <Recipients defaultValue={[ada, lin]} onValueChange={onValueChange} />
+    )
+    await fireEvent.changeText(editor(), "hello")
+    await fireEvent.changeText(editor(), "")
     await backspace()
-    expect(lastValue(onValueChange)).toEqual([])
+    expect(lastValue(onValueChange)).toEqual(["[Ada]"])
   })
 
   test('tokenDeletion "select" selects the last token first', async () => {
@@ -166,9 +196,12 @@ describe("TokenInput", () => {
         )}
       />
     )
-    await fireEvent.press(
-      screen.getByTestId("remove Ada", { includeHiddenElements: true })
-    )
+    const removeAda = screen.getByTestId("remove Ada", {
+      includeHiddenElements: true,
+    })
+    expect(removeAda.props.focusable).toBe(false)
+    expect(screen.getByLabelText("Ada, mention").props.focusable).toBe(false)
+    await fireEvent.press(removeAda)
     expect(lastValue(onValueChange)).toEqual(["[Lin]"])
     expect(onValueChange).toHaveBeenLastCalledWith(
       expect.anything(),
