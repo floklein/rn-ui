@@ -68,19 +68,23 @@ function Example() {
         ]}
         onExit={(done) => fade(progress, 0).start(() => done())}
       >
-        <Enter progress={progress} />
-        <AutocompleteEmpty>
-          <Text style={styles.empty}>No fruits found.</Text>
-        </AutocompleteEmpty>
-        <ScrollView keyboardShouldPersistTaps="handled">
-          <AutocompleteList>
-            {fruits.map((fruit) => (
-              <AutocompleteItem key={fruit} value={fruit} style={itemStyle}>
-                <Text style={styles.itemText}>{fruit}</Text>
-              </AutocompleteItem>
-            ))}
-          </AutocompleteList>
-        </ScrollView>
+        {(state) => (
+          <>
+            {state.open && <Enter progress={progress} />}
+            <AutocompleteEmpty>
+              <Text style={styles.empty}>No fruits found.</Text>
+            </AutocompleteEmpty>
+            <ScrollView keyboardShouldPersistTaps="handled">
+              <AutocompleteList>
+                {fruits.map((fruit) => (
+                  <AutocompleteItem key={fruit} value={fruit} style={itemStyle}>
+                    <Text style={styles.itemText}>{fruit}</Text>
+                  </AutocompleteItem>
+                ))}
+              </AutocompleteList>
+            </ScrollView>
+          </>
+        )}
       </AutocompleteContent>
     </Autocomplete>
   )

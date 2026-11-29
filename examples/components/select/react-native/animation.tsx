@@ -71,18 +71,26 @@ function Example() {
           ]}
           onExit={(done) => fade(progress, 0).start(() => done())}
         >
-          <Enter progress={progress} />
-          {roles.map((role) => (
-            <SelectItem key={role.value} value={role.value} style={itemStyle}>
-              <Text style={styles.itemText}>{role.label}</Text>
-              <SelectItemIndicator
-                keepMounted
-                style={(state) => ({ opacity: state.selected ? 1 : 0 })}
-              >
-                <View style={styles.check} />
-              </SelectItemIndicator>
-            </SelectItem>
-          ))}
+          {(state) => (
+            <>
+              {state.open && <Enter progress={progress} />}
+              {roles.map((role) => (
+                <SelectItem
+                  key={role.value}
+                  value={role.value}
+                  style={itemStyle}
+                >
+                  <Text style={styles.itemText}>{role.label}</Text>
+                  <SelectItemIndicator
+                    keepMounted
+                    style={(state) => ({ opacity: state.selected ? 1 : 0 })}
+                  >
+                    <View style={styles.check} />
+                  </SelectItemIndicator>
+                </SelectItem>
+              ))}
+            </>
+          )}
         </SelectContent>
       </Select>
     </Field>

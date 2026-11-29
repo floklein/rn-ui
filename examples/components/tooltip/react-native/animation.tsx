@@ -34,8 +34,12 @@ function Example() {
         style={styles.content}
         onExit={(done) => fade(progress, 0).start(() => done())}
       >
-        <Enter progress={progress} />
-        <Text style={styles.text}>Archive</Text>
+        {(state) => (
+          <>
+            {state.open && <Enter progress={progress} />}
+            <Text style={styles.text}>Archive</Text>
+          </>
+        )}
       </TooltipContent>
     </Tooltip>
   )

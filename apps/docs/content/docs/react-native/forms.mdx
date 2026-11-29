@@ -1,0 +1,156 @@
+---
+title: Forms
+description: Collect values from controls, label them, and show validation errors.
+---
+
+React Native has no form element, so a native view takes part in no form. There's no submit, no reset, and no `name`, `form` or hidden input on the controls. You keep the values, from each control's change callback or its controller, and decide what saving means.
+
+## Collect the Values
+
+Keep each value in state, and read it where you'd submit it, like a button's press:
+
+```tsx
+import { Button } from "@ui-sdk/react-native/button"
+import { Checkbox, CheckboxIndicator } from "@ui-sdk/react-native/checkbox"
+import { Input } from "@ui-sdk/react-native/input"
+import { useState } from "react"
+import { Text, View } from "react-native"
+
+function Example({ save }: { save: (values: Preferences) => void }) {
+  const [email, setEmail] = useState("")
+  const [updates, setUpdates] = useState(true)
+
+  return (
+    <View>
+      <Input aria-label="Email" value={email} onValueChange={setEmail} />
+      <Checkbox
+        checked={updates}
+        onCheckedChange={(checked) => setUpdates(checked === true)}
+      >
+        <CheckboxIndicator>
+          <View />
+        </CheckboxIndicator>
+        <Text>Email me updates</Text>
+      </Checkbox>
+      <Button onPress={() => save({ email, updates })}>
+        <Text>Save</Text>
+      </Button>
+      <Button
+        onPress={() => {
+          setEmail("")
+          setUpdates(true)
+        }}
+      >
+        <Text>Reset</Text>
+      </Button>
+    </View>
+  )
+}
+
+type Preferences = { email: string; updates: boolean }
+
+export { Example }
+```
+
+To reset a control, set its value. A controlled control's change callback runs only for changes the user or a controller makes, so setting the value yourself reports nothing. For an uncontrolled control, a controller from the component, like `createInputController()`, reads and sets the value from outside it.
+
+## Enter in a Text Field
+
+Enter submits nothing. An `Input` reports it through `onSubmitEditing`, React Native's own prop, and you decide what it means, like saving or moving to the next field:
+
+```tsx
+<Input
+  aria-label="Email"
+  value={email}
+  onValueChange={setEmail}
+  returnKeyType="done"
+  onSubmitEditing={() => save({ email, updates })}
+/>
+```
+
+A `Textarea` keeps Enter as a new line, and has no submit shortcut: save from a button.
+
+## Label and Validate a Field
+
+`Field` connects a control to its label, description and error message:
+
+```tsx
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@ui-sdk/react-native/field"
+import { Input } from "@ui-sdk/react-native/input"
+import { useState } from "react"
+
+function Example() {
+  const [email, setEmail] = useState("")
+
+  return (
+    <Field invalid={email !== "" && !email.includes("@")}>
+      <FieldLabel>Email</FieldLabel>
+      <Input value={email} onValueChange={setEmail} />
+      <FieldDescription>We'll only use it for receipts.</FieldDescription>
+      <FieldError>Enter an email address.</FieldError>
+    </Field>
+  )
+}
+
+export { Example }
+```
+
+The label names the input from its text, and pressing it starts editing. The description and an error that is showing join the input's hint. You can use a Textarea, Switch or Checkbox in place of the Input; [Field](./components/field) shows how they connect.
+
+Native computes no validity: there's no browser to check `required` or an email's shape. The field is invalid only when you pass `invalid`, from your own checks or a server's answer. A `FieldError` shows while the field is invalid, and is announced when it appears or its text changes. `match={true}` shows it whatever `invalid` is, and `match={false}` hides it.
+
+These props stay on controls that support them, as state for your styles and for screen readers:
+
+| Prop       | What It Does                                                                                                |
+| ---------- | ----------------------------------------------------------------------------------------------------------- |
+| `required` | Marks the control as required in its state, for your styles and labels. Nothing checks it.                  |
+| `disabled` | Prevents interaction, and screen readers announce the control as disabled.                                  |
+| `readOnly` | Prevents changes. A text field reads as disabled, since React Native has none that's read-only yet enabled. |
+| `invalid`  | On a `Field`, marks the field and its control as invalid and shows its error. Pass it from your own checks. |
+
+## Show a Server's Error
+
+Your server may still reject a value. Keep its message in state, pass `invalid` while there is one, and clear it when the user edits the field:
+
+```tsx
+const [error, setError] = useState("")
+
+async function submit() {
+  const response = await fetch("https://example.com/api/preferences", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  })
+  setError(response.ok ? "" : "That email is already taken.")
+}
+
+;<Field invalid={error !== ""}>
+  <FieldLabel>Email</FieldLabel>
+  <Input
+    value={email}
+    onValueChange={(value) => {
+      setEmail(value)
+      setError("")
+    }}
+  />
+  <FieldError>{error}</FieldError>
+</Field>
+```
+
+## Disable a Group
+
+`disabled` on a `FieldSet` disables every Field and control inside it, and a disabled FieldSet around another disables the controls in both. On the web the browser's `<fieldset>` does this; on native the state reaches each control.
+
+```tsx
+<FieldSet disabled={saving}>
+  <FieldLegend>Account</FieldLegend>
+  <Field>
+    <FieldLabel>Email</FieldLabel>
+    <Input />
+  </Field>
+</FieldSet>
+```

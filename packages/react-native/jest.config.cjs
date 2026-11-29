@@ -21,6 +21,7 @@ const project = (os) => ({
     ...preset.moduleNameMapper,
     "^react$": react,
     "^react/(.*)$": `${react}/$1`,
+    "^@ui-sdk/react-native/(.*)$": `${__dirname}/src/$1`,
     "^#dev$": `${core}/src/foundation/kernel/dev.ts`,
     "^#name-check$": `${core}/src/foundation/text/name-check.ts`,
   },
