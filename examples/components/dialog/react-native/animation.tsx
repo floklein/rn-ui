@@ -56,18 +56,22 @@ function Example() {
         style={styles.content}
         onExit={(done) => fade(progress, 0).start(() => done())}
       >
-        <Enter progress={progress} />
-        <View style={styles.stack}>
-          <DialogTitle style={styles.title}>Slide and fade</DialogTitle>
-          <DialogDescription style={styles.description}>
-            300ms in and out. Focus returns as soon as it starts closing.
-          </DialogDescription>
-        </View>
-        <View style={styles.row}>
-          <DialogClose style={[styles.button, styles.solid]}>
-            <Text style={styles.solidText}>Close</Text>
-          </DialogClose>
-        </View>
+        {(state) => (
+          <>
+            {state.open && <Enter progress={progress} />}
+            <View style={styles.stack}>
+              <DialogTitle style={styles.title}>Slide and fade</DialogTitle>
+              <DialogDescription style={styles.description}>
+                300ms in and out. Focus returns as soon as it starts closing.
+              </DialogDescription>
+            </View>
+            <View style={styles.row}>
+              <DialogClose style={[styles.button, styles.solid]}>
+                <Text style={styles.solidText}>Close</Text>
+              </DialogClose>
+            </View>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   )

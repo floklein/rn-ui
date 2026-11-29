@@ -43,16 +43,20 @@ function Example() {
         ]}
         onExit={(done) => scale(progress, 0).start(() => done())}
       >
-        <Enter progress={progress} />
-        <PopoverTitle style={styles.title}>What's new</PopoverTitle>
-        <PopoverDescription style={styles.description}>
-          Comments now support threads and reactions.
-        </PopoverDescription>
-        <View style={styles.row}>
-          <PopoverClose style={[styles.button, styles.solid]}>
-            <Text style={styles.solidText}>Got It</Text>
-          </PopoverClose>
-        </View>
+        {(state) => (
+          <>
+            {state.open && <Enter progress={progress} />}
+            <PopoverTitle style={styles.title}>What's new</PopoverTitle>
+            <PopoverDescription style={styles.description}>
+              Comments now support threads and reactions.
+            </PopoverDescription>
+            <View style={styles.row}>
+              <PopoverClose style={[styles.button, styles.solid]}>
+                <Text style={styles.solidText}>Got It</Text>
+              </PopoverClose>
+            </View>
+          </>
+        )}
       </PopoverContent>
     </Popover>
   )

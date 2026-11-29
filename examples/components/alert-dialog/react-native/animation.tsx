@@ -50,26 +50,31 @@ function Example() {
         style={styles.content}
         onExit={(done) => fade(progress, 0).start(() => done())}
       >
-        <Enter progress={progress} />
-        <View style={styles.stack}>
-          <AlertDialogTitle style={styles.title}>
-            Leave this workspace?
-          </AlertDialogTitle>
-          <AlertDialogDescription style={styles.description}>
-            You'll lose access to its projects until someone invites you again.
-          </AlertDialogDescription>
-        </View>
-        <View style={styles.row}>
-          <AlertDialogClose style={styles.button}>
-            <Text>Cancel</Text>
-          </AlertDialogClose>
-          <AlertDialogClose
-            value="confirm"
-            style={[styles.button, styles.solid]}
-          >
-            <Text style={styles.solidText}>Leave</Text>
-          </AlertDialogClose>
-        </View>
+        {(state) => (
+          <>
+            {state.open && <Enter progress={progress} />}
+            <View style={styles.stack}>
+              <AlertDialogTitle style={styles.title}>
+                Leave this workspace?
+              </AlertDialogTitle>
+              <AlertDialogDescription style={styles.description}>
+                You'll lose access to its projects until someone invites you
+                again.
+              </AlertDialogDescription>
+            </View>
+            <View style={styles.row}>
+              <AlertDialogClose style={styles.button}>
+                <Text>Cancel</Text>
+              </AlertDialogClose>
+              <AlertDialogClose
+                value="confirm"
+                style={[styles.button, styles.solid]}
+              >
+                <Text style={styles.solidText}>Leave</Text>
+              </AlertDialogClose>
+            </View>
+          </>
+        )}
       </AlertDialogContent>
     </AlertDialog>
   )

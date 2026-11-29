@@ -52,27 +52,36 @@ const sections = [
 const fade = (progress: Animated.Value, toValue: number) =>
   Animated.timing(progress, { toValue, duration: 150, useNativeDriver: true })
 
-function Panel({ links }: { links: (typeof sections)[number]["links"] }) {
-  const [progress] = useState(() => new Animated.Value(0))
+function Enter({ progress }: { progress: Animated.Value }) {
   useEffect(() => {
     fade(progress, 1).start()
   }, [progress])
+  return null
+}
+
+function Panel({ links }: { links: (typeof sections)[number]["links"] }) {
+  const [progress] = useState(() => new Animated.Value(0))
   return (
     <NavigationMenuContent
       render={<Animated.View style={{ opacity: progress }} />}
       style={styles.content}
       onExit={(done) => fade(progress, 0).start(() => done())}
     >
-      {links.map((page) => (
-        <NavigationMenuLink
-          key={page.title}
-          style={styles.link}
-          onPress={() => Linking.openURL(page.href)}
-        >
-          <Text style={styles.label}>{page.title}</Text>
-          <Text style={styles.hint}>{page.description}</Text>
-        </NavigationMenuLink>
-      ))}
+      {(state) => (
+        <>
+          {state.open && <Enter progress={progress} />}
+          {links.map((page) => (
+            <NavigationMenuLink
+              key={page.title}
+              style={styles.link}
+              onPress={() => Linking.openURL(page.href)}
+            >
+              <Text style={styles.label}>{page.title}</Text>
+              <Text style={styles.hint}>{page.description}</Text>
+            </NavigationMenuLink>
+          ))}
+        </>
+      )}
     </NavigationMenuContent>
   )
 }

@@ -1,5 +1,8 @@
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": { "types": ["jest", "node"] },
+  "compilerOptions": {
+    "types": ["jest", "node"],
+    "paths": { "@ui-sdk/react-native/*": ["./src/*"] }
+  },
   "include": ["src", "test"]
 }
