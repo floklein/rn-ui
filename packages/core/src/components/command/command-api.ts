@@ -31,6 +31,7 @@ import {
 import { shortcuts } from "../../foundation/shortcuts/shortcuts"
 import { createChange } from "../../foundation/kernel/input-source"
 import { deriveFromOptions } from "../../foundation/kernel/derive"
+import { focusPart } from "../../foundation/focus/focus-part"
 
 type CommandStore = Omit<AutocompleteCoreState, "items"> & {
   items: CommandData | undefined
@@ -419,7 +420,7 @@ function commandApiBody(
         run(key, {})
       }
     },
-    focus: () => element("input")?.focus(),
+    focus: () => focusPart(() => element("input"), context.parts, "input"),
     // Internal. Used by slots and adapters.
     internal: {
       ...core,
