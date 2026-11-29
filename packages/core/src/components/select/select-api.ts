@@ -472,7 +472,6 @@ function selectApiBody(
     shown: () => store.get().open && store.get().searchable,
     silent: () => elements(context, "status").length > 0,
     announcement: () => options().announcement,
-    onDestroy: context.onDestroy,
   })
 
   // The anchor that puts the selected item over the trigger, or null when it doesn't fit.

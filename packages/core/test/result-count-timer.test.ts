@@ -4,6 +4,7 @@ import { autocomplete } from "../src/components/autocomplete/autocomplete"
 import { combobox } from "../src/components/combobox/combobox"
 import { command } from "../src/components/command/command"
 import { select } from "../src/components/select/select"
+import { release } from "../src/foundation/kernel/keep"
 import { mount } from "../src/testing"
 
 const items = [
@@ -124,4 +125,13 @@ describe("result-count announcement timer", () => {
       mounted.unmount()
     }
   )
+
+  test("a hidden instance clears it, like one React's <Activity> hides", () => {
+    const instance = combobox({ id: "hidden", items })
+    instance.api.internal.typed("ne")
+    expect(waits.size).toBe(1)
+    release(instance)
+    expect(waits.size).toBe(0)
+    instance.destroy()
+  })
 })

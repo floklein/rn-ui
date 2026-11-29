@@ -277,7 +277,6 @@ function createAutocompleteCore<
     shown: () => store.get().open && store.get().settled,
     silent: () => elements(context, "status").length > 0,
     announcement: () => options().announcement,
-    onDestroy: context.onDestroy,
   })
 
   return {

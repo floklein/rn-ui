@@ -4,6 +4,7 @@
 // whether opening moves real focus into the list for touch screen readers,
 // which ignore aria-activedescendant.
 import { announce } from "../platform/announce"
+import { whenKept } from "../kernel/keep"
 import { sourceOf } from "../kernel/modality"
 import { trusted } from "../kernel/trusted"
 import { type ListFilter } from "./listbox"
@@ -175,7 +176,6 @@ function announceResults({
   shown,
   silent,
   announcement,
-  onDestroy,
 }: {
   store: Store<object>
   query: () => string
@@ -185,7 +185,6 @@ function announceResults({
   silent: () => boolean
   announcement: () =>
     ((change: ListAnnouncement) => string | null | undefined) | undefined
-  onDestroy: (cleanup: () => void) => void
 }) {
   let timer: ReturnType<typeof setTimeout> | undefined
   let previousQuery = query()
@@ -216,7 +215,7 @@ function announceResults({
     clearTimeout(timer)
     timer = undefined
   }
-  const unsubscribe = store.subscribe(() => {
+  store.subscribe(() => {
     const next = query()
     const nowLoading = loading()
     const nowShown = shown()
@@ -238,10 +237,8 @@ function announceResults({
       timer = setTimeout(say, ANNOUNCE_DELAY)
     }
   })
-  onDestroy(() => {
-    unsubscribe()
-    stop()
-  })
+  // The shared announcer is outside the instance, so a hidden one stops too.
+  whenKept(() => stop)
 }
 
 // Asks for the next page once the end of the list is reached, by the

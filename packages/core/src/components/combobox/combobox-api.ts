@@ -809,7 +809,6 @@ function comboboxApiBody(
     shown: () => store.get().open,
     silent: () => elements(context, "status").length > 0,
     announcement: () => options().announcement,
-    onDestroy: context.onDestroy,
   })
 
   const api = {
