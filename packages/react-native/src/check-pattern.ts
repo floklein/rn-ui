@@ -31,6 +31,9 @@ import {
  * A tooltip's triggers are its buttons, each named or described by its text.
  * A treegrid's rows are the buttons in its grid view, each read as one element.
  * A hover card's triggers are its links, which activating never opens.
+ * A menu's button is the first with an expanded state; its items are the
+ * menu items, checkboxes and radios it shows once open, and a menu item with
+ * an expanded state opens a submenu.
  * A tree's items are its buttons, its branches those with an expanded state.
  * A combobox that's a `TextInput` is checked as an editable one: typing
  * opens its list, which it does by typing a letter and taking it back out.
@@ -56,6 +59,7 @@ type NativePattern =
   | "hover-card"
   | "img"
   | "listbox"
+  | "menu"
   | "meter"
   | "pagination"
   | "progressbar"
@@ -1609,6 +1613,200 @@ async function comboboxPattern(context: Context) {
   }
 }
 
+const menuItemRoles = ["menuitem", "checkbox", "radio"]
+
+// APG menu button: opening moves the screen reader in; a checkbox or radio
+// item changes its checked state, a submenu item opens it, and any other item,
+// back and the escape gesture close it with focus back on the button.
+async function menuPattern(context: Context) {
+  const menuButton = () =>
+    context
+      .withRole("button")
+      .find((node) => typeof stateOf(node).expanded === "boolean")
+  const button = () => menuButton()!
+  if (!menuButton()) {
+    context.problem(
+      context.root,
+      "has no button with an expanded state, so nothing opens a menu (APG menu button)."
+    )
+    return
+  }
+  requireName(context, button(), "menu button")
+  if (isDisabled(button())) {
+    return
+  }
+  const open = () => stateOf(button()).expanded === true
+  const activate = (node: HostNode) =>
+    performWatched(node, "activate", context.act)
+  if (open()) {
+    await activate(button())
+  }
+  const opening = await activate(button())
+  if (!open()) {
+    context.problem(
+      button(),
+      "stays collapsed after the activate action; activating a menu button opens its menu (APG menu button)."
+    )
+    return
+  }
+  if (!opening.length) {
+    context.problem(
+      button(),
+      "requests no accessibility focus when it opens its menu; the screen reader moves into it."
+    )
+  }
+  if (!shownNodes(context.root).some((node) => roleOf(node) === "menu")) {
+    context.problem(
+      context.root,
+      "shows no element with the menu role once open (APG menu)."
+    )
+  }
+  const items = () =>
+    context
+      .elements()
+      .filter((node) => menuItemRoles.includes(roleOf(node) ?? ""))
+  if (!items().length) {
+    context.problem(
+      context.root,
+      "shows no menu item, checkbox or radio once open (APG menu)."
+    )
+    return
+  }
+  for (const item of items()) {
+    requireName(context, item, roleOf(item)!)
+  }
+  const find = (role: string | undefined, name: string | undefined) =>
+    items().find((node) => roleOf(node) === role && nameOf(node) === name)
+  for (const item of items()) {
+    const role = roleOf(item)
+    const name = nameOf(item)
+    const before = find(role, name)
+    if (!before || isDisabled(before) || role === "menuitem") {
+      continue
+    }
+    const checked = stateOf(before).checked
+    await activate(before)
+    const after = find(role, name)
+    if (!open()) {
+      await activate(button())
+    }
+    const now =
+      (after && stateOf(after).checked) ??
+      stateOf(find(role, name) ?? before).checked
+    if (role === "checkbox" ? now === checked : now !== true) {
+      context.problem(
+        before,
+        role === "checkbox"
+          ? "keeps its checked state after the activate action; a menu checkbox toggles (APG menu)."
+          : "isn't checked after the activate action; a menu radio checks itself (APG menu)."
+      )
+    }
+  }
+  const submenu = items().find(
+    (node) =>
+      roleOf(node) === "menuitem" &&
+      typeof stateOf(node).expanded === "boolean" &&
+      !isDisabled(node)
+  )
+  if (submenu) {
+    const name = nameOf(submenu)
+    const requests = await activate(submenu)
+    const after = items().find(
+      (node) => roleOf(node) === "menuitem" && nameOf(node) === name
+    )
+    if (after && stateOf(after).expanded !== true) {
+      context.problem(
+        after,
+        "stays collapsed after the activate action; an item with a submenu opens it (APG menu)."
+      )
+    } else if (!requests.length) {
+      context.problem(
+        submenu,
+        "requests no accessibility focus when it opens its submenu; the screen reader moves into it."
+      )
+    }
+  }
+  const action = items()
+    .reverse()
+    .find(
+      (node) =>
+        roleOf(node) === "menuitem" &&
+        typeof stateOf(node).expanded !== "boolean" &&
+        !isDisabled(node)
+    )
+  if (action) {
+    const requests = await activate(action)
+    if (open()) {
+      context.problem(
+        action,
+        "leaves the menu open after the activate action; choosing an item closes it (APG menu)."
+      )
+    } else if (!requests.length) {
+      context.problem(
+        button(),
+        "requests no accessibility focus after an item closes the menu; focus returns to the menu button."
+      )
+    }
+  }
+  if (!open()) {
+    await activate(button())
+  }
+  await closePopup(context, button(), open, activate)
+  if (open()) {
+    await activate(button())
+  }
+}
+
+// Back on Android, or the collapse action without a Modal, and iOS's escape
+// gesture close the popup a button opened, with focus back on the button.
+async function closePopup(
+  context: Context,
+  button: HostNode,
+  open: () => boolean,
+  activate: (node: HostNode) => Promise<unknown[]>
+) {
+  const closes = async (label: string, run: () => Promise<unknown[]>) => {
+    const requests = await run()
+    if (open()) {
+      context.problem(button, `stays expanded after ${label}.`)
+      return
+    }
+    if (!requests.length) {
+      context.problem(
+        button,
+        `requests no accessibility focus after ${label}; focus returns to the button that opened it.`
+      )
+    }
+    await activate(button)
+  }
+  if (context.os === "android") {
+    const modal = openModal(context)
+    if (modal) {
+      await closes("Android's back", () =>
+        performWatched(modal, "back", context.act)
+      )
+    } else if (actionsOf(button).includes("collapse")) {
+      await closes("the collapse action", () =>
+        performWatched(button, "collapse", context.act)
+      )
+    }
+    return
+  }
+  const escapable = shownNodes(context.root)
+    .reverse()
+    .find((node) => typeof node.props.onAccessibilityEscape === "function")
+  if (escapable) {
+    await closes("the escape action", () =>
+      performWatched(escapable, "escape", context.act)
+    )
+  } else {
+    context.problem(
+      button,
+      "opens a popup with no view that takes VoiceOver's escape gesture, which closes it."
+    )
+  }
+}
+
 // APG editable combobox with list autocomplete: typing opens the list while
 // focus stays in the field, choosing an option fills the field in and closes
 // it, and iOS's escape gesture on the list closes it with focus back in the field.
@@ -1892,6 +2090,7 @@ const patterns: Record<NativePattern, (context: Context) => Promise<void>> = {
   "hover-card": hoverCardPattern,
   img: imgPattern,
   listbox: listboxPattern,
+  menu: menuPattern,
   meter: (context) => barPattern(context, "meter"),
   pagination: paginationPattern,
   progressbar: (context) => barPattern(context, "progressbar"),

@@ -43,6 +43,7 @@ import type { Store } from "../../foundation/kernel/store"
 import { shortcuts as shortcutManager } from "../../foundation/shortcuts/shortcuts"
 import { changeSource } from "../../foundation/kernel/input-source"
 import { elements } from "../../foundation/kernel/elements"
+import { focusPart } from "../../foundation/focus/focus-part"
 
 import type {
   MenuCheckedChangeReason,
@@ -766,7 +767,14 @@ function menuApiBody(
     id,
     options,
     getPayload: () => store.get().payload,
-    focus: () => focusTrigger(),
+    // On the web it still focuses the trigger without scrolling.
+    focus: () =>
+      focusPart(
+        () => triggerElement() && ({ focus: focusTrigger } as HTMLElement),
+        context.parts,
+        "trigger",
+        store.get().trigger
+      ),
     show,
     hide,
     parentMenu: () => parent,
@@ -818,6 +826,8 @@ function menuApiBody(
     focusTrigger,
     // Internal. Used by submenus and slots.
     internal: {
+      // The popup's own internals, which the native host reads.
+      popupCore: kit.internal,
       findEntry,
       entryOf,
       children,
@@ -1045,6 +1055,7 @@ function menuApiBody(
       focus: by === "keyboard" ? "first" : "popup",
       event,
       by,
+      reason: "trigger-press",
       anchor: at,
       trigger: key,
       payload,

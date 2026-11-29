@@ -355,7 +355,7 @@
       "file": "packages/core/src/foundation/kernel/index.ts",
       "mirrors": ["packages/core/src/foundation/kernel/index.ts"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
-      "why": "Exports nativeHost, NativeHost, NativeInput, NativeSeen, NativeBehavior, NativeDrag, NativeTouch, nativeElement, partOf and Twin."
+      "why": "Exports nativeHost, NativeHost, NativeInput, NativeSeen, NativeBehavior, NativeDrag, NativeTouch, nativeElement, partOf and Twin, and press, which Menu's native behavior runs an item's press with."
     },
     {
       "kind": "edit",
@@ -718,7 +718,7 @@
       "file": "size-budget.json",
       "mirrors": ["size-budget.json"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
-      "why": "Budgets for @ui-sdk/react-native/primitive, switch, button, checkbox, collapsible, accordion, toggle, avatar, radio, rating, segmented-control, tabs, testing, input, textarea, password-input, otp-input, slider, color, color-picker, dialog, alert-dialog, popover, file-input, overlays, toast, select, async-options, text-match, autocomplete, listbox, tree and combobox."
+      "why": "Budgets for @ui-sdk/react-native/primitive, switch, button, checkbox, collapsible, accordion, toggle, avatar, radio, rating, segmented-control, tabs, testing, input, textarea, password-input, otp-input, slider, color, color-picker, dialog, alert-dialog, popover, file-input, overlays, toast, select, async-options, text-match, autocomplete, listbox, tree, combobox and menu."
     },
     {
       "kind": "behavior",
@@ -1332,6 +1332,23 @@
       "mirrors": ["packages/core/src/components/date-input/date-input-api.ts"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
       "why": "The segments come from segmentElements in date-input-field.ts, which has a native twin, instead of elements(context, \"segment\"), and internal spreads nativeField(...) from the same module. paste's body is pasteText(text, event), which the native field calls with pasted text; step, insert and remove take an optional event. Additive: the state's selection, which a native corrected edit writes back."
+    },
+    {
+      "kind": "behavior",
+      "file": "packages/core/src/components/menu/menu-native.ts",
+      "mirrors": [
+        "packages/core/src/components/menu/menu-parts.ts",
+        "packages/core/src/components/menu/menu-api.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "What the trigger, context-trigger, content, item, checkbox-item, radio-item and group-label slots' bind orchestrate: the first trigger's key and the listed triggers, each item's and submenu trigger's registration with its menu through a stand-in (listbox-native.ts), the labeled groups, and the popup's layer, focus and exit (popup-native.ts) with focus on the menu after a touch or on its first item for a screen reader; and the trigger's press and the context area's long press with the opener their source stands for (pressMenuTrigger, openMenuContext), where the slots read it from the event."
+    },
+    {
+      "kind": "reroute",
+      "file": "packages/core/src/components/menu/menu-api.ts",
+      "mirrors": ["packages/core/src/components/menu/menu-api.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "internal.popupCore holds the popup's own internals (createPopup's preset, parts, rules, label, trigger slot), which popup-native.ts and the adapter's placement read; Menu's own internal replaces createPopup's, as Select's does. contextOpen names its trigger-press reason, which the web derives from the event and a native long press has none of. The controller's focus() calls focusPart, which focuses the trigger element as before on the web and the trigger part through the native host."
     },
     {
       "kind": "behavior",
@@ -2536,6 +2553,47 @@
         }
       }
     },
+    "menu": {
+      "entry": "packages/react-native/src/menu.tsx",
+      "slots": {
+        "menu.trigger": {
+          "covered": "packages/core/src/components/menu/menu-native.ts",
+          "reason": "Its bind sets the first trigger's key and lists the button triggers, which menu-native.ts does while a trigger is mounted, and registers a submenu's trigger as an item of its parent menu, which menu-native.ts does with a stand-in from listbox-native.ts. Its keydown handles the arrow keys, Enter and Space, which React Native never reports; its pointerdown opens on a mouse press and selects on release after a drag, which a touch doesn't do on the web either; its press goes through pressMenuTrigger, which passes the opener a touch or a screen reader stands for. Its shortcut and a data menu's item shortcuts aren't on native (no shortcut prop), and its pointermove, pointerenter and pointerleave open submenus and track the safe area under a mouse, which a touch never does. A menubar's join is Menubar's (ticket 58)."
+        },
+        "menu.content": {
+          "covered": "packages/core/src/components/menu/menu-native.ts",
+          "reason": "Its bind shows the menu: the layer, focus on the menu or its first item as it opens and back to the trigger as it closes, and the exit, which popup-native.ts restates through menu-native.ts, and its placement against the trigger, a context area's touch or a submenu's trigger, which placement-native.ts computes from the boxes packages/react-native/src/placement.ts measures. The sheet presentation is the sheet entry's (ticket 16). Its keydown handles the arrow keys, Home, End, Enter, Space, Escape, Tab and typeahead, which React Native never reports; VoiceOver's escape gesture and Android's back close it. Its focusin highlights the focused item, which each item's onFocus does; its pointer handlers track a mouse. Its connect registers the element for Escape's ownership, which native has no element for."
+        },
+        "menu.item": {
+          "covered": "packages/core/src/components/menu/menu-native.ts",
+          "reason": "Its bind registers the item with its menu, which menu-native.ts does with a stand-in, sorted by the order twin, with the label the adapter reads from its text; it warns about an item with no text, which reads the DOM, and selects a link item a router prevented, which native has no links for. Its pointermove highlights under a mouse, which a touch never does; its onFocus highlights it under Android's keyboard."
+        },
+        "menu.group-label": {
+          "covered": "packages/core/src/components/menu/menu-native.ts",
+          "reason": "Its bind lists the group among the labeled groups while it's mounted, which menu-native.ts does, so the group is named by its label."
+        },
+        "menu.context-trigger": {
+          "covered": "packages/core/src/components/menu/menu-native.ts",
+          "reason": "Its bind sets the first trigger's key, which menu-native.ts does, and opens the menu on a long press at the touch, which the adapter's onLongPress does through openMenuContext; a screen reader's long press action opens it against the area. Its contextmenu handles a right-click and Shift+F10, which native has none of."
+        },
+        "menu.checkbox-item": {
+          "covered": "packages/core/src/components/menu/menu-native.ts",
+          "reason": "Its bind registers the item with its menu, which menu-native.ts does. Its pointermove highlights under a mouse, which a touch never does."
+        },
+        "menu.radio-item": {
+          "covered": "packages/core/src/components/menu/menu-native.ts",
+          "reason": "Its bind registers the item with its menu under its group, which menu-native.ts does. Its pointermove highlights under a mouse, which a touch never does."
+        },
+        "menu.item-indicator": {
+          "needs": "nothing",
+          "reason": "Its bind starts the web's enter animation as its item turns checked; on native the indicator's presence is the adapter's, with startingStyle in its state."
+        },
+        "menu.item-icon": {
+          "needs": "nothing",
+          "reason": "Its bind marks the item and the menu with data-has-icon and data-has-icons for styles and adds the mirror rule; native styles read the icon from the tree, and the adapter mirrors it from data-mirror."
+        }
+      }
+    },
     "waterfall": {
       "entry": "packages/react-native/src/waterfall.tsx",
       "slots": {
@@ -2768,7 +2826,7 @@
       }
     }
   },
-  "pending": ["menu", "menubar"],
+  "pending": ["menubar"],
   "exemptions": [
     {
       "component": "switch",
@@ -2915,12 +2973,6 @@
       "reason": "React Native has one direction for the whole app, from I18nManager."
     },
     {
-      "component": "toolbar",
-      "example": "menu",
-      "feature": "A menu opened from a toolbar button",
-      "reason": "Menu has no native entry yet (ticket 57); the example comes with it."
-    },
-    {
       "component": "collapsible",
       "example": "find-in-page",
       "feature": "Find in page revealing a hidden panel",
@@ -3021,12 +3073,6 @@
       "example": "form",
       "feature": "A form with method=\"dialog\" that closes it",
       "reason": "Native has no forms: a Close part's value or the controller's close({ returnValue }) reports what closed it."
-    },
-    {
-      "component": "dialog",
-      "example": "from-menu",
-      "feature": "Opening a dialog from a menu item",
-      "reason": "Menu has no native entry yet (ticket 57); the example comes with it."
     },
     {
       "component": "dialog",
@@ -3351,6 +3397,24 @@
       "example": "rtl",
       "feature": "A direction for part of the screen",
       "reason": "React Native has one direction for the whole app, from I18nManager."
+    },
+    {
+      "component": "menu",
+      "example": "presentation",
+      "feature": "Presenting as a sheet",
+      "reason": "The sheet presentation is the /sheet entry (ticket 16); without it a menu presents as a popover."
+    },
+    {
+      "component": "menu",
+      "example": "rtl",
+      "feature": "A direction for part of the screen",
+      "reason": "React Native has one direction for the whole app, from I18nManager."
+    },
+    {
+      "component": "menu",
+      "example": "shortcuts",
+      "feature": "Keyboard shortcuts shown on items and run while closed",
+      "reason": "Native Menu has no shortcut: touch screens have no shortcuts to show, and the native types leave the prop out."
     },
     {
       "component": "trigger-menu",
