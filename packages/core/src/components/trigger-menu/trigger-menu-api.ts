@@ -59,6 +59,7 @@ import {
   type TriggerLevel,
 } from "./trigger-menu-levels"
 import { createTriggerSelect } from "./trigger-menu-select"
+import { statusKeys } from "./trigger-menu-keys"
 import type { TextProps } from "./trigger-menu-parts"
 import { announcePending } from "../../foundation/kernel/action"
 import { elements } from "../../foundation/kernel/elements"
@@ -240,20 +241,22 @@ function triggerMenuApiBody(
     settle("input-change")
   })
 
-  const { control, popup, contentProps } = createPopup(context, {
+  const kit = createPopup(context, {
     preset: triggerMenuPreset,
     rules: () => ({
       trigger: () => editor()?.element,
       // The editor isn't outside: a press in it moves the caret, which decides.
       contains: (target) => !!editor()?.element?.contains(target),
-      // Without a sheet or a close watcher, it never closes for a swipe or Back.
+      // Without a sheet, it never closes for a swipe. Back comes only from
+      // the native host, where it's Escape.
       dismiss(reason, { event }) {
+        const escape = reason === "escape-key" || reason === "back"
         levels.end(
-          reason as Exclude<PopupCloseReason, "swipe" | "back">,
+          escape
+            ? "escape-key"
+            : (reason as Exclude<PopupCloseReason, "swipe" | "back">),
           event,
-          {
-            dismiss: reason === "escape-key",
-          }
+          { dismiss: escape }
         )
       },
       // Focus stays in the editor.
@@ -265,7 +268,8 @@ function triggerMenuApiBody(
         }
       },
     }),
-  }).internal
+  })
+  const { control, popup, contentProps } = kit.internal
   context.onDestroy(() => loader.cancel())
 
   // The controller's writes reach the popup through the match levels, so they read the outcome here.
@@ -457,8 +461,7 @@ function triggerMenuApiBody(
     if (!count) {
       return "No matches"
     }
-    const next = levels.current()?.item ? ", Tab for the next" : ""
-    return `${count} ${count === 1 ? "suggestion" : "suggestions"}. Up and Down to choose, Enter to insert${next}`
+    return `${count} ${count === 1 ? "suggestion" : "suggestions"}${statusKeys(!!levels.current()?.item)}`
   }
 
   // Says the status through a status part without content of its own, once
@@ -706,10 +709,15 @@ function triggerMenuApiBody(
     focus: () => editor()?.element?.focus(),
     // Internal. Used by slots and adapters.
     internal: {
+      // The popup's own internals, which the native host reads.
+      popupCore: kit.internal,
+      store,
+      levels,
       options,
       listbox,
       popup,
       choose: select.choose,
+      accept: select.accept,
       onKeyDown,
       fieldAttrs,
       itemCount: () => listbox.entries().length,

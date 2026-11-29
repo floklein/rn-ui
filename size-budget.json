@@ -488,5 +488,7 @@
   "@ui-sdk/react-native/toggle": 17568,
   "@ui-sdk/react-native/toolbar": 16324,
   "@ui-sdk/react-native/tooltip": 34809,
+  "@ui-sdk/react-native/trigger-menu": 49515,
+  "@ui-sdk/react-native/trigger-menu (lazy)": 114,
   "@ui-sdk/react-native/waterfall": 21285
 }
