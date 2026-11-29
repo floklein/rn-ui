@@ -48,7 +48,7 @@ function Fixture() {
           <TreeItemLabel>src</TreeItemLabel>
           <TreeGroup testID="src-group">
             <TreeItem testID="index" value="src/index.ts" style={itemStyle}>
-              <TreeItemLabel>index.ts</TreeItemLabel>
+              <TreeItemLabel>Index</TreeItemLabel>
             </TreeItem>
             <TreeItem testID="lib" value="src/lib" style={itemStyle}>
               <TreeItemIndicator style={styles.indicator} />
@@ -59,14 +59,14 @@ function Fixture() {
                   value="src/lib/util.ts"
                   style={itemStyle}
                 >
-                  <TreeItemLabel>util.ts</TreeItemLabel>
+                  <TreeItemLabel>Utilities</TreeItemLabel>
                 </TreeItem>
               </TreeGroup>
             </TreeItem>
           </TreeGroup>
         </TreeItem>
         <TreeItem testID="readme" value="README.md" disabled style={itemStyle}>
-          <TreeItemLabel>README.md</TreeItemLabel>
+          <TreeItemLabel>Readme</TreeItemLabel>
         </TreeItem>
       </Tree>
       <Pressable

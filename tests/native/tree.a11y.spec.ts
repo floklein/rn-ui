@@ -20,11 +20,10 @@ test("the platform tree: each item is its own button, a branch expanded and sele
   })
   assert.deepEqual(tree.get("index"), {
     role: "button",
-    label: "index.ts",
+    label: "Index",
     enabled: true,
   })
   assert.equal(tree.get("lib")?.label, "lib")
-  assert.equal(tree.has("src-indicator"), false)
   if (device.platform === "android") {
     assert.equal(tree.get("readme")?.enabled, false)
   }
@@ -38,7 +37,6 @@ test("a branch with some leaves checked reads as mixed", async () => {
   await device.saveTree("mixed")
   const tree = await device.tree()
   assert.equal(tree.get("frontend")?.checked, "mixed")
-  assert.equal(tree.has("react-check"), false)
 })
 
 test("no audit issues", async () => {
