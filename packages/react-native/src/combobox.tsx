@@ -63,6 +63,7 @@ import {
   usePlaceContent,
   usePlacedContent,
 } from "./children"
+import { carry } from "./carried-context"
 import { useControllerEntry } from "./controller-target"
 import { useFieldControl, useInheritedDisabled } from "./field-context"
 import { layerInput, pressSource } from "./native-host"
@@ -853,7 +854,10 @@ function ComboboxChips(props: PartProps<typeof View>) {
   )
 }
 
-const ChipContext = React.createContext<{ value: unknown } | null>(null)
+const ChipContext = carry(
+  "ComboboxChip",
+  React.createContext<{ value: unknown } | null>(null)
+)
 
 /**
  * A selected value as a chip, a `View` named by its label. Hidden once it
