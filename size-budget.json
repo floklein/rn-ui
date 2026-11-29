@@ -488,6 +488,7 @@
   "@ui-sdk/react-native/toast": 26557,
   "@ui-sdk/react-native/toast (lazy)": 114,
   "@ui-sdk/react-native/toggle": 17579,
+  "@ui-sdk/react-native/token-input": 23378,
   "@ui-sdk/react-native/toolbar": 16331,
   "@ui-sdk/react-native/tooltip": 34821,
   "@ui-sdk/react-native/tree": 27747,

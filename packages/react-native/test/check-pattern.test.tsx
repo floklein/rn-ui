@@ -82,6 +82,12 @@ import {
 import { OTPInput, OTPInputGroup, OTPInputSlot } from "../src/otp-input"
 import { DateInput } from "../src/date-input"
 import { TimeInput } from "../src/time-input"
+import {
+  TokenInput,
+  TokenInputEditor,
+  TokenInputToken,
+  TokenInputTokenRemove,
+} from "../src/token-input"
 import { OverlayHost } from "../src/overlays"
 import {
   Popover,
@@ -529,6 +535,37 @@ describe("checkPattern's textbox pattern on the native host", () => {
     )
     await expect(checkTextbox()).resolves.toBeUndefined()
     await expect(checkButton()).resolves.toBeUndefined()
+  })
+
+  test("passes on a token input, enabled, read-only or disabled, with its tokens beside the field", async () => {
+    const tokens = [
+      { type: "mention", value: "ada", label: "Ada" },
+      { type: "mention", value: "lin", label: "Lin" },
+    ]
+    await render(
+      <View>
+        <TokenInput
+          defaultValue={tokens}
+          renderToken={(token) => (
+            <TokenInputToken>
+              <Text>{token.label}</Text>
+              <TokenInputTokenRemove>
+                <Text>×</Text>
+              </TokenInputTokenRemove>
+            </TokenInputToken>
+          )}
+        >
+          <TokenInputEditor aria-label="To" />
+        </TokenInput>
+        <TokenInput readOnly defaultValue={tokens}>
+          <TokenInputEditor aria-label="Cc" />
+        </TokenInput>
+        <TokenInput disabled>
+          <TokenInputEditor aria-label="Bcc" />
+        </TokenInput>
+      </View>
+    )
+    await expect(checkTextbox()).resolves.toBeUndefined()
   })
 
   test("passes on a date input and a time input, enabled, read-only or disabled, as a textbox per segment", async () => {

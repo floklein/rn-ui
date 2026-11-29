@@ -1,0 +1,33 @@
+import assert from "node:assert/strict"
+import { beforeEach, test } from "node:test"
+import { useDevice } from "./device.ts"
+
+const device = useDevice("token-input.a11y")
+
+beforeEach(() => device.open("fixture-token-input"))
+
+test("the platform tree at first", async () => {
+  await device.saveTree("first")
+  const tree = await device.tree()
+  assert.equal(tree.get("token-ada")?.label, "Ada, mention")
+  assert.equal(tree.get("token-lin")?.label, "Lin, mention")
+  assert.equal(tree.get("to")?.label, "To")
+  assert.equal(tree.get("to")?.enabled, true)
+  assert.equal(tree.get("locked")?.enabled, false)
+  assert.ok(
+    ![...tree.values()].some((node) => node.text === "×"),
+    "the remove buttons are hidden"
+  )
+})
+
+test("the platform tree once a controller adds a token", async () => {
+  await device.press("add-wren")
+  await device.expectTree((tree) =>
+    assert.equal(tree.get("token-wren")?.label, "Wren, mention")
+  )
+  await device.saveTree("added")
+})
+
+test("no audit issues at first", async () => {
+  assert.deepEqual(await device.audit(), [])
+})

@@ -75,6 +75,7 @@
     "./timeline": "./src/timeline.tsx",
     "./toast": "./src/toast.tsx",
     "./toggle": "./src/toggle.tsx",
+    "./token-input": "./src/token-input.tsx",
     "./toolbar": "./src/toolbar.tsx",
     "./tooltip": "./src/tooltip.tsx",
     "./tree": "./src/tree.tsx",
@@ -325,6 +326,10 @@
       "./toggle": {
         "types": "./dist/toggle.d.ts",
         "default": "./dist/toggle.js"
+      },
+      "./token-input": {
+        "types": "./dist/token-input.d.ts",
+        "default": "./dist/token-input.js"
       },
       "./toolbar": {
         "types": "./dist/toolbar.d.ts",
