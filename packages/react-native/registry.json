@@ -54,6 +54,13 @@
       "why": "The result count is said only while the list is mounted (settled), so a Command closed by the command it ran, which never closes its list, doesn't say \"No results\" once it's gone. A list that's shown is always settled, so nothing else changes on either host."
     },
     {
+      "kind": "edit",
+      "file": "packages/core/src/foundation/lists/listbox-search.ts",
+      "mirrors": ["packages/core/src/foundation/lists/listbox-search.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The result count wait runs only while the list is shown and stops when the instance is released or destroyed (#136): it outlived Select and Combobox, firing into the next native Jest file, and on the web it kept a timer after the list closed. Typing that opens the list starts the wait as the list shows, so what's said and when doesn't change."
+    },
+    {
       "kind": "twin",
       "file": "packages/core/src/foundation/platform/announce.native.ts",
       "mirrors": ["packages/core/src/foundation/platform/announce.ts"],
