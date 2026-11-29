@@ -92,6 +92,7 @@ function PopupLayer({
   handle,
   outlet,
   pressOutside,
+  pressThrough,
   modal = handle.state.modal !== false,
   Root = React.Fragment,
   sheet = presentsAsSheet(handle),
@@ -99,6 +100,8 @@ function PopupLayer({
   handle: PopupHandle
   outlet: Outlet
   pressOutside?: boolean
+  /** Takes a press on the backdrop at a point in window coordinates before it counts as outside, and returns whether it did. */
+  pressThrough?: (at: { x: number; y: number }) => boolean
   modal?: boolean
   Root?: React.ComponentType<{ children: React.ReactNode }>
   /** Whether it presents in the sheet entry's sheet. Drawer is a sheet of its own. */
@@ -123,7 +126,10 @@ function PopupLayer({
         <Pressable
           accessible={false}
           style={StyleSheet.absoluteFill}
-          onPress={() => layerInput()?.outsidePress()}
+          onPress={({ nativeEvent }) =>
+            pressThrough?.({ x: nativeEvent.pageX, y: nativeEvent.pageY }) ||
+            layerInput()?.outsidePress()
+          }
         />
       )}
       {backdrop}

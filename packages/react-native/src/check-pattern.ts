@@ -34,6 +34,8 @@ import {
  * A menu's button is the first with an expanded state; its items are the
  * menu items, checkboxes and radios it shows once open, and a menu item with
  * an expanded state opens a submenu.
+ * A menubar's triggers are the menu items with an expanded state inside its
+ * view; the first enabled one's menu is checked as `"menu"` checks it.
  * A tree's items are its buttons, its branches those with an expanded state.
  * A combobox that's a `TextInput` is checked as an editable one: typing
  * opens its list, which it does by typing a letter and taking it back out.
@@ -60,6 +62,7 @@ type NativePattern =
   | "img"
   | "listbox"
   | "menu"
+  | "menubar"
   | "meter"
   | "pagination"
   | "progressbar"
@@ -1623,7 +1626,6 @@ async function menuPattern(context: Context) {
     context
       .withRole("button")
       .find((node) => typeof stateOf(node).expanded === "boolean")
-  const button = () => menuButton()!
   if (!menuButton()) {
     context.problem(
       context.root,
@@ -1631,10 +1633,25 @@ async function menuPattern(context: Context) {
     )
     return
   }
-  requireName(context, button(), "menu button")
-  if (isDisabled(button())) {
-    return
+  requireName(context, menuButton()!, "menu button")
+  if (!isDisabled(menuButton()!)) {
+    await checkMenu(
+      context,
+      () => menuButton()!,
+      () => false
+    )
   }
+}
+
+// The menu a button opens: focus moves in, its items are named, checkbox and
+// radio items check, a submenu opens, an action closes it with focus back,
+// and back or escape close it. `inBar` tells a menubar's triggers apart from
+// the menu's items.
+async function checkMenu(
+  context: Context,
+  button: () => HostNode,
+  inBar: (node: HostNode) => boolean
+) {
   const open = () => stateOf(button()).expanded === true
   const activate = (node: HostNode) =>
     performWatched(node, "activate", context.act)
@@ -1664,7 +1681,9 @@ async function menuPattern(context: Context) {
   const items = () =>
     context
       .elements()
-      .filter((node) => menuItemRoles.includes(roleOf(node) ?? ""))
+      .filter(
+        (node) => menuItemRoles.includes(roleOf(node) ?? "") && !inBar(node)
+      )
   if (!items().length) {
     context.problem(
       context.root,
@@ -1754,6 +1773,87 @@ async function menuPattern(context: Context) {
   await closePopup(context, button(), open, activate)
   if (open()) {
     await activate(button())
+  }
+}
+
+// APG menubar: a row of menu items, each its own element, that open menus.
+// One menu is open at a time: activating another trigger while a menu is
+// open, when the screen reader can reach it, switches to its menu.
+async function menubarPattern(context: Context) {
+  const bar = shownNodes(context.root).find(
+    (node) => roleOf(node) === "menubar"
+  )
+  if (!bar) {
+    context.problem(
+      context.root,
+      "has no view with the menubar role, so it isn't a menubar (APG menubar)."
+    )
+    return
+  }
+  if (context.elements().includes(bar)) {
+    context.problem(
+      bar,
+      "is one accessible element; each menu's trigger in a menubar is its own, reached by swiping."
+    )
+    return
+  }
+  const triggers = () =>
+    shownNodes(bar).filter(
+      (node) =>
+        context.elements().includes(node) &&
+        roleOf(node) === "menuitem" &&
+        typeof stateOf(node).expanded === "boolean"
+    )
+  const inBar = (node: HostNode) => triggers().includes(node)
+  if (!triggers().length) {
+    context.problem(
+      bar,
+      "holds no menu item with an expanded state, so nothing in it opens a menu (APG menubar)."
+    )
+    return
+  }
+  triggers().forEach((trigger) => requireName(context, trigger, "menu item"))
+  const enabled = () => triggers().filter((node) => !isDisabled(node))
+  if (!enabled().length) {
+    return
+  }
+  const name = nameOf(enabled()[0]!)
+  const first = () => triggers().find((node) => nameOf(node) === name)!
+  await checkMenu(context, first, inBar)
+  const other = enabled().find((node) => nameOf(node) !== name)
+  if (!other) {
+    return
+  }
+  const otherName = nameOf(other)
+  if (stateOf(first()).expanded !== true) {
+    await performWatched(first(), "activate", context.act)
+  }
+  const reachable = triggers().find((node) => nameOf(node) === otherName)
+  if (!reachable) {
+    await performWatched(first(), "activate", context.act)
+    return
+  }
+  const requests = await performWatched(reachable, "activate", context.act)
+  const after = triggers().find((node) => nameOf(node) === otherName)
+  if (stateOf(first()).expanded === true) {
+    context.problem(
+      first(),
+      "stays expanded after another trigger of the menubar opens its menu; a menubar opens one menu at a time (APG menubar)."
+    )
+  }
+  if (after && stateOf(after).expanded !== true) {
+    context.problem(
+      after,
+      "stays collapsed after the activate action while another menu was open; it switches to its own menu (APG menubar)."
+    )
+  } else if (!requests.length) {
+    context.problem(
+      reachable,
+      "requests no accessibility focus when it switches to its menu; the screen reader moves into it."
+    )
+  }
+  if (after && stateOf(after).expanded === true) {
+    await performWatched(after, "activate", context.act)
   }
 }
 
@@ -2091,6 +2191,7 @@ const patterns: Record<NativePattern, (context: Context) => Promise<void>> = {
   img: imgPattern,
   listbox: listboxPattern,
   menu: menuPattern,
+  menubar: menubarPattern,
   meter: (context) => barPattern(context, "meter"),
   pagination: paginationPattern,
   progressbar: (context) => barPattern(context, "progressbar"),
@@ -2136,8 +2237,13 @@ async function checkActions(context: Context) {
       // Content shown or hidden before it can move it among the elements.
       const peers = () => context.withRole(roleOf(node) ?? "")
       const index = peers().indexOf(node)
+      // Content can also show between its peers, like a menu rendered in
+      // place after its trigger, so a uniquely named one is found by name.
+      const named = () =>
+        peers().filter((peer) => nameOf(peer) === nameOf(node))
+      const unique = named().length === 1
       const requests = await performWatched(node, action, context.act)
-      const after = peers()[index]
+      const after = (unique && named()[0]) || peers()[index]
       const outcome =
         action === "expand"
           ? stateOf(after ?? node).expanded === true

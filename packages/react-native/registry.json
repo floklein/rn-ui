@@ -1341,7 +1341,7 @@
         "packages/core/src/components/menu/menu-api.ts"
       ],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
-      "why": "What the trigger, context-trigger, content, item, checkbox-item, radio-item and group-label slots' bind orchestrate: the first trigger's key and the listed triggers, each item's and submenu trigger's registration with its menu through a stand-in (listbox-native.ts), the labeled groups, and the popup's layer, focus and exit (popup-native.ts) with focus on the menu after a touch or on its first item for a screen reader; and the trigger's press and the context area's long press with the opener their source stands for (pressMenuTrigger, openMenuContext), where the slots read it from the event."
+      "why": "What the trigger, context-trigger, content, item, checkbox-item, radio-item and group-label slots' bind orchestrate: the first trigger's key and the listed triggers, each item's and submenu trigger's registration with its menu through a stand-in (listbox-native.ts), the labeled groups, a root trigger's join of its menubar, and the popup's layer, focus and exit (popup-native.ts) with focus on the menu after a touch or on its first item for a screen reader; and the trigger's press and the context area's long press with the opener their source stands for (pressMenuTrigger, openMenuContext), where the slots read it from the event, and a press over a menubar's trigger while a menu covers the screen (pressMenubarAt), where the DOM hit-tests it."
     },
     {
       "kind": "reroute",
@@ -2553,12 +2553,16 @@
         }
       }
     },
+    "menubar": {
+      "entry": "packages/react-native/src/menubar.tsx",
+      "slots": {}
+    },
     "menu": {
       "entry": "packages/react-native/src/menu.tsx",
       "slots": {
         "menu.trigger": {
           "covered": "packages/core/src/components/menu/menu-native.ts",
-          "reason": "Its bind sets the first trigger's key and lists the button triggers, which menu-native.ts does while a trigger is mounted, and registers a submenu's trigger as an item of its parent menu, which menu-native.ts does with a stand-in from listbox-native.ts. Its keydown handles the arrow keys, Enter and Space, which React Native never reports; its pointerdown opens on a mouse press and selects on release after a drag, which a touch doesn't do on the web either; its press goes through pressMenuTrigger, which passes the opener a touch or a screen reader stands for. Its shortcut and a data menu's item shortcuts aren't on native (no shortcut prop), and its pointermove, pointerenter and pointerleave open submenus and track the safe area under a mouse, which a touch never does. A menubar's join is Menubar's (ticket 58)."
+          "reason": "Its bind sets the first trigger's key and lists the button triggers, which menu-native.ts does while a trigger is mounted, and registers a submenu's trigger as an item of its parent menu, which menu-native.ts does with a stand-in from listbox-native.ts. Its keydown handles the arrow keys, Enter and Space, which React Native never reports; its pointerdown opens on a mouse press and selects on release after a drag, which a touch doesn't do on the web either; its press goes through pressMenuTrigger, which passes the opener a touch or a screen reader stands for. Its shortcut and a data menu's item shortcuts aren't on native (no shortcut prop), and its pointermove, pointerenter and pointerleave open submenus and track the safe area under a mouse, which a touch never does. A root trigger's join of its menubar, which keeps one menu open at a time and hands the menubar's disabled state to the trigger, menu-native.ts does while it's mounted, with a stand-in from native-element.ts; the menubar's arrow keys, Home, End and typeahead between triggers aren't on native, and a press on another trigger while a menu's Modal covers the menubar reaches it through pressMenubarAt."
         },
         "menu.content": {
           "covered": "packages/core/src/components/menu/menu-native.ts",
@@ -2826,7 +2830,7 @@
       }
     }
   },
-  "pending": ["menubar"],
+  "pending": [],
   "exemptions": [
     {
       "component": "switch",
@@ -3403,6 +3407,12 @@
       "example": "presentation",
       "feature": "Presenting as a sheet",
       "reason": "The sheet presentation is the /sheet entry (ticket 16); without it a menu presents as a popover."
+    },
+    {
+      "component": "menubar",
+      "example": "rtl",
+      "feature": "A direction for part of the screen",
+      "reason": "React Native has one direction for the whole app, from I18nManager."
     },
     {
       "component": "menu",

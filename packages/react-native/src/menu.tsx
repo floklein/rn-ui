@@ -2,6 +2,7 @@ import type { ChangeSource } from "@ui-sdk/core"
 import {
   menuNative,
   openMenuContext,
+  pressMenubarAt,
   pressMenuTrigger,
 } from "@ui-sdk/core/native"
 import {
@@ -57,6 +58,7 @@ import {
   usePlacedContent,
 } from "./children"
 import { useControllerEntry, useControllerTarget } from "./controller-target"
+import { MenubarContext } from "./menubar-context"
 import { layerInput, pressSource } from "./native-host"
 import { landIn, useHost } from "./overlay-host"
 import {
@@ -162,7 +164,12 @@ type MenuProps = Omit<MenuOptions, "container" | "modal" | "itemShortcuts"> & {
  * @experimental
  */
 function Menu({ children, ...options }: MenuProps) {
-  const handle = usePrimitive(menu, options, menuNative) as MenuHandle
+  const menubar = React.useContext(MenubarContext)
+  const handle = usePrimitive(
+    menu,
+    { ...options, menubar: menubar ? () => menubar.api : undefined },
+    menuNative
+  ) as MenuHandle
   useControllerEntry(options.controller, handle)
   const [outlet] = React.useState(createOutlet)
   const found = hasChild(children, MenuContent)
@@ -170,7 +177,10 @@ function Menu({ children, ...options }: MenuProps) {
   return (
     <HandleScope handle={handle as unknown as PrimitiveHandle<never>}>
       <OutletContext.Provider value={outlet}>
-        <PlacedProvider value={place}>{children}</PlacedProvider>
+        {/* A menu inside this one's content is no item of the menubar. */}
+        <MenubarContext value={null}>
+          <PlacedProvider value={place}>{children}</PlacedProvider>
+        </MenubarContext>
         <PlacedProvider value={null}>
           {options.items && !placed && !found && (
             <MenuContent>
@@ -181,8 +191,13 @@ function Menu({ children, ...options }: MenuProps) {
         <PopupLayer
           handle={handle as never}
           outlet={outlet}
-          modal={options.modal !== false}
+          modal={(options.modal ?? menubar?.state.modal) !== false}
           pressOutside
+          pressThrough={
+            menubar
+              ? (at) => pressMenubarAt(menubar.api, at, pressSource())
+              : undefined
+          }
         />
       </OutletContext.Provider>
     </HandleScope>
@@ -350,6 +365,9 @@ function PlacedContent({
 }: ContentPartProps) {
   const handle = useMenu()
   const nested = handle.api.root() !== handle.api
+  // Submenus and the menus of a vertical menubar open to the side.
+  const aside =
+    nested || handle.api.menubar()?.internal.orientation() === "vertical"
   const mounted = React.useSyncExternalStore(
     handle.instance.subscribe,
     () => handle.state.mounted
@@ -366,8 +384,7 @@ function PlacedContent({
     handle,
     "content",
     {
-      side:
-        side ?? (nested ? (I18nManager.isRTL ? "left" : "right") : "bottom"),
+      side: side ?? (aside ? (I18nManager.isRTL ? "left" : "right") : "bottom"),
       align,
       sideOffset: sideOffset ?? (nested ? 0 : 4),
       alignOffset,

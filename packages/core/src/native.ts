@@ -59,6 +59,7 @@ export { hoverCardNative } from "./components/hover-card/hover-card-native"
 export {
   menuNative,
   openMenuContext,
+  pressMenubarAt,
   pressMenuTrigger,
 } from "./components/menu/menu-native"
 export {

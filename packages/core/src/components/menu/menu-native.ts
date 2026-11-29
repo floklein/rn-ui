@@ -1,6 +1,10 @@
 import { keyWhileBound } from "../../foundation/kernel/bound-keys"
 import { type ChangeSource, withSource } from "../../foundation/kernel/details"
-import type { NativeBehavior } from "../../foundation/kernel/native-host"
+import {
+  type NativeBehavior,
+  nativeHost,
+} from "../../foundation/kernel/native-host"
+import { nativeElement } from "../../foundation/kernel/native-element"
 import { press } from "../../foundation/kernel/part"
 import type { Part } from "../../foundation/kernel/primitive-types"
 import { nativeItem } from "../../foundation/lists/listbox-native"
@@ -10,6 +14,7 @@ import {
   partIn,
   popupNative,
 } from "../../foundation/popups/popup-native"
+import type { MenubarApi } from "../menubar/menubar"
 import { type Entry, type MenuApi, triggerDisabled } from "./menu-api"
 
 // While a menu opens, the item its focus rule picks is recorded here instead
@@ -57,6 +62,68 @@ function register(
     disabled,
     activate: () => press(part)?.(),
   })
+}
+
+// A root trigger is a menubar's item, as its bind joins it on the web: the
+// menubar opens one menu at a time and its disabled state reaches the trigger.
+function joinMenubar(part: Part<any, MenuApi>) {
+  const { api, store, id } = part
+  const menubar = api.menubar()
+  if (!menubar) {
+    return
+  }
+  const triggers = barTriggers.get(menubar) ?? new Set()
+  barTriggers.set(menubar, triggers.add(part))
+  const follow = () => {
+    const stop = menubar.internal.stop()
+    store.set({
+      barStop: stop === null ? store.get().barStop : stop === id,
+      barDisabled: menubar.internal.disabled(),
+    })
+  }
+  const leave = menubar.internal.join(id, nativeElement(part), {
+    isOpen: api.isOpen,
+    disabled: () => triggerDisabled(store.get(), part.props),
+    open: (options) =>
+      api.show({ ...options, trigger: part.key, payload: part.props.payload }),
+    close: (options) => api.hide(options),
+  })
+  const unfollow = menubar.internal.subscribe(follow)
+  follow()
+  return () => {
+    triggers.delete(part)
+    unfollow()
+    leave()
+  }
+}
+
+const barTriggers = new WeakMap<MenubarApi, Set<Part<any, MenuApi>>>()
+
+/**
+ * Presses the menubar's trigger under `at`, a point in window coordinates,
+ * as a press on another trigger does on the web while one of its menus is
+ * open over the screen. Returns whether a trigger was there.
+ * @experimental
+ */
+function pressMenubarAt(
+  menubar: MenubarApi,
+  at: { x: number; y: number },
+  source: ChangeSource
+) {
+  const part = [...(barTriggers.get(menubar) ?? [])].find((trigger) => {
+    const box = nativeHost()?.box(trigger)
+    return (
+      !!box &&
+      at.x >= box.left &&
+      at.x <= box.left + box.width &&
+      at.y >= box.top &&
+      at.y <= box.top + box.height
+    )
+  })
+  if (part) {
+    pressMenuTrigger(part, source)
+  }
+  return !!part
 }
 
 // A touch opens the menu with focus on the menu itself, as a pointer press
@@ -150,7 +217,9 @@ const menuNative: NativeBehavior<MenuApi> = {
     }
     const unbind = popup.trigger!(part)
     const unlist = keyWhileBound(store, "triggers", key)
+    const leave = joinMenubar(part)
     return () => {
+      leave?.()
       unlist()
       unbind?.()
     }
@@ -173,4 +242,4 @@ const menuNative: NativeBehavior<MenuApi> = {
     keyWhileBound(part.store, "groupLabels", part.props.group),
 }
 
-export { menuNative, openMenuContext, pressMenuTrigger }
+export { menuNative, openMenuContext, pressMenubarAt, pressMenuTrigger }
