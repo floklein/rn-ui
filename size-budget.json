@@ -488,5 +488,6 @@
   "@ui-sdk/react-native/toast (lazy)": 114,
   "@ui-sdk/react-native/toggle": 17565,
   "@ui-sdk/react-native/toolbar": 16314,
-  "@ui-sdk/react-native/tooltip": 34690
+  "@ui-sdk/react-native/tooltip": 34690,
+  "@ui-sdk/react-native/waterfall": 21282
 }

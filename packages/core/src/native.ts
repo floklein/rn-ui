@@ -83,6 +83,7 @@ export {
 export { timelineNative } from "./components/timeline/timeline-native"
 export { toggleNative } from "./components/toggle/toggle-native"
 export { toolbarNative } from "./components/toolbar/toolbar-native"
+export { waterfallNative } from "./components/waterfall/waterfall-native"
 export {
   type NativeBehavior,
   type NativeDrag,
