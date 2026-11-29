@@ -477,7 +477,7 @@
   "@ui-sdk/react-native/separator": 11221,
   "@ui-sdk/react-native/switch": 14104,
   "@ui-sdk/react-native/tabs": 21496,
-  "@ui-sdk/react-native/testing": 9472,
+  "@ui-sdk/react-native/testing": 9770,
   "@ui-sdk/react-native/text-match": 1285,
   "@ui-sdk/react-native/textarea": 14558,
   "@ui-sdk/react-native/time-input": 22047,
