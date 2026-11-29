@@ -58,7 +58,7 @@ Native has no `:active`, `:hover` or `:focus-visible`. A part you press passes a
 </Toggle>
 ```
 
-`state.pressed` is the toggle's value. `interaction.pressed` is true while a finger holds it down. `hovered` follows a mouse or trackpad pointer once your app turns on React Native's W3C pointer events, as [Tooltip](./components/tooltip#pointer) shows, and never a finger. `focused` follows keyboard focus on Android; on iOS, Full Keyboard Access draws its own focus ring. A disabled part reports no press or hover.
+`state.pressed` is the toggle's value. `interaction.pressed` is true while a finger holds it down. `hovered` follows a mouse or trackpad pointer once your app turns on React Native's W3C pointer events, as [Tooltip](./components/tooltip#pointer) shows, and never a finger. On a text field, `focused` is true while it's being edited, on both platforms. On other parts, it follows keyboard focus on Android only; on iOS, Full Keyboard Access draws its own focus ring. A disabled part reports no press or hover.
 
 ## Use a Styling Library
 

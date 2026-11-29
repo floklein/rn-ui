@@ -30,7 +30,7 @@ description: See what changes when you move from @ui-sdk/react to React Native.
 
 ## Hardware Keyboards
 
-Each OS's own keyboard navigation reaches and presses every part: Full Keyboard Access on iOS, and Tab on Android. Components have no arrow-key navigation of their own, no Home, End or typeahead, no keyboard shortcuts and no keyboard focus trap, since React Native doesn't deliver key events to views. Escape closes a popup only where the OS routes it, as Android's back does. `interaction.focused` follows keyboard focus on Android only, and `interaction.hovered` needs React Native's W3C pointer events turned on.
+Each OS's own keyboard navigation reaches and presses every part: Full Keyboard Access on iOS, and Tab on Android. Components have no arrow-key navigation of their own, no Home, End or typeahead, no keyboard shortcuts and no keyboard focus trap, since React Native doesn't deliver key events to views. Escape closes a popup only where the OS routes it, as Android's back does. `interaction.focused` follows keyboard focus on Android only, except on a text field, where it's true while the field is being edited on both platforms, and `interaction.hovered` needs React Native's W3C pointer events turned on.
 
 ## Popups
 
