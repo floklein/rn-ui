@@ -116,7 +116,13 @@ const styles = StyleSheet.create({
   },
   remove: { alignSelf: "stretch", justifyContent: "center", width: 36 },
   actions: { flexDirection: "row", gap: 8 },
-  action: { padding: 8, borderRadius: 6, backgroundColor: "#f4f4f5" },
+  action: {
+    justifyContent: "center",
+    minHeight: 44,
+    padding: 8,
+    borderRadius: 6,
+    backgroundColor: "#f4f4f5",
+  },
 })
 
 export { Fixture }

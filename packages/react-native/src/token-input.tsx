@@ -183,7 +183,9 @@ function TokenInputToken(props: PartProps<typeof View, TokenInputTokenState>) {
         "aria-label": token
           ? `${token.label}, ${api.internal.describe(token)}`
           : undefined,
-        accessibilityActions: [{ name: "remove", label: "Remove" }],
+        accessibilityActions: api.internal.editable()
+          ? [{ name: "remove", label: "Remove" }]
+          : [],
         onAccessibilityAction: remove,
       },
       props

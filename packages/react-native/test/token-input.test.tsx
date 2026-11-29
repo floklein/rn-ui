@@ -289,6 +289,9 @@ describe("TokenInput", () => {
       />
     )
     expect(editor().props.editable).toBe(false)
+    expect(
+      screen.getByLabelText("Ada, mention").props.accessibilityActions
+    ).toEqual([])
     expect(editor().props.accessibilityState).toEqual(
       expect.objectContaining({ disabled: true })
     )
