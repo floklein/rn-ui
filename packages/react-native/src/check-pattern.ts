@@ -31,6 +31,7 @@ import {
  * A tooltip's triggers are its buttons, each named or described by its text.
  * A treegrid's rows are the buttons in its grid view, each read as one element.
  * A hover card's triggers are its links, which activating never opens.
+ * A tree's items are its buttons, its branches those with an expanded state.
  * A combobox that's a `TextInput` is checked as an editable one: typing
  * opens its list, which it does by typing a letter and taking it back out.
  * A command list is a `TextInput` combobox over an inline list that never
@@ -69,6 +70,7 @@ type NativePattern =
   | "toast"
   | "toolbar"
   | "tooltip"
+  | "tree"
   | "treegrid"
   | "trigger-menu"
   | "window-splitter"
@@ -398,7 +400,7 @@ async function checkContentFollows(
   return true
 }
 
-const articles = { disclosure: "a", accordion: "an" }
+const articles = { disclosure: "a", accordion: "an", treeview: "a" }
 
 // An accordion's open item that can't close turns disabled (APG accordion).
 // TalkBack offers expand or collapse from the expanded state alone, so on
@@ -1375,6 +1377,67 @@ async function listboxPattern(context: Context) {
   for (const option of optionsOf(context)) {
     requireName(context, option, "option")
   }
+  await checkActivationSelects(context, "APG listbox")
+}
+
+// Each item is its own element, named. A branch shows its items while it's
+// expanded, and with a selection, activating an item selects it (APG treeview).
+async function treePattern(context: Context) {
+  const items = context.withRole("button")
+  if (!items.length) {
+    context.problem(
+      context.root,
+      "has no button, so it has no items (APG treeview)."
+    )
+    return
+  }
+  for (const item of items) {
+    requireName(context, item, "tree item")
+  }
+  const branched = items.some(
+    (item) => typeof stateOf(item).expanded === "boolean"
+  )
+  if (branched && context.os === "ios") {
+    await checkExpandable(context, "treeview")
+  } else if (branched) {
+    await checkBranchActions(context)
+  }
+  await checkActivationSelects(context, "APG treeview")
+}
+
+// TalkBack opens a branch with its expand action, so on Android a branch
+// that only selects on activation, like with `expandOnPress={false}`, passes.
+async function checkBranchActions(context: Context) {
+  const branches = () =>
+    context
+      .withRole("button")
+      .filter((node) => typeof stateOf(node).expanded === "boolean")
+  for (const index of branches().keys()) {
+    const branch = () => branches()[index]
+    const actions: Action[] = stateOf(branch()).expanded
+      ? ["collapse", "expand"]
+      : ["expand", "collapse"]
+    for (const action of actions) {
+      if (!branch() || isDisabled(branch())) {
+        break
+      }
+      if (!actionsOf(branch()).includes(action)) {
+        context.problem(
+          branch(),
+          `has no ${action} action; TalkBack opens and closes a branch with it.`
+        )
+        break
+      }
+      if (
+        !(await checkContentFollows(context, branch, action, "APG treeview"))
+      ) {
+        break
+      }
+    }
+  }
+}
+
+async function checkActivationSelects(context: Context, apg: string) {
   for (const name of optionsOf(context).map(nameOf)) {
     const option = () =>
       optionsOf(context).find((node) => nameOf(node) === name)
@@ -1395,7 +1458,7 @@ async function listboxPattern(context: Context) {
     } else if (!isDisabled(before) && stateOf(after).selected !== true) {
       context.problem(
         after,
-        "isn't selected after the activate action; activating an option selects it (APG listbox)."
+        `isn't selected after the activate action; activating an option selects it (${apg}).`
       )
     }
   }
@@ -1843,6 +1906,7 @@ const patterns: Record<NativePattern, (context: Context) => Promise<void>> = {
   toast: toastPattern,
   toolbar: toolbarPattern,
   tooltip: tooltipPattern,
+  tree: treePattern,
   treegrid: treegridPattern,
   "trigger-menu": triggerMenuPattern,
   "window-splitter": adjustablePattern("window splitter"),
@@ -1861,8 +1925,13 @@ async function checkActions(context: Context) {
   for (const action of osActions[context.os]) {
     const elements = context.elements()
     for (const node of elements.filter((node) => hasAction(node, action))) {
-      // An earlier action can take this one away, like a field's expand from its list's button.
-      if (isDisabled(node) || !hasAction(node, action)) {
+      // An earlier action can take this one away, like a field's expand from its
+      // list's button, or remove the element, like a branch inside a collapsed one.
+      if (
+        isDisabled(node) ||
+        !hasAction(node, action) ||
+        !context.elements().includes(node)
+      ) {
         continue
       }
       // Content shown or hidden before it can move it among the elements.
