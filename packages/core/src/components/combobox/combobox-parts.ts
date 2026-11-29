@@ -201,7 +201,7 @@ const comboboxSlots = (slot: SlotFactory<ComboboxState, ComboboxApi>) => ({
     }),
     // A label that isn't a native one for the input, like a custom element, focuses it all the same.
     press({ api, el }) {
-      if (el instanceof HTMLLabelElement && el.control) {
+      if (el?.localName === "label" && (el as HTMLLabelElement).control) {
         return
       }
       api.focus()
@@ -445,7 +445,7 @@ const comboboxSlots = (slot: SlotFactory<ComboboxState, ComboboxApi>) => ({
     on: pressKeepsFocus,
     press({ api }) {
       api.clear({ reason: "clear-press" })
-      api.internal.inputElement()?.focus({ preventScroll: true })
+      api.internal.focusInput()
     },
   }),
 
@@ -618,7 +618,7 @@ const comboboxChips = /* @__PURE__ */ (() => ({
       on: pressKeepsFocus,
       press({ api, props }, event) {
         api.internal.remove(props.value, event)
-        api.internal.inputElement()?.focus({ preventScroll: true })
+        api.internal.focusInput()
       },
     }),
 

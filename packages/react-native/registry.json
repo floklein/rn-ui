@@ -718,7 +718,7 @@
       "file": "size-budget.json",
       "mirrors": ["size-budget.json"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
-      "why": "Budgets for @ui-sdk/react-native/primitive, switch, button, checkbox, collapsible, accordion, toggle, avatar, radio, rating, segmented-control, tabs, testing, input, textarea, password-input, otp-input, slider, color, color-picker, dialog, alert-dialog, popover, file-input, overlays, toast, select, async-options, text-match, autocomplete, listbox, tree and menu."
+      "why": "Budgets for @ui-sdk/react-native/primitive, switch, button, checkbox, collapsible, accordion, toggle, avatar, radio, rating, segmented-control, tabs, testing, input, textarea, password-input, otp-input, slider, color, color-picker, dialog, alert-dialog, popover, file-input, overlays, toast, select, async-options, text-match, autocomplete, listbox, tree, combobox and menu."
     },
     {
       "kind": "behavior",
@@ -1380,6 +1380,37 @@
       "mirrors": ["packages/core/src/components/timeline/timeline.ts"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
       "why": "measure() writes the count and indexes through timeline-order.ts (orderEvents), which has a native twin, instead of setting the CSS variables itself, and writes positions and size when it returns true."
+    },
+    {
+      "kind": "behavior",
+      "file": "packages/core/src/components/combobox/combobox-native.ts",
+      "mirrors": [
+        "packages/core/src/components/combobox/combobox-parts.ts",
+        "packages/core/src/components/combobox/combobox-api.ts"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "What the label, input, content, list, item, select-all, create, group-label and item-icon slots' bind orchestrate: the flags they set while mounted, the hidden list prepared for a value's label, an option's and the create option's registration with the engine (listbox-native.ts), the popup's layer and exit (popup-native.ts) with focus left in the input, the highlight announced while focus stays there, and focus back in the input after a screen reader chooses or escapes; what the input's input and keydown events and the trigger's press do on the web, from the TextInput's text, its return key and the press source (typeCombobox, submitCombobox, pressComboboxTrigger); and what the chips overflow's ResizeObserver decides, from widths the adapter measures (fitComboboxChips)."
+    },
+    {
+      "kind": "reroute",
+      "file": "packages/core/src/components/combobox/combobox-api.ts",
+      "mirrors": ["packages/core/src/components/combobox/combobox-api.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "internal.popupCore holds the popup's own internals, which popup-native.ts and the adapter's placement read; internal.enter is Enter's choice in the open list, which the native return key runs; the keyboard learns a create option is shown from its registration with the listbox, which the native create registers too, instead of its bound element; the controller's focus() calls focusPart instead of focusing the input. None of it changes the web."
+    },
+    {
+      "kind": "reroute",
+      "file": "packages/core/src/components/combobox/combobox-keyboard.ts",
+      "mirrors": ["packages/core/src/components/combobox/combobox-keyboard.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "Enter's choice in the open list is enter(event?), which the input's keydown calls after preventDefault and the native return key calls with no event; a highlighted link is found by its localName and href attribute instead of matches(), which the native stand-in for an option doesn't have. The web behaves the same."
+    },
+    {
+      "kind": "edit",
+      "file": "packages/core/src/components/combobox/combobox-parts.ts",
+      "mirrors": ["packages/core/src/components/combobox/combobox-parts.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The label's press checks for a native <label> by its localName instead of instanceof HTMLLabelElement, a global React Native doesn't have, so the press threw there."
     },
     {
       "kind": "behavior",
@@ -2602,6 +2633,67 @@
         }
       }
     },
+    "combobox": {
+      "entry": "packages/react-native/src/combobox.tsx",
+      "slots": {
+        "combobox.root": {
+          "needs": "nothing",
+          "reason": "Its bind makes a web component's root take part in a form (ElementInternals, restore, reset, a disabled fieldset) and names the input from the <label>s pointing at the element, none of which exists on native: a Field's label names the input through useFieldControl, and a disabled FieldSet reaches it through useInheritedDisabled."
+        },
+        "combobox.label": {
+          "covered": "packages/core/src/components/combobox/combobox-native.ts",
+          "reason": "Its bind marks the combobox labeled while it's mounted, which combobox-native.ts does, so the input takes the label as its name. Its press focuses the input through the controller's focus(), which goes through focusPart."
+        },
+        "combobox.input": {
+          "covered": "packages/core/src/components/combobox/combobox-native.ts",
+          "reason": "Its bind prepares the hidden list when only the items know the value's label, which combobox-native.ts does, writes the text into the <input>, which ComboboxInput's value prop follows, warns about a missing name, marks an input outside the content so a trigger beside it leaves the tab order (native keeps every Pressable in Android's keyboard order), and joins the sheet header, which is the sheet entry's (ticket 16). Its input event is the TextInput's onChangeText, which typeCombobox hands to typed. Its keydown takes arrow keys, Enter, Tab, Backspace and the arrows toward the chips, which React Native never reports from a TextInput: the return key's onSubmitEditing runs submitCombobox, which runs Enter's choice through the keyboard's enter, Android's expand and collapse actions open and close the list, and keyboard focus reaches the items and chips as their own elements. Its focusout closes the list, which native leaves to an outside press, back and VoiceOver's escape. aria-activedescendant has no native counterpart: while focus stays in the input, combobox-native.ts announces the highlighted item through listbox-native.ts."
+        },
+        "combobox.trigger": {
+          "covered": "packages/core/src/components/combobox/combobox-native.ts",
+          "reason": "Its pointerdown and mousedown keep focus in the input, which a touch on a Pressable never takes; its keydown opens the list at its first or last item on the arrow keys, which React Native never reports; its press goes through pressComboboxTrigger, which moves a screen reader's focus to the selected item or the first, as a touch screen reader's tap does on the web."
+        },
+        "combobox.content": {
+          "covered": "packages/core/src/components/combobox/combobox-native.ts",
+          "reason": "Its bind shows the list: the layer, focus left in the input as it opens and the exit, which popup-native.ts and combobox-native.ts restate, with focus moved into the list after a screen reader's press on the trigger and back to the input when a screen reader chooses or escapes, and its placement against the chips or the input, which placement-native.ts computes from the boxes packages/react-native/src/placement.ts measures. It settles whether the list is empty a microtask after it mounts, which combobox-native.ts does. It loads more when the list scrolls near its end, which needs the app's own ScrollView on native, so only the highlight reaching the last item calls onLoadMore. The sheet presentation is the sheet entry's (ticket 16). Its keydown takes the list's keys while a screen reader moved focus there, which React Native never reports; its pointerdown keeps focus in the input. Its connect registers the element for Escape's ownership, which native has no element for."
+        },
+        "combobox.list": {
+          "covered": "packages/core/src/components/combobox/combobox-native.ts",
+          "reason": "Its bind marks the combobox listed while it's mounted, which combobox-native.ts does."
+        },
+        "combobox.item": {
+          "covered": "packages/core/src/foundation/lists/listbox-native.ts",
+          "reason": "Its bind registers the option with the listbox engine, which combobox-native.ts does with the stand-in listbox-native.ts makes, sorted by the order twin; the adapter passes the option's text as its label, where the DOM host reads the element's text. Its pointermove highlights under a mouse and its pointerdown and mousedown keep focus in the input, none of which a touch does; an option's Pressable takes focus from Android's keyboard, which highlights it."
+        },
+        "combobox.item-text": {
+          "needs": "nothing",
+          "reason": "Its bind writes the marked segments into a web component's element, which native never needs: ComboboxItemText renders from its state's segments in a Text."
+        },
+        "combobox.item-indicator": {
+          "needs": "nothing",
+          "reason": "Its bind starts the web's enter animation as an option turns selected; on native the indicator's presence is the adapter's, with startingStyle in its state."
+        },
+        "combobox.group-label": {
+          "covered": "packages/core/src/components/combobox/combobox-native.ts",
+          "reason": "Its bind lists the group's key among the labeled groups while it's mounted, which combobox-native.ts does, so the group is named by its label."
+        },
+        "combobox.empty": {
+          "needs": "nothing",
+          "reason": "Its bind stashes a web component's message while the list has items, which ComboboxEmpty does by rendering its children only while its state says empty."
+        },
+        "combobox.clear": {
+          "needs": "nothing",
+          "reason": "Its pointerdown and mousedown keep focus in the input, which a touch on a Pressable never takes."
+        },
+        "combobox.arrow": {
+          "covered": "packages/core/src/foundation/popups/placement-native.ts",
+          "reason": "Its bind asks for a placement check, so an arrow that binds late points at the input; the adapter measures the arrow with the content on every check, and placement-native.ts places it."
+        },
+        "combobox.form-input": {
+          "needs": "nothing",
+          "reason": "Its bind writes the value into a hidden <input> for a form, which native has none of: name and form are left out of the native types, and the app reads the value from onValueChange."
+        }
+      }
+    },
     "tree": {
       "entry": "packages/react-native/src/tree.tsx",
       "slots": {
@@ -2673,7 +2765,7 @@
       }
     }
   },
-  "pending": ["combobox", "menubar", "token-input"],
+  "pending": ["menubar", "token-input"],
   "exemptions": [
     {
       "component": "switch",
@@ -3226,6 +3318,24 @@
       "example": "form",
       "feature": "Form submission and reset",
       "reason": "Native has no forms: the app reads values from change callbacks."
+    },
+    {
+      "component": "combobox",
+      "example": "form",
+      "feature": "Form submission and reset",
+      "reason": "Native has no forms: name, form and required are left out of the native types, and the app reads the value from onValueChange."
+    },
+    {
+      "component": "combobox",
+      "example": "presentation",
+      "feature": "Presenting as a sheet",
+      "reason": "The sheet presentation is the /sheet entry (ticket 16); without it the list presents as a popover."
+    },
+    {
+      "component": "combobox",
+      "example": "rtl",
+      "feature": "A direction for part of the screen",
+      "reason": "React Native has one direction for the whole app, from I18nManager."
     },
     {
       "component": "menu",

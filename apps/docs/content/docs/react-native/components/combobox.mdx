@@ -1,0 +1,641 @@
+---
+title: Combobox
+description: Search a list of options and choose one or several values.
+---
+
+Use a Combobox when people need to find a choice by typing. Start with an input and a list, then add chips, server results, or the option to create something new as you need them. It handles filtering, placing the list against the input and what screen readers hear. You provide the parts and styles.
+
+<ComponentExample
+  name="combobox/demo"
+  caption="Type “sv” to find SvelteKit, then tap it to choose it."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/react-native @ui-sdk/core
+```
+
+The list renders in the [`OverlayHost`](../installation#wrap-your-app) that wraps your app, so the keyboard stays up while it shows; without one, it renders in place and warns in development.
+
+## Composition
+
+Use the following composition to build a `Combobox`:
+
+```text
+Combobox
+├── ComboboxLabel
+├── ComboboxInput
+├── ComboboxTrigger
+└── ComboboxContent
+    ├── ComboboxEmpty
+    └── ComboboxList
+        ├── ComboboxItem
+        │   └── ComboboxItemIndicator
+        └── ComboboxItem
+```
+
+`ComboboxInput` renders a `TextInput`, `ComboboxItem`, `ComboboxTrigger`, `ComboboxClear`, `ComboboxCreate`, `ComboboxSelectAll` and `ComboboxChipRemove` a `Pressable`, `ComboboxLabel`, `ComboboxItemText`, `ComboboxGroupLabel` and `ComboboxChipsOverflow` a `Text`, `ComboboxValue` no view of its own, and the other parts a `View`. Text inside a `Pressable` or `View` part goes in a `Text` you write. The content renders in the `OverlayHost`, so context from your own provider placed between `Combobox` and `ComboboxContent` doesn't reach it: put it above your app's `OverlayHost` or inside the content. The library's own context does reach it.
+
+## Usage
+
+Import the parts and put them together. The content is placed for you, so give it a size and a look, not a position:
+
+```tsx
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxLabel,
+  ComboboxList,
+} from "@ui-sdk/react-native/combobox"
+import { StyleSheet, Text } from "react-native"
+
+function Example() {
+  return (
+    <Combobox>
+      <ComboboxLabel>Fruit</ComboboxLabel>
+      <ComboboxInput placeholder="Choose a fruit…" style={styles.input} />
+      <ComboboxContent style={styles.content}>
+        <ComboboxList>
+          <ComboboxItem value="apple" label="Apple">
+            <Text>Apple</Text>
+          </ComboboxItem>
+          <ComboboxItem value="banana" label="Banana">
+            <Text>Banana</Text>
+          </ComboboxItem>
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  )
+}
+
+const styles = StyleSheet.create({
+  input: { minHeight: 44, paddingHorizontal: 12, borderWidth: 1 },
+  content: { width: 240, padding: 4, backgroundColor: "#ffffff" },
+})
+
+export { Example }
+```
+
+An item's label is its text, read from the `Text` inside it, or its `label` when it holds more than the words to match. Choosing it makes its value the combobox's value and puts its label in the input.
+
+## Autocomplete vs Combobox
+
+Both filter a list as you type. They differ in what the value is.
+
+- **Autocomplete**: the value is the text. Suggestions help fill it in, and anything typed is valid.
+- **Combobox**: the value is an option from the list. Use it for a country, an assignee or a set of labels.
+
+## Disabled
+
+A disabled combobox can't be edited or changed. A read-only one shows its value but doesn't open or take changes; React Native reads a read-only input as disabled on Android and single-line iOS. A disabled option can't be chosen.
+
+<ComponentExample
+  name="combobox/disabled"
+  caption="Billing country is disabled and Shipping from is read-only. Open Shipping to: Denmark can't be chosen."
+/>
+
+## Clear and Trigger
+
+`ComboboxClear` clears both the selection and the text. It shows while either has a value. Deleting all the text clears a single selection right away. `ComboboxTrigger` opens the list without typing; give it a label that says what it opens. A tap on the input opens the list too, as a click does on the web. When a screen reader presses the trigger, VoiceOver or TalkBack moves to the selected option, or the first.
+
+<ComponentExample
+  name="combobox/clear"
+  caption="Choose a framework, then tap the clear button. The selection and text clear, and the log shows each change."
+/>
+
+## Auto Highlight
+
+Add `autoHighlight` to highlight the first match while typing, so the return key chooses it. With `autoHighlight="always"`, opening the list also highlights the selected item, or the first. A highlight it placed follows the list as items arrive.
+
+<ComponentExample
+  name="combobox/auto-highlight"
+  caption="Type “sw” and press return. The first matching country is already highlighted."
+/>
+
+## Highlight Matches
+
+`ComboboxItemText`'s state splits its text into `segments`, marking what the input's text matched, ignoring case and accents in the current locale, so you can render matches bold. Without string content, it shows the item's label.
+
+<ComponentExample
+  name="combobox/highlight"
+  caption="Type “an”. Matching letters are bold while each country keeps its own spelling."
+/>
+
+## Filter and Keywords
+
+`filter` accepts `"contains"` (the default), `"startsWith"`, a function of the item and the text, or `false` for results a server already filtered. A function can return a score, and items you pass as `items` then sort by it, best first. Use `keywords` for text that should match without appearing in the label.
+
+<ComponentExample
+  name="combobox/filter"
+  caption="Type “an” and switch the filter between Contains and Starts with, or type “deutschland” to find Germany through a keyword."
+/>
+
+## Groups
+
+Use `ComboboxGroup` and `ComboboxGroupLabel` to name groups. Filtering hides empty groups. `ComboboxSeparator` adds a visual break, hidden from screen readers.
+
+<ComponentExample
+  name="combobox/groups"
+  caption="Type “chic”. Chicago remains in Americas; groups with no match disappear."
+/>
+
+## Icons
+
+`ComboboxItemIcon` keeps an icon out of the item's label and what filtering matches. `ComboboxValueIcon` shows the selected item's icon beside the input, for a single selection. `mirror` flips an icon when the app runs right to left.
+
+<ComponentExample
+  name="combobox/icons"
+  caption="Choose Done. Its icon shows beside the input as well as in the list."
+/>
+
+## Custom Items
+
+Show useful context beside a label, such as a username. Set `label` so filtering and the input use the intended text, and put extra search terms in `keywords`.
+
+<ComponentExample
+  name="combobox/custom-items"
+  caption="Search for a person's name or username. Choosing one puts their name in the input."
+/>
+
+## Items as Data
+
+Map an array into parts to write each item yourself, or pass it to `items` and leave out the list's children: `items` holds strings, items, groups and separators, typed with `ListData`. Items can change while the list is open; the selection and the highlight stay on their items.
+
+```tsx
+const fruits = [
+  { value: "apple", label: "Apple" },
+  { value: "cherry", label: "Cherry", keywords: ["red"] },
+  { type: "group", label: "Citrus", items: [{ value: "lemon", label: "Lemon" }] },
+]
+
+<Combobox items={fruits}>
+  <ComboboxInput aria-label="Fruit" />
+</Combobox>
+```
+
+## Recent Items
+
+`emptyItems` shows instead of `items` while the input is empty. Render the list from its state's `items` so it follows the collection that shows.
+
+<ComponentExample
+  name="combobox/recent"
+  caption="Open the empty input to see Recent. Start typing to search every country."
+/>
+
+## Multiple
+
+Add `multiple` to make the value an array. Choosing an option toggles it, keeps the list open and empties the input. Backspace in the empty input removes the last chip. Put `ComboboxValue` and the input inside `ComboboxChips`, then render each value as a `ComboboxChip` with a `ComboboxChipRemove`. Add `keepQuery` to choose several matches without retyping. Supply `itemToLabel` for values whose items haven't rendered yet.
+
+<ComponentExample
+  name="combobox/multiple"
+  caption="Choose several frameworks. Remove one with its chip's button."
+/>
+
+## Select All
+
+`ComboboxSelectAll` toggles every matching, enabled option. Inside a group, it affects only that group. It reads as mixed while some of its options are selected.
+
+<ComponentExample
+  name="combobox/select-all"
+  caption="Open the list and choose a group's select-all option. Type to narrow the matches, then use the main one on those."
+/>
+
+## Chips That Collapse
+
+Add `ComboboxChipsOverflow` among the chips to keep them on one line. It measures which chips fit beside the input's `minWidth`, hides the rest, and its state has their `count` and `labels`. It reads the input's `minWidth` and the chips' padding, border and gap from a plain style, not from a function of state or a `className`. `ComboboxValue`'s `maxLabels` summarizes the selection as text.
+
+<ComponentExample
+  name="combobox/chips-overflow"
+  caption="Add or remove countries. Chips that no longer fit are replaced by a count."
+/>
+
+## Max Selected
+
+`maxSelected` limits a multiple selection. Once it's reached, the other options are disabled, and their state's `maxReached` says why.
+
+<ComponentExample
+  name="combobox/max-selected"
+  caption="Choose a third label. The other labels can't be chosen until you remove one."
+/>
+
+## Create Option
+
+`ComboboxCreate` offers the text when no label matches it exactly and it's at least `minLength` long. Its text defaults to `Create “…”`, and the return key chooses it when nothing else is highlighted. `onCreate` saves it; return a promise for work that takes time, and its state's `pending` and `error` follow it. Creating doesn't change the selection: add the new item and select it after saving.
+
+<ComponentExample
+  name="combobox/create"
+  caption="Type a new label and choose Create. It becomes a chip after saving; a label longer than 20 characters shows an error."
+/>
+
+## Custom Value
+
+Use `allowCustomValue` when suggestions are optional. Text that matches nothing becomes the value when the return key is pressed with nothing highlighted, or when the list closes.
+
+<ComponentExample
+  name="combobox/custom-value"
+  caption="Type a job title that isn't suggested, then press return. The text becomes the value."
+/>
+
+## Input in the Popup
+
+The input can live inside the content, opened by a button showing the current value. Anchor the content to that button with `anchor`.
+
+<ComponentExample
+  name="combobox/popup"
+  caption="Tap Country to open the search field inside the list, then choose a country."
+/>
+
+## Async Search
+
+Use `filter={false}` when your server filters the items. Send `onQueryChange` to your loader, and pass its items and status to `Combobox`. `useAsyncOptions` from `@ui-sdk/react-native/async-options` drops stale requests. `ComboboxStatus` and `ComboboxEmpty` show loading, error and empty messages; without a status, the combobox announces the result count once typing pauses.
+
+<ComponentExample
+  name="combobox/async"
+  caption="Replace “the” with another movie title. The status shows the search, then the results."
+/>
+
+## Load More
+
+`onLoadMore` runs when the highlight reaches the last option, once per page and not while a page loads. The list's `ScrollView` is yours, so scrolling near its end calls nothing: load the next page from its `onScroll`, or a `FlatList`'s `onEndReached`, too.
+
+<ComponentExample
+  name="combobox/infinite"
+  caption="Open the movies and scroll to the last result. Another page loads."
+/>
+
+## Virtualized
+
+Supply `items` so filtering knows about every option, even when only a few rows render. Render the list's state `items` in a `FlatList`, and give each item its `index` in the full list.
+
+<ComponentExample
+  name="combobox/virtualized"
+  caption="Search 10,000 items. Only the rows on screen render."
+/>
+
+## Long Lists
+
+Cap the content's height with its state's `availableHeight` and put the list in a `ScrollView` with `keyboardShouldPersistTaps="handled"`, so the first tap on an option chooses it instead of closing the keyboard.
+
+## Placement
+
+The content opens on `side` of the input, or of `ComboboxChips` around it, `"bottom"` by default, lined up with its start by `align`. It flips when there isn't room and shifts to stay on screen; `sideOffset`, 4 by default, sets the gap. It's placed before its first frame and measured again while open, so it follows the keyboard. `anchor` places it against another view. `ComboboxArrow` points at the input. [Popover](./popover#placement) describes placement in full.
+
+<ComponentExample
+  name="combobox/positioning"
+  caption="Pick a side and an alignment, then open the list."
+/>
+
+## Closing
+
+Choosing an option closes a single combobox's list with the `"item-press"` reason. Closing with text nobody chose puts the value's label back, unless `allowCustomValue` keeps the text. It also closes when:
+
+- something outside it is pressed, with `"outside-press"`;
+- Android's back button or gesture is used, with `"back"`;
+- VoiceOver's escape gesture, a two-finger Z, is made, with `"escape-key"`.
+
+Set `dismissible={false}` to refuse those, and ask in `onDismissAttempt`. Focus leaving the input doesn't close the list on native.
+
+## Focus
+
+Focus stays in the input while the list opens and filters, so the keyboard stays up. While it does, VoiceOver and TalkBack say the highlighted option as typing moves it, where the web points `aria-activedescendant` at it. An option's selected state is the committed value, never the highlight. A screen reader's press on `ComboboxTrigger` moves it to the selected option, or the first, and choosing one or the escape gesture moves it back to the input. The controller's `focus()` and a press on `ComboboxLabel` start editing the input.
+
+## Controlled
+
+The selection, the text and the list have separate values: `value` with `onValueChange`, `query` with `onQueryChange`, and `open` with `onOpenChange`. Control only the ones you need. Call `details.cancel()` in a callback to refuse the change.
+
+<ComponentExample
+  name="combobox/controlled"
+  caption="Type, choose, or use the buttons. The log shows each value, text and open change with its reason."
+/>
+
+## Controller
+
+`createComboboxController()` reads and sets the value and the text, opens and closes the list, and focuses the input from outside it.
+
+<ComponentExample
+  name="combobox/controller"
+  caption="Use the buttons to drive the combobox from outside."
+/>
+
+## Animation
+
+The content leaves through `onExit`, as in [Dialog](./dialog#animation): it stays on screen until you call `done`, or two seconds pass. Its state's `transformOrigin` is the point facing the input.
+
+<ComponentExample
+  name="combobox/animation"
+  caption="Open and close the list. It fades in, and fades out as it closes."
+/>
+
+## Custom Rendering
+
+Every part takes `render`, an element or a function of the native props, the part's state and `{ pressed, hovered, focused }`.
+
+<ComponentExample
+  name="combobox/custom-rendering"
+  caption="Open the list. Each option renders through its own component."
+/>
+
+## Styling
+
+Style each part with a function of its state, like `(state) => [styles.item, state.highlighted && styles.highlighted]`. Each part receives the fields listed under [Part State](#part-state).
+
+## Part State
+
+### ComboboxLabel [#part-state-comboboxlabel]
+
+It has no fields of its own: style it as the input it names.
+
+<PartStateTable
+  component="combobox"
+  part="label"
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxInputState"
+/>
+
+### ComboboxInput [#part-state-comboboxinput]
+
+<PartStateTable
+  component="combobox"
+  part="input"
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxInputState"
+/>
+
+### ComboboxTrigger [#part-state-comboboxtrigger]
+
+<PartStateTable
+  component="combobox"
+  part="trigger"
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxTriggerState"
+/>
+
+### ComboboxClear [#part-state-comboboxclear]
+
+<PartStateTable
+  component="combobox"
+  part="clear"
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxClearState"
+/>
+
+### ComboboxContent [#part-state-comboboxcontent]
+
+<PartStateTable
+  component="combobox"
+  part="content"
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxContentState"
+/>
+
+With `startingStyle` and `endingStyle`, described under [Animation](#animation), and what placement measured, undefined until it's first placed: `side`, `align`, `anchorWidth`, `anchorHeight`, `availableWidth`, `availableHeight`, `transformOrigin` and `arrowOffset`, as on [Popover's content](./popover#part-state-popovercontent).
+
+### ComboboxList [#part-state-comboboxlist]
+
+<PartStateTable
+  component="combobox"
+  part="list"
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxContentState"
+/>
+
+### ComboboxItem [#part-state-comboboxitem]
+
+<PartStateTable
+  component="combobox"
+  part="item"
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxItemState"
+/>
+
+### ComboboxItemText [#part-state-comboboxitemtext]
+
+<PartStateTable
+  component="combobox"
+  part="item-text"
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxItemTextState"
+/>
+
+### ComboboxItemIndicator [#part-state-comboboxitemindicator]
+
+<PartStateTable
+  component="combobox"
+  part="item-indicator"
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxItemIndicatorState"
+/>
+
+### ComboboxItemIcon [#part-state-comboboxitemicon]
+
+<PartStateTable
+  component="combobox"
+  part="item-icon"
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxItemIconState"
+/>
+
+### ComboboxSelectAll [#part-state-comboboxselectall]
+
+<PartStateTable
+  component="combobox"
+  part="select-all"
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxSelectAllState"
+/>
+
+### ComboboxCreate [#part-state-comboboxcreate]
+
+<PartStateTable
+  component="combobox"
+  part="create"
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxCreateState"
+/>
+
+### ComboboxEmpty [#part-state-comboboxempty]
+
+<PartStateTable
+  component="combobox"
+  part="empty"
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxEmptyState"
+/>
+
+### ComboboxStatus [#part-state-comboboxstatus]
+
+<PartStateTable
+  component="combobox"
+  part="status"
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxStatusState"
+/>
+
+### ComboboxValue [#part-state-comboboxvalue]
+
+<PartStateTable
+  component="combobox"
+  part="value"
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxValueState"
+/>
+
+### ComboboxChips [#part-state-comboboxchips]
+
+It has no fields of its own: style it as the input it holds.
+
+<PartStateTable
+  component="combobox"
+  part="chips"
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxInputState"
+/>
+
+### ComboboxChip [#part-state-comboboxchip]
+
+<PartStateTable
+  component="combobox"
+  part="chip"
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxChipState"
+/>
+
+### ComboboxChipRemove [#part-state-comboboxchipremove]
+
+<PartStateTable
+  component="combobox"
+  part="chip-remove"
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxClearState"
+/>
+
+### ComboboxChipsOverflow [#part-state-comboboxchipsoverflow]
+
+<PartStateTable
+  component="combobox"
+  part="chips-overflow"
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxChipsOverflowState"
+/>
+
+### ComboboxArrow [#part-state-comboboxarrow]
+
+<PartStateTable
+  component="combobox"
+  part="arrow"
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxArrowState"
+/>
+
+With `side`, `align` and `arrowClamped`, as on [Popover's arrow](./popover#part-state-popoverarrow).
+
+## API Reference
+
+Props and callbacks are the same as below, as React Native props. Each part also takes its host's props.
+
+### Combobox
+
+`name`, `form`, `required` and `container` don't exist on native, which has no forms or DOM containers, and neither does `modal`: the list never takes the keyboard from the input. `presentation="sheet"` and `"auto"` present as the list until the sheet entry is imported.
+
+<TypeTable
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxOptions"
+  omit={["container", "name", "form", "required", "modal"]}
+/>
+
+### ComboboxContent
+
+`anchor` takes a view or a point in window coordinates.
+
+<TypeTable
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxContentProps"
+  omit={["container"]}
+/>
+
+`onExit` is described under [Animation](#animation).
+
+### ComboboxItem
+
+<TypeTable
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxItemProps"
+/>
+
+### ComboboxCreate
+
+<TypeTable
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxCreateProps"
+/>
+
+### ComboboxValue
+
+<TypeTable
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxValueProps"
+/>
+
+### Reasons
+
+`details.reason` says why the value changed. `"escape-key"`, `"reset"` and `"restore"` never happen on native:
+
+<ReasonTable
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxValueChangeReason"
+/>
+
+Why the text changed. `"focus-out"`, `"window-blur"`, `"swipe"` and `"reset"` never happen on native:
+
+<ReasonTable
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxQueryChangeReason"
+/>
+
+And why the list opened or closed. `"focus-out"`, `"window-blur"` and `"swipe"` never happen on native:
+
+<ReasonTable
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxOpenChangeReason"
+/>
+
+### Controller
+
+Create one with `createComboboxController()` and pass it as `controller`. Its `focus()` starts editing the input.
+
+<ControllerTable
+  path="../../packages/core/src/components/combobox/combobox.ts"
+  name="ComboboxController"
+/>
+
+### Events
+
+| Prop                   | On               | Receives                                                      |
+| ---------------------- | ---------------- | ------------------------------------------------------------- |
+| `onValueChange`        | `Combobox`       | `(value, details)`: the new value, and the [reason](#reasons) |
+| `onQueryChange`        | `Combobox`       | `(query, details)`: the new text, and the [reason](#reasons)  |
+| `onOpenChange`         | `Combobox`       | `(open, details)`: the new state, and the [reason](#reasons)  |
+| `onOpenChangeComplete` | `Combobox`       | `(open)`, as described under [Animation](#animation)          |
+| `onHighlight`          | `Combobox`       | `(value, { index })`: the highlighted option and its row      |
+| `onLoadMore`           | `Combobox`       | `()`, when the highlight reaches the last option              |
+| `onDismissAttempt`     | `Combobox`       | `({ reason })`, when a dismissal was refused                  |
+| `onCreate`             | `ComboboxCreate` | `(query)`: the text to create from                            |
+
+## Accessibility
+
+The input has the combobox role and an expanded state, which TalkBack can expand and collapse, and it's named by `ComboboxLabel`, a [Field](./field)'s label or its own `aria-label`. TalkBack announces it as a combo box; React Native gives iOS no combo box trait, so VoiceOver reads it as a text field. Each option is its own element, a button selected while its value is the combobox's value; React Native has no option role. A chip carries its value's label, and its remove button needs its own `aria-label`. Removing a chip announces it and sends focus back to the input, as Clear does. A separator, an item indicator and an icon are hidden from screen readers.
+
+### Keyboard
+
+With a hardware keyboard, with iOS Full Keyboard Access or on Android:
+
+| Key    | Does                                                                                                   |
+| ------ | ------------------------------------------------------------------------------------------------------ |
+| Tab    | Moves from the input to the options, the chips and the other controls; Android skips a disabled one    |
+| Return | In the input, chooses the highlighted option, or the one whose label is the text, or the create option |
+| Space  | Chooses an option, or presses a chip's remove button, that has focus                                   |
+
+Backspace in an empty input removes the last chip, from the on-screen keyboard and from iOS's hardware keyboard; Android doesn't report a hardware Backspace in an empty `TextInput`. Arrow keys don't move the highlight from the input or between chips: React Native doesn't report them from a `TextInput`.
