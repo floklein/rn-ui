@@ -297,7 +297,12 @@ function NavigationMenuItem({
   ...props
 }: PartProps<typeof View, NavigationMenuItemState> & { value?: string }) {
   const generated = React.useId()
-  return usePart(navigationMenu, "item", { value: value ?? generated }, props)
+  return usePart(
+    navigationMenu,
+    "item",
+    { value: value ?? generated },
+    props as Record<string, unknown>
+  )
 }
 
 /**
@@ -435,7 +440,7 @@ function ContentPart({
       keepMounted,
       hiddenUntilFound,
     },
-    props
+    props as Record<string, unknown>
   )
   return <InContentContext value>{element}</InContentContext>
 }
@@ -692,18 +697,13 @@ function NavigationMenuIndicator(
       menu.laidOut.delete(update)
     }
   })
-  return usePart(
-    navigationMenu,
-    "indicator",
-    {},
-    {
-      ...props,
-      ...withState<
-        NavigationMenuIndicatorCoreState,
-        Partial<NavigationMenuIndicatorState>
-      >(props, () => ({ ...box })),
-    }
-  )
+  return usePart(navigationMenu, "indicator", {}, {
+    ...props,
+    ...withState<
+      NavigationMenuIndicatorCoreState,
+      Partial<NavigationMenuIndicatorState>
+    >(props, () => ({ ...box })),
+  } as Record<string, unknown>)
 }
 
 type ActiveItem = Omit<
