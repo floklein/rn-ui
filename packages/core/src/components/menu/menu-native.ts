@@ -100,17 +100,13 @@ function joinMenubar(part: Part<any, MenuApi>) {
 const barTriggers = new WeakMap<MenubarApi, Set<Part<any, MenuApi>>>()
 
 /**
- * Presses the menubar's trigger under `at`, a point in window coordinates,
- * as a press on another trigger does on the web while one of its menus is
- * open over the screen. Returns whether a trigger was there.
+ * The trigger of a menubar under `at`, a point in window coordinates, for a
+ * press there while one of its menus covers the screen, which the web's
+ * press reaches the trigger with. Press it with `pressMenuTrigger`.
  * @experimental
  */
-function pressMenubarAt(
-  menubar: MenubarApi,
-  at: { x: number; y: number },
-  source: ChangeSource
-) {
-  const part = [...(barTriggers.get(menubar) ?? [])].find((trigger) => {
+function menubarTriggerAt(menubar: MenubarApi, at: { x: number; y: number }) {
+  return [...(barTriggers.get(menubar) ?? [])].find((trigger) => {
     const box = nativeHost()?.box(trigger)
     return (
       !!box &&
@@ -120,10 +116,6 @@ function pressMenubarAt(
       at.y <= box.top + box.height
     )
   })
-  if (part) {
-    pressMenuTrigger(part, source)
-  }
-  return !!part
 }
 
 // A touch opens the menu with focus on the menu itself, as a pointer press
@@ -242,4 +234,4 @@ const menuNative: NativeBehavior<MenuApi> = {
     keyWhileBound(part.store, "groupLabels", part.props.group),
 }
 
-export { menuNative, openMenuContext, pressMenubarAt, pressMenuTrigger }
+export { menubarTriggerAt, menuNative, openMenuContext, pressMenuTrigger }

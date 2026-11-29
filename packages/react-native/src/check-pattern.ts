@@ -1643,10 +1643,8 @@ async function menuPattern(context: Context) {
   }
 }
 
-// The menu a button opens: focus moves in, its items are named, checkbox and
-// radio items check, a submenu opens, an action closes it with focus back,
-// and back or escape close it. `inBar` tells a menubar's triggers apart from
-// the menu's items.
+// `inBar` tells a menubar's triggers, which are menu items too, apart from
+// the menu's own items.
 async function checkMenu(
   context: Context,
   button: () => HostNode,

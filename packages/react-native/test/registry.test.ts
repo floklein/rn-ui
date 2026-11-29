@@ -44,7 +44,7 @@ describe("the registry's parity check", () => {
 
   test("fails when a component leaves pending with no native entry", () => {
     const file = registryFile((copy) => {
-      copy.pending = copy.pending.filter((name: string) => name !== "menubar")
+      delete copy.components.menubar
     })
     const { status, stderr } = run(["parity", "--registry", file])
     expect(stderr).toContain("menubar has no native entry and isn't pending")

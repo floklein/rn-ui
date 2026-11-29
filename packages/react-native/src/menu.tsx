@@ -1,8 +1,8 @@
 import type { ChangeSource } from "@ui-sdk/core"
 import {
+  menubarTriggerAt,
   menuNative,
   openMenuContext,
-  pressMenubarAt,
   pressMenuTrigger,
 } from "@ui-sdk/core/native"
 import {
@@ -193,11 +193,13 @@ function Menu({ children, ...options }: MenuProps) {
           outlet={outlet}
           modal={(options.modal ?? menubar?.state.modal) !== false}
           pressOutside
-          pressThrough={
-            menubar
-              ? (at) => pressMenubarAt(menubar.api, at, pressSource())
-              : undefined
-          }
+          pressThrough={(at) => {
+            const trigger = menubar && menubarTriggerAt(menubar.api, at)
+            if (trigger) {
+              pressMenuTrigger(trigger, pressSource())
+            }
+            return !!trigger
+          }}
         />
       </OutletContext.Provider>
     </HandleScope>
