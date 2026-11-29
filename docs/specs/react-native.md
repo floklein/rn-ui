@@ -442,6 +442,7 @@ Every difference the resolutions record, by subject.
 
 - One direction for the whole app, with none for part of the screen ([How direction and locale are read on native][direction]).
 - Hermes's `Intl` has no `Intl.Locale` and no `formatRange`. The first day of the week comes from the locale tag's region, so a tag with no region, like `"en"`, starts on Monday where a browser maximizes it to `en-US` and starts on Sunday; a range of dates, like the heading of two months, is written as its two dates, "October 2026 – November 2026" where the web writes "October – November 2026" (twins `week.native.ts` and `format.native.ts`, ticket 102).
+- On iOS, Hermes's `Intl.NumberFormat` with `style: "unit"` picks the unit itself: Waterfall's times read "0.2s" where Android and the web read "200 ms", and a `format` asking for milliseconds still gets seconds (ticket 117).
 - The agent layer sees only the library's components and parts; an app's own `Pressable` is invisible to it ([What the agent layer reads and drives on native][agent]).
 - Agent marks are props, plus a wrapper for a region that isn't a part ([What the agent layer reads and drives on native][agent]).
 

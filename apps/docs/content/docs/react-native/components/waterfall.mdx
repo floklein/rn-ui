@@ -341,7 +341,7 @@ Why the selection changed:
 
 ## Accessibility
 
-Neither OS has a treegrid or a row role. The waterfall is a `View` with the `grid` role, named with `aria-label`, and each row a button read as one element: its span's name, its cells, then its bar's times, like "Starts at 120 ms, lasts 340 ms". The selected row reads as selected, and a span with children as expanded or collapsed, with expand and collapse actions. Cells have no role of their own, and the axis, its ticks and the indicator are hidden from both screen readers. A row's level and its place among its siblings aren't announced, so say the nesting in a label when it matters. Times are formatted with `Intl` in the device's language, or `locale`.
+Neither OS has a treegrid or a row role. The waterfall is a `View` with the `grid` role, named with `aria-label`, and each row a button read as one element: its span's name, its cells, then its bar's times, like "Starts at 120 ms, lasts 340 ms". The selected row reads as selected, and a span with children as expanded or collapsed, with expand and collapse actions. Cells have no role of their own, and the axis, its ticks and the indicator are hidden from both screen readers. A row's level and its place among its siblings aren't announced, so say the nesting in a label when it matters. Times are formatted with `Intl` in the device's language, or `locale`. On iOS, Hermes picks the unit of a time itself, so a bar reads "Starts at 0.2s" where Android and the web say "200 ms", whatever unit a `format` asks for.
 
 ### Keyboard
 

@@ -18,10 +18,10 @@ test("the platform tree: each row is one button read with its span's label and i
     const row = tree.get("document")
     assert.ok(row, "the document row isn't in the tree")
     assert.equal(row.role, "button")
-    assert.match(row.label, /GET \/.*Starts at 0 ms, lasts 1 sec/)
+    assert.match(row.label, /GET \/.*Starts at 0 ?m?s, lasts 1 ?s/)
     assert.match(
       tree.get("asset-1")?.label ?? "",
-      /GET \/asset-1\.png.*Starts at 200 ms, lasts 300 ms/
+      /GET \/asset-1\.png.*Starts at (200 ms|0\.2 ?s), lasts (300 ms|0\.3 ?s)/
     )
   })
   await pressIndicator()
