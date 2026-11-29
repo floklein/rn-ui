@@ -482,7 +482,7 @@
   "@ui-sdk/react-native/slider": 21256,
   "@ui-sdk/react-native/switch": 14121,
   "@ui-sdk/react-native/tabs": 21516,
-  "@ui-sdk/react-native/testing": 10170,
+  "@ui-sdk/react-native/testing": 10834,
   "@ui-sdk/react-native/text-match": 1285,
   "@ui-sdk/react-native/textarea": 14546,
   "@ui-sdk/react-native/time-input": 22063,
