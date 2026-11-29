@@ -1,0 +1,151 @@
+---
+title: Styling and Animation
+description: Style parts from their state and press feedback, then animate them in and out.
+---
+
+Parts render without styles. A native view has no data attributes or CSS variables, so each part hands you its state through functions instead, and you return the styles.
+
+## Style a Part
+
+Every part takes `style`, as a value or as a function of its state:
+
+```tsx
+import { Toggle } from "@ui-sdk/react-native/toggle"
+import { StyleSheet, Text } from "react-native"
+
+function Example() {
+  return (
+    <Toggle
+      style={(state) => [
+        styles.toggle,
+        state.pressed && styles.on,
+        state.disabled && styles.disabled,
+      ]}
+    >
+      <Text>Bold</Text>
+    </Toggle>
+  )
+}
+
+const styles = StyleSheet.create({
+  toggle: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 10 },
+  on: { backgroundColor: "#f5f5f5" },
+  disabled: { opacity: 0.5 },
+})
+
+export { Example }
+```
+
+The part resolves the function itself, so the `Pressable` it renders never receives one, and it puts your style in an array with its own, never flattened.
+
+The state is the one the web's attributes come from: where React writes `data-pressed`, native gives you `state.pressed`, and where a popup writes `--available-height`, its content's state has `availableHeight`. Each component's Part State section lists the fields every part receives.
+
+`children` can be a function of the same state, for content that changes with it, like an icon that fills in when the toggle is pressed.
+
+## Show Press Feedback
+
+Native has no `:active`, `:hover` or `:focus-visible`. A part you press passes a second argument, its interaction, `{ pressed, hovered, focused }`, as React Native reports it:
+
+```tsx
+<Toggle
+  style={(state, interaction) => [
+    styles.toggle,
+    state.pressed && styles.on,
+    interaction.pressed && styles.held,
+  ]}
+>
+  <Text>Bold</Text>
+</Toggle>
+```
+
+`state.pressed` is the toggle's value. `interaction.pressed` is true while a finger holds it down. `hovered` follows a mouse or trackpad pointer, and never a finger. `focused` follows keyboard focus on Android; on iOS, Full Keyboard Access draws its own focus ring. A disabled part reports no press or hover.
+
+## Use a Styling Library
+
+`className` takes a string or the same function, and the part passes the result on as a string. NativeWind v5 and Uniwind read it as they are:
+
+```tsx
+<Toggle
+  className={(state, interaction) =>
+    [
+      "rounded-full border px-2.5",
+      state.pressed && "bg-neutral-100",
+      interaction.pressed && "opacity-70",
+    ]
+      .filter(Boolean)
+      .join(" ")
+  }
+>
+  <Text>Bold</Text>
+</Toggle>
+```
+
+With NativeWind v4, call `cssInterop` on each part you style.
+
+To swap the view a part renders, like an `Animated.View` or a library's own component, pass `render`. It takes an element, or a function of the part's props, state and interaction. Spread the props on what you render so the part keeps its role, its state for screen readers and its press. Each component's Custom Rendering section shows one.
+
+## Animate Opening and Closing
+
+A part that leaves the screen, like a popup's content, a panel or an indicator, takes `onExit`. When it starts closing, it calls `onExit` with a `done` function and stays mounted until you call it, or until two seconds pass. Meanwhile it takes no touches and screen readers skip it. Without `onExit`, it unmounts at once.
+
+Nothing on native can tell when an animation ends, so you say it. Here a popover fades in as it mounts and fades out before it unmounts:
+
+```tsx
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@ui-sdk/react-native/popover"
+import { useEffect, useState } from "react"
+import { Animated, Text } from "react-native"
+
+const fade = (opacity: Animated.Value, toValue: number) =>
+  Animated.timing(opacity, { toValue, duration: 150, useNativeDriver: true })
+
+function FadeIn({ opacity }: { opacity: Animated.Value }) {
+  useEffect(() => {
+    fade(opacity, 1).start()
+  }, [opacity])
+  return null
+}
+
+function Example() {
+  const [opacity] = useState(() => new Animated.Value(0))
+
+  return (
+    <Popover>
+      <PopoverTrigger>
+        <Text>Details</Text>
+      </PopoverTrigger>
+      <PopoverContent
+        render={<Animated.View style={{ opacity }} />}
+        onExit={(done) => fade(opacity, 0).start(() => done())}
+      >
+        <FadeIn opacity={opacity} />
+        <PopoverTitle>Project details</PopoverTitle>
+        <PopoverDescription>Last updated today.</PopoverDescription>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+export { Example }
+```
+
+Call `done` from the animation's end callback. Calling it twice does nothing, and reopening the popover before it's called cancels the exit, so an old animation can't unmount the content you reopened.
+
+The state also tells you where the part is in its life: `startingStyle` is true for its first frame after it mounts, and `endingStyle` while it leaves. A style keyed on `startingStyle` gets its starting look on the first frame and leaves it on the next, which suits a library that animates between styles. Popup content's state also has `transformOrigin`, the point facing its trigger, for a scale that grows out of it.
+
+Opening settles at once, so `onOpenChangeComplete(true)` runs as the content mounts, not when an animation you started ends. `onOpenChangeComplete(false)` runs once `done` is called, or at once without `onExit`. With `keepMounted`, closing settles without unmounting.
+
+The adapter ships no animation of its own, and needs no animation library. `Animated` from React Native works, and so does Reanimated in your own `render` and `style`.
+
+## Animate a Panel's Height
+
+A view can't animate to `height: auto`, so a collapsible or accordion panel measures its content and gives you the size, `panelHeight` and `panelWidth`, in its state. Animate the panel's height to it with `overflow: "hidden"`, and back to `0` in `onExit`. [Collapsible](./components/collapsible#animation) shows the whole example.
+
+## Drawers and Sheets
+
+[Drawer](./components/drawer) and the [sheet](./sheet) move with your finger and play their own spring as they settle. A drawer's content takes no `onExit`, and a sheet's own exit replaces the content's. Style the content as the drawer or the sheet itself, and they place and move it.

@@ -1,0 +1,134 @@
+---
+title: Popups
+description: Choose where popups render, place their content, and control how they close.
+---
+
+Dialogs, popovers, selects and toasts open above your screens without a Portal or a Positioner part. Where each one renders depends on whether it's modal when it opens.
+
+## Where Popups Render
+
+A modal popup, like a dialog by default, renders in React Native's `Modal`. It covers the screen, hides the rest of it from VoiceOver and TalkBack, and needs nothing from your app.
+
+A non-modal popup, like a popover by default, renders in the `OverlayHost` that wraps your app, above your screens, and the screen behind it stays usable. So do toasts and the questions `confirm()` asks. [Wrap Your App](./installation#wrap-your-app) shows where the host goes.
+
+```tsx title="App.tsx"
+import { OverlayHost } from "@ui-sdk/react-native/overlays"
+
+function App() {
+  return <OverlayHost>{/* your app */}</OverlayHost>
+}
+```
+
+A popup opened while a modal one is up renders inside that popup's `Modal`, since iOS never shows a second `Modal` beside one that's open. Each component documents whether it's modal by default.
+
+Because a popup renders in a host, not where you wrote it, React context from a provider placed between the host and the popup doesn't reach its content. Put the providers your popups read, like a theme, above `OverlayHost`, or inside the content. The library's own context reaches it either way.
+
+## Place the Content
+
+Set placement on the content part:
+
+```tsx
+import {
+  Popover,
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@ui-sdk/react-native/popover"
+import { Text } from "react-native"
+
+function Example() {
+  return (
+    <Popover>
+      <PopoverTrigger>
+        <Text>Details</Text>
+      </PopoverTrigger>
+      <PopoverContent side="bottom" align="start" sideOffset={8}>
+        <PopoverTitle>Last updated today.</PopoverTitle>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+export { Example }
+```
+
+The content flips or shifts when there isn't enough room. It's measured before its first frame and placed in the host it renders in, and measured again while it's open, so it follows a trigger in a scroll view.
+
+| Prop               | What It Does                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------ |
+| `side`             | Chooses `top`, `bottom`, `left`, `right`, `start`, or `end`. Start and end follow the direction. |
+| `align`            | Aligns the content to the `start`, `center`, or `end` of that side.                              |
+| `sideOffset`       | Sets the gap from the anchor, in points.                                                         |
+| `alignOffset`      | Shifts the content along its side, in points.                                                    |
+| `collisionPadding` | Leaves space from the screen's edges.                                                            |
+| `arrowPadding`     | Keeps an arrow away from the content's corners.                                                  |
+
+The room the content may use leaves out the safe-area `insets` you pass to `OverlayHost` and the on-screen keyboard. What placement measured reaches the content's style as state, like `availableHeight` to cap a long list and `side` to turn an arrow. An `anchor` places the content against another view, or a point on the screen; the component's page lists what it accepts.
+
+## Control Dismissal
+
+A popup closes when something outside it is pressed, with the `"outside-press"` reason, except a non-modal dialog, which needs `closeOnOutsidePress`. It also closes when:
+
+- Android's back button or gesture is used, with `"back"`. Back closes the topmost popup first, before it reaches your navigation.
+- VoiceOver's escape gesture, a two-finger Z, is made, with `"escape-key"`, as Escape does on the web.
+
+A modal popup's backdrop takes the outside press. A non-modal popup lets it through, so it still reaches what you pressed.
+
+Set `dismissible={false}` to refuse those, and a sheet's swipe down. Its trigger, Close part and controller can still close it. A refused back still belongs to the popup, so it never falls through to your navigation and leaves the screen.
+
+```tsx
+<Popover
+  dismissible={false}
+  onDismissAttempt={(details) => console.log(details.reason)}
+>
+  {/* Trigger, content, and a Close part. */}
+</Popover>
+```
+
+## Modals and Sheets
+
+`modal` decides where a popup renders, as [Where Popups Render](#where-popups-render) describes. A `Modal` isolates the popup for screen readers. It isn't a keyboard trap, so `modal="trap-focus"` doesn't exist on native.
+
+Dialog, Popover, Select, and Date Picker take `presentation="sheet"`, and `"auto"` to present as a sheet on a phone. Both need your app to import the sheet's entry once; [Present as a Sheet](./sheet) covers it.
+
+## Focus
+
+When a dialog or popover opens, it asks VoiceOver or TalkBack to move to its title, which names it. `initialFocus="content"` moves to the content instead, and `"none"` leaves the screen reader where it is. When it closes, it asks to move back to the trigger, unless `finalFocus` is `"none"`.
+
+A request does nothing while no screen reader runs, except on a text field, where it starts editing. Native reports no focus back to the library, so a popup never waits to see where focus went. Each component's page says where its own requests go.
+
+## Mounting
+
+Closed content unmounts. `keepMounted` keeps a non-modal popup's content mounted and hidden while it's closed; a modal popup's content leaves the screen anyway, since a closed `Modal` renders nothing. `onOpenChangeComplete` runs when opening or closing finishes.
+
+To animate the content out, pass `onExit`, as [Styling and Animation](./styling-and-animation#animate-opening-and-closing) shows. There's no `container`: a popup renders in a `Modal` or the nearest `OverlayHost`.
+
+## Toasts and Confirms
+
+`toast()` and `confirm()` work from anywhere. Their toasts and questions render in the topmost open host, so they show above a modal dialog that's open:
+
+```tsx
+import { confirm } from "@ui-sdk/react-native/alert-dialog"
+import { toast } from "@ui-sdk/react-native/toast"
+import { Pressable, Text } from "react-native"
+
+function DeleteButton({ onDelete }: { onDelete: () => void }) {
+  return (
+    <Pressable
+      role="button"
+      onPress={async () => {
+        if (await confirm({ title: "Delete this project?" })) {
+          onDelete()
+          toast.success("Project deleted")
+        }
+      }}
+    >
+      <Text>Delete</Text>
+    </Pressable>
+  )
+}
+
+export { DeleteButton }
+```
+
+`OverlayHost` shows each question as an alert dialog and each toast as a plain card until you style your own. See [Toast](./components/toast) and [Alert Dialog](./components/alert-dialog) for the complete APIs.
