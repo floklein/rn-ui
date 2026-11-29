@@ -4,8 +4,12 @@ import { createRef } from "react"
 import { Pressable, Text, View, type HostInstance } from "react-native"
 import type { TestInstance } from "test-renderer"
 import { createParts, type Interaction } from "../src/primitive"
+import { Autocomplete, AutocompleteInput } from "../src/autocomplete"
 import { Checkbox, CheckboxGroup } from "../src/checkbox"
+import { Field, FieldControl } from "../src/field"
+import { Input } from "../src/input"
 import { Radio, RadioGroup } from "../src/radio"
+import { Textarea } from "../src/textarea"
 import { Toggle, ToggleGroup, ToggleIcon } from "../src/toggle"
 
 const parts = createParts(switchPrimitive, { root: Pressable, thumb: View })
@@ -105,6 +109,51 @@ describe("a part's props", () => {
     }
     await fireEvent(screen.getByTestId("root"), "pressOut")
     expect(seen.style.at(-1)?.pressed).toBe(false)
+  })
+
+  test("a text field reports focused while it's edited and hovered under a pointer", async () => {
+    const seen: Record<string, Interaction[]> = {
+      input: [],
+      textarea: [],
+      autocomplete: [],
+      "field-control": [],
+      "lone-control": [],
+    }
+    const style =
+      (name: string) => (_state: unknown, interaction: Interaction) => {
+        seen[name].push(interaction)
+        return undefined
+      }
+    await render(
+      <>
+        <Input testID="input" style={style("input")} />
+        <Textarea testID="textarea" style={style("textarea")} />
+        <Autocomplete>
+          <AutocompleteInput
+            testID="autocomplete"
+            style={style("autocomplete")}
+          />
+        </Autocomplete>
+        <Field>
+          <FieldControl testID="field-control" style={style("field-control")} />
+        </Field>
+        <FieldControl testID="lone-control" style={style("lone-control")} />
+      </>
+    )
+    for (const name of Object.keys(seen)) {
+      const field = screen.getByTestId(name)
+      expect([name, seen[name].at(-1)?.focused]).toEqual([name, false])
+      await fireEvent(field, "focus")
+      expect([name, seen[name].at(-1)?.focused]).toEqual([name, true])
+      await fireEvent(field, "blur")
+      expect([name, seen[name].at(-1)?.focused]).toEqual([name, false])
+      await fireEvent(field, "pointerEnter", {
+        nativeEvent: { pointerType: "mouse" },
+      })
+      expect([name, seen[name].at(-1)?.hovered]).toEqual([name, true])
+      await fireEvent(field, "pointerLeave")
+      expect([name, seen[name].at(-1)?.hovered]).toEqual([name, false])
+    }
   })
 
   test("a part disabled through aria-disabled reports no press and refuses the touch, so no ripple plays", async () => {
