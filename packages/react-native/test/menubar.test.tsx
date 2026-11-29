@@ -49,16 +49,31 @@ beforeAll(() => {
   })
 })
 
-function App(props: MenubarProps & { editDisabled?: boolean }) {
-  const { editDisabled, ...options } = props
+function App(
+  props: MenubarProps & {
+    editDisabled?: boolean
+    onFileOpenChange?: (open: boolean, reason: string) => void
+    fileExit?: boolean
+    viewRef?: (view: unknown) => void
+  }
+) {
+  const { editDisabled, onFileOpenChange, fileExit, viewRef, ...options } =
+    props
   return (
     <OverlayHost>
       <Menubar aria-label="Text editor" testID="menubar" {...options}>
-        <Menu>
+        <Menu
+          onOpenChange={(open, details) =>
+            onFileOpenChange?.(open, details.reason)
+          }
+        >
           <MenuTrigger testID="file">
             <Text>File</Text>
           </MenuTrigger>
-          <MenuContent testID="file-content">
+          <MenuContent
+            testID="file-content"
+            onExit={fileExit ? (done) => setTimeout(done, 30) : undefined}
+          >
             <MenuItem value="new">
               <Text>New</Text>
             </MenuItem>
@@ -81,7 +96,7 @@ function App(props: MenubarProps & { editDisabled?: boolean }) {
           <MenuTrigger testID="view">
             <Text>View</Text>
           </MenuTrigger>
-          <MenuContent testID="view-content">
+          <MenuContent testID="view-content" ref={viewRef}>
             <MenuItem value="zoom">
               <Text>Zoom</Text>
             </MenuItem>
@@ -204,4 +219,44 @@ test("a vertical menubar opens its menus to the side", async () => {
   const content = screen.getByTestId("file-content")
   const side = [content.props.style].flat().find((style) => style?.left)
   expect(side?.left).toBe(84)
+})
+
+// A finger's touch, as the host sees it: the part it lands on, then the host.
+async function touch(id: string) {
+  const node = screen.getByTestId(id)
+  await act(() => node.props.onTouchStart?.({ nativeEvent: {} }))
+  let host: any = node.parent
+  while (host && !host.props.onTouchEnd) {
+    host = host.parent
+  }
+  const nativeEvent = { pageX: 0, pageY: 0, timestamp: 1 }
+  await act(() => {
+    host.props.onTouchStart({ nativeEvent })
+    host.props.onTouchEnd({ nativeEvent })
+  })
+  await fireEvent.press(node)
+}
+
+test("without a Modal, a touch on another trigger switches menus as the menubar does", async () => {
+  const reasons: string[] = []
+  await render(
+    <App
+      modal={false}
+      onFileOpenChange={(open, reason) => reasons.push(`${open}:${reason}`)}
+    />
+  )
+  await touch("file")
+  await touch("view")
+  expect(reasons).toEqual(["true:trigger-press", "false:submenu-switch"])
+  expect(expanded("view")).toBe(true)
+})
+
+test("a menu animating out as another opens over the screen mounts the next menu once", async () => {
+  const mounts: string[] = []
+  await render(<App fileExit viewRef={(view) => view && mounts.push("view")} />)
+  await fireEvent.press(screen.getByTestId("file"))
+  await pressAt(200, 20)
+  await act(() => new Promise((resolve) => setTimeout(resolve, 60)))
+  expect(mounts).toEqual(["view"])
+  expect(screen.getByRole("menuitem", { name: "Zoom" })).toBeTruthy()
 })

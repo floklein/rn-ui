@@ -139,6 +139,15 @@ const ItemContext = carry(
 
 const useMenu = () => useHandle(menu) as MenuHandle
 
+// The menus of each menubar. A touch on any of their triggers lands in all of
+// them, so it never counts as outside the open one, as on the web.
+const barMenus = new WeakMap<object, Set<object>>()
+const landInMenus = (api: MenuHandle["api"]) => {
+  const bar = api.menubar()
+  const menus = bar ? [...(barMenus.get(bar) ?? [])] : [api]
+  return () => menus.forEach((menu) => landIn(menu)())
+}
+
 /**
  * The props of `Menu`.
  * @experimental
@@ -171,6 +180,16 @@ function Menu({ children, ...options }: MenuProps) {
     menuNative
   ) as MenuHandle
   useControllerEntry(options.controller, handle)
+  React.useLayoutEffect(() => {
+    if (!menubar) {
+      return
+    }
+    const menus = barMenus.get(menubar.api) ?? new Set()
+    barMenus.set(menubar.api, menus.add(handle.api))
+    return () => {
+      menus.delete(handle.api)
+    }
+  }, [menubar, handle])
   const [outlet] = React.useState(createOutlet)
   const found = hasChild(children, MenuContent)
   const [placed, place] = usePlacedContent(!!options.items && !found)
@@ -228,7 +247,7 @@ function TriggerPart({
     menu,
     "trigger",
     { id: id ?? fallback, disabled, focusableWhenDisabled, payload },
-    mergeProps({ onTouchStart: landIn(handle.api) }, props),
+    mergeProps({ onTouchStart: landInMenus(handle.api) }, props),
     Pressable,
     (part) => () => pressMenuTrigger(part as never, pressSource())
   )
@@ -381,6 +400,13 @@ function PlacedContent({
     anchorSlots
   )
   const placed = usePlaced(placement)
+  // A menu its menubar's next menu replaced leaves at once: the next one's
+  // Modal can't show while this one's is up.
+  const { onExit } = props
+  const replaced = () =>
+    !nested &&
+    handle.api.modalSetting() !== false &&
+    !!handle.api.menubar()?.isOpen()
   return usePart(
     handle,
     "content",
@@ -411,6 +437,9 @@ function PlacedContent({
       },
       {
         ...props,
+        onExit:
+          onExit &&
+          ((done: () => void) => (replaced() ? done() : onExit(done))),
         ...withState<MenuContentState & PresenceState, MenuPlacementState>(
           props,
           () => ({ ...placed?.state })
