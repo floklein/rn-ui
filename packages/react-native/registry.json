@@ -2529,13 +2529,7 @@
       }
     }
   },
-  "pending": [
-    "combobox",
-    "menu",
-    "menubar",
-    "tree",
-    "trigger-menu"
-  ],
+  "pending": ["combobox", "menu", "menubar", "tree", "trigger-menu"],
   "exemptions": [
     {
       "component": "switch",
