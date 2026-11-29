@@ -11,7 +11,7 @@ description: See what changes when you move from @ui-sdk/react to React Native.
 - **You write React Native's props.** `onPress` stands for `onClick`, and `style`, `testID` and the rest are passed on to the host as they are.
 - **`render` receives native props**, ready to spread on a host, with accessibility in React Native's `accessibility*` names only, never `role` or `aria-*`.
 - **A change's `details` carry no `event`.** The `reason` still says why it changed.
-- **Web-only options are absent** from the types, not accepted and ignored: `container`, `shortcut`, the `modal` value `"trap-focus"`, and a form's `name`, `form` and hidden input.
+- **Web-only options are absent** from the types, not accepted and ignored, like `container`, `shortcut`, the `modal` value `"trap-focus"`, and a form's `name`, `form` and hidden input. Each component's API Reference lists what it takes.
 
 ## Styling
 
@@ -22,15 +22,15 @@ description: See what changes when you move from @ui-sdk/react to React Native.
 ## Accessibility
 
 - **ARIA becomes React Native's accessibility props.** The components translate it for you; a `role` or `aria-*` prop you pass goes through the same translation.
-- **A name comes from plain text.** A label or a title names its control only when its children are strings or numbers. With an icon or a nested `Text`, pass `aria-label` to the control. A container is never named, so a group's label reaches no screen reader.
+- **A name comes from plain text.** A label or a title names its control only when its children are strings or numbers. With an icon or a nested `Text`, pass `aria-label` to the control. A container is never named, so a group's label isn't reliably read.
 - **There is no dialog role.** A dialog or popover is announced by its title, which has the header role.
 - **Each item is its own element**, reached by swiping. There's no roving focus, and `aria-activedescendant`, `aria-controls` and `aria-owns` are dropped. A combobox's highlighted option is announced instead.
 - **Focus is a request.** Opening and closing a popup asks VoiceOver or TalkBack to move; nothing waits to see where focus went, and without a screen reader nothing moves.
-- **On Android, an inert part is disabled.** A part the web keeps focusable but inert, like a pending Button or a disabled menu item, leaves Android's keyboard Tab order. TalkBack still reaches it and says "disabled".
+- **On Android, an `aria-disabled` part is disabled.** A part the web keeps focusable with `aria-disabled`, like a pending Button or a disabled menu item, leaves Android's keyboard Tab order. TalkBack still reaches it and says "disabled".
 
 ## Hardware Keyboards
 
-Each OS's own keyboard navigation reaches and presses every part: Full Keyboard Access on iOS, and Tab on Android. There are no arrow keys inside a group, no Home, End or typeahead, no keyboard shortcuts and no keyboard focus trap, since React Native doesn't deliver key events to views. Escape closes a popup only where the OS routes it, as Android's back does. `interaction.focused` follows keyboard focus on Android only.
+Each OS's own keyboard navigation reaches and presses every part: Full Keyboard Access on iOS, and Tab on Android. Components have no arrow-key navigation of their own, no Home, End or typeahead, no keyboard shortcuts and no keyboard focus trap, since React Native doesn't deliver key events to views. Escape closes a popup only where the OS routes it, as Android's back does. `interaction.focused` follows keyboard focus on Android only, and `interaction.hovered` needs React Native's W3C pointer events turned on.
 
 ## Popups
 
@@ -63,7 +63,7 @@ Each OS's own keyboard navigation reaches and presses every part: Full Keyboard 
 ## Direction and Locale
 
 - **One direction for the whole app**, read from React Native's `I18nManager`, with none for part of the screen.
-- **Hermes has a smaller `Intl`.** Without `Intl.Locale`, the first day of the week comes from the locale's region, so `"en"` starts on Monday. Without `Intl.DisplayNames`, a date input's segment names are English.
+- **Hermes has a smaller `Intl`.** Without `Intl.Locale`, the first day of the week comes from the locale's region, so `"en"` starts on Monday. Without `Intl.DisplayNames`, a date input's segment names are English. On iOS, a number formatted with a unit picks the unit itself, so 200 milliseconds reads "0.2s".
 
 ## Examples and Checks
 

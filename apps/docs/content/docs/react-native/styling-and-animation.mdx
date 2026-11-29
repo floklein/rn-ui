@@ -38,7 +38,7 @@ export { Example }
 
 The part resolves the function itself, so the `Pressable` it renders never receives one, and it puts your style in an array with its own, never flattened.
 
-The state is the one the web's attributes come from: where React writes `data-pressed`, native gives you `state.pressed`, and where a popup writes `--available-height`, its content's state has `availableHeight`. Each component's Part State section lists the fields every part receives.
+The state is the one the web's attributes come from: where React writes `data-pressed`, native gives you `state.pressed`, and where a popup writes `--available-height`, its content's state has `availableHeight`. A component's Part State section lists the fields each part receives.
 
 `children` can be a function of the same state, for content that changes with it, like an icon that fills in when the toggle is pressed.
 
@@ -58,7 +58,7 @@ Native has no `:active`, `:hover` or `:focus-visible`. A part you press passes a
 </Toggle>
 ```
 
-`state.pressed` is the toggle's value. `interaction.pressed` is true while a finger holds it down. `hovered` follows a mouse or trackpad pointer, and never a finger. `focused` follows keyboard focus on Android; on iOS, Full Keyboard Access draws its own focus ring. A disabled part reports no press or hover.
+`state.pressed` is the toggle's value. `interaction.pressed` is true while a finger holds it down. `hovered` follows a mouse or trackpad pointer once your app turns on React Native's W3C pointer events, as [Tooltip](./components/tooltip#pointer) shows, and never a finger. `focused` follows keyboard focus on Android; on iOS, Full Keyboard Access draws its own focus ring. A disabled part reports no press or hover.
 
 ## Use a Styling Library
 
@@ -82,7 +82,7 @@ Native has no `:active`, `:hover` or `:focus-visible`. A part you press passes a
 
 With NativeWind v4, call `cssInterop` on each part you style.
 
-To swap the view a part renders, like an `Animated.View` or a library's own component, pass `render`. It takes an element, or a function of the part's props, state and interaction. Spread the props on what you render so the part keeps its role, its state for screen readers and its press. Each component's Custom Rendering section shows one.
+To swap the view a part renders, like an `Animated.View` or a library's own component, pass `render`. It takes an element, or a function of the part's props, state and interaction. Spread the props on what you render so the part keeps its role, its state for screen readers and its press. A component's Custom Rendering section, where it has one, shows an example.
 
 ## Animate Opening and Closing
 
@@ -123,9 +123,13 @@ function Example() {
         render={<Animated.View style={{ opacity }} />}
         onExit={(done) => fade(opacity, 0).start(() => done())}
       >
-        <FadeIn opacity={opacity} />
-        <PopoverTitle>Project details</PopoverTitle>
-        <PopoverDescription>Last updated today.</PopoverDescription>
+        {(state) => (
+          <>
+            {state.open && <FadeIn opacity={opacity} />}
+            <PopoverTitle>Project details</PopoverTitle>
+            <PopoverDescription>Last updated today.</PopoverDescription>
+          </>
+        )}
       </PopoverContent>
     </Popover>
   )
@@ -134,13 +138,15 @@ function Example() {
 export { Example }
 ```
 
-Call `done` from the animation's end callback. Calling it twice does nothing, and reopening the popover before it's called cancels the exit, so an old animation can't unmount the content you reopened.
+Call `done` from the animation's end callback. Calling it twice does nothing. Reopening the popover before it's called cancels the exit, so an old animation can't unmount the content you reopened, but the content stays mounted: `FadeIn` renders only while `state.open` is true, so it mounts again on reopen and fades the content back in.
 
 The state also tells you where the part is in its life: `startingStyle` is true for its first frame after it mounts, and `endingStyle` while it leaves. A style keyed on `startingStyle` gets its starting look on the first frame and leaves it on the next, which suits a library that animates between styles. Popup content's state also has `transformOrigin`, the point facing its trigger, for a scale that grows out of it.
 
 Opening settles at once, so `onOpenChangeComplete(true)` runs as the content mounts, not when an animation you started ends. `onOpenChangeComplete(false)` runs once `done` is called, or at once without `onExit`. With `keepMounted`, closing settles without unmounting.
 
-The adapter ships no animation of its own, and needs no animation library. `Animated` from React Native works, and so does Reanimated in your own `render` and `style`.
+Apart from Drawer and the sheet, the adapter animates nothing, and it needs no animation library. `Animated` from React Native works, and so does Reanimated in your own `render` and `style`.
+
+Nothing in the library reads Reduce Motion for your animations. Check `AccessibilityInfo.isReduceMotionEnabled()` and skip or shorten the animations you start, in `onExit` too.
 
 ## Animate a Panel's Height
 

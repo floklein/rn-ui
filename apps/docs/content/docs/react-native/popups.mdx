@@ -21,7 +21,9 @@ function App() {
 
 A popup opened while a modal one is up renders inside that popup's `Modal`, since iOS never shows a second `Modal` beside one that's open. Each component documents whether it's modal by default.
 
-Because a popup renders in a host, not where you wrote it, React context from a provider placed between the host and the popup doesn't reach its content. Put the providers your popups read, like a theme, above `OverlayHost`, or inside the content. The library's own context reaches it either way.
+A non-modal popup renders in the host, not where you wrote it, so React context from a provider placed between the host and the popup doesn't reach its content. Put the providers your popups read, like your navigation container or a theme, above `OverlayHost`, or inside the content. A modal popup renders its `Modal` where you wrote it and keeps every provider. The library's own context reaches both.
+
+Your own `Modal`, or a screen your navigator presents modally, covers the root host. Wrap its content in an `OverlayHost` too, or non-modal popups, toasts and `confirm()` questions opened while it's up show under it. Without any `OverlayHost`, a non-modal popup renders where you wrote it, and development builds warn you.
 
 ## Place the Content
 
@@ -67,7 +69,7 @@ The room the content may use leaves out the safe-area `insets` you pass to `Over
 
 ## Control Dismissal
 
-A popup closes when something outside it is pressed, with the `"outside-press"` reason, except a non-modal dialog, which needs `closeOnOutsidePress`. It also closes when:
+A popup closes when something outside it is pressed, with the `"outside-press"` reason, except an alert dialog, which never does, and a non-modal dialog, which needs `closeOnOutsidePress`. It also closes when:
 
 - Android's back button or gesture is used, with `"back"`. Back closes the topmost popup first, before it reaches your navigation.
 - VoiceOver's escape gesture, a two-finger Z, is made, with `"escape-key"`, as Escape does on the web.
@@ -93,7 +95,7 @@ Dialog, Popover, Select, and Date Picker take `presentation="sheet"`, and `"auto
 
 ## Focus
 
-When a dialog or popover opens, it asks VoiceOver or TalkBack to move to its title, which names it. `initialFocus="content"` moves to the content instead, and `"none"` leaves the screen reader where it is. When it closes, it asks to move back to the trigger, unless `finalFocus` is `"none"`.
+When a dialog or popover opens, it asks VoiceOver or TalkBack to move to its title, which names it. `initialFocus="content"` moves to the content instead, and `"none"` leaves the screen reader where it is. When it closes, it asks to move back to the trigger if it moved the screen reader in, unless `finalFocus` is `"none"`. Opened with `initialFocus="none"`, on hover or with `defaultOpen`, it leaves the screen reader where it is.
 
 A request does nothing while no screen reader runs, except on a text field, where it starts editing. Native reports no focus back to the library, so a popup never waits to see where focus went. Each component's page says where its own requests go.
 
