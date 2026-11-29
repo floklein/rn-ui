@@ -88,6 +88,7 @@ export {
   triggerMenuNative,
 } from "./components/trigger-menu/trigger-menu-native"
 export { toolbarNative } from "./components/toolbar/toolbar-native"
+export { waterfallNative } from "./components/waterfall/waterfall-native"
 export {
   type NativeBehavior,
   type NativeDrag,

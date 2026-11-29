@@ -44,10 +44,14 @@ describe("the registry's parity check", () => {
 
   test("fails when a component leaves pending with no native entry", () => {
     const file = registryFile((copy) => {
-      copy.pending = copy.pending.filter((name: string) => name !== "waterfall")
+      copy.pending = copy.pending.filter(
+        (name: string) => name !== "token-input"
+      )
     })
     const { status, stderr } = run(["parity", "--registry", file])
-    expect(stderr).toContain("waterfall has no native entry and isn't pending")
+    expect(stderr).toContain(
+      "token-input has no native entry and isn't pending"
+    )
     expect(status).toBe(1)
   })
 

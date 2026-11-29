@@ -1279,6 +1279,13 @@
       "why": "The segments come from segmentElements in date-input-field.ts, which has a native twin, instead of elements(context, \"segment\"), and internal spreads nativeField(...) from the same module. paste's body is pasteText(text, event), which the native field calls with pasted text; step, insert and remove take an optional event. Additive: the state's selection, which a native corrected edit writes back."
     },
     {
+      "kind": "behavior",
+      "file": "packages/core/src/components/waterfall/waterfall-native.ts",
+      "mirrors": ["packages/core/src/components/waterfall/waterfall.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "What the row slot's bind orchestrates: a row joins the roving group while it's mounted, through internal.bindRow with a native element, so the controller's focus and reveal move the screen reader to a span's row."
+    },
+    {
       "kind": "twin",
       "file": "packages/core/src/components/timeline/timeline-order.native.ts",
       "mirrors": [
@@ -2362,6 +2369,31 @@
         }
       }
     },
+    "waterfall": {
+      "entry": "packages/react-native/src/waterfall.tsx",
+      "slots": {
+        "waterfall.root": {
+          "needs": "nothing",
+          "reason": "Its bind reads the page's language, which the locale twin reads from the device as times are formatted, and checks the treegrid's name in development."
+        },
+        "waterfall.row": {
+          "covered": "packages/core/src/components/waterfall/waterfall-native.ts",
+          "reason": "Its bind joins the roving group, which waterfall-native.ts does while the row is mounted. Its keydown moves between rows and cells with arrow keys, Home, End, Page Up and Page Down, expands and collapses with Left and Right, selects with Enter and Space and matches typed letters, and its focusin moves the tab stop to a focused cell: native builds no arrow keys or cell focus. A row is one Pressable that selects its span, and a screen reader's expand and collapse actions open and close it (WaterfallRow in packages/react-native/src/waterfall.tsx)."
+        },
+        "waterfall.row-header": {
+          "needs": "nothing",
+          "reason": "Its bind takes the cell out of Tab's order, which only arrow keys enter on the web. Native cells take no focus: they're read inside their row's one element."
+        },
+        "waterfall.cell": {
+          "needs": "nothing",
+          "reason": "Its bind takes the cell out of Tab's order, which only arrow keys enter on the web. Native cells take no focus: they're read inside their row's one element."
+        },
+        "waterfall.bar": {
+          "needs": "nothing",
+          "reason": "Its bind takes the cell out of Tab's order, which only arrow keys enter on the web. Native cells take no focus: they're read inside their row's one element."
+        }
+      }
+    },
     "timeline": {
       "entry": "packages/react-native/src/timeline.tsx",
       "slots": {
@@ -2458,15 +2490,7 @@
       }
     }
   },
-  "pending": [
-    "combobox",
-    "command",
-    "menu",
-    "menubar",
-    "token-input",
-    "tree",
-    "waterfall"
-  ],
+  "pending": ["combobox", "command", "menu", "menubar", "token-input", "tree"],
   "exemptions": [
     {
       "component": "switch",

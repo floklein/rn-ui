@@ -74,7 +74,8 @@
     "./toggle": "./src/toggle.tsx",
     "./toolbar": "./src/toolbar.tsx",
     "./tooltip": "./src/tooltip.tsx",
-    "./trigger-menu": "./src/trigger-menu.tsx"
+    "./trigger-menu": "./src/trigger-menu.tsx",
+    "./waterfall": "./src/waterfall.tsx"
   },
   "sideEffects": [
     "./src/native-host.ts",
@@ -318,6 +319,10 @@
       "./trigger-menu": {
         "types": "./dist/trigger-menu.d.ts",
         "default": "./dist/trigger-menu.js"
+      },
+      "./waterfall": {
+        "types": "./dist/waterfall.d.ts",
+        "default": "./dist/waterfall.js"
       }
     }
   },
