@@ -1,0 +1,71 @@
+---
+title: Differences from the Web
+description: See what changes when you move from @ui-sdk/react to React Native.
+---
+
+`@ui-sdk/react-native` has the same components, parts, options, state and callbacks as `@ui-sdk/react`, with the same names. This page lists what changes because a native view isn't a DOM element. Each component's page covers the differences that are its own.
+
+## Rendering
+
+- **Each part renders a `react-native` host**, not an HTML tag: `Pressable` for a part you press, `TextInput` for a text field, `Text` for a part whose content is text, like a label or a title, and `View` otherwise. Text inside a `View` or `Pressable` part goes in a `Text` you write.
+- **You write React Native's props.** `onPress` stands for `onClick`, and `style`, `testID` and the rest are passed on to the host as they are.
+- **`render` receives native props**, ready to spread on a host, with accessibility in React Native's `accessibility*` names only, never `role` or `aria-*`.
+- **A change's `details` carry no `event`.** The `reason` still says why it changed.
+- **Web-only options are absent** from the types, not accepted and ignored, like `container`, `shortcut`, the `modal` value `"trap-focus"`, and a form's `name`, `form` and hidden input. Each component's API Reference lists what it takes.
+
+## Styling
+
+- **State reaches your styles through functions.** Parts write no data attributes or CSS variables; each one is a field of the part's state. [Styling and Animation](./styling-and-animation) shows how.
+- **Press feedback is an argument**, `{ pressed, hovered, focused }`, in place of `:active`, `:hover` and `:focus-visible`.
+- **Styles merge as arrays**, never flattened.
+
+## Accessibility
+
+- **ARIA becomes React Native's accessibility props.** The components translate it for you; a `role` or `aria-*` prop you pass goes through the same translation.
+- **A name comes from plain text.** A label or a title names its control only when its children are strings or numbers. With an icon or a nested `Text`, pass `aria-label` to the control. A container is never named, so a group's label isn't reliably read.
+- **There is no dialog role.** A dialog or popover is announced by its title, which has the header role.
+- **Each item is its own element**, reached by swiping. There's no roving focus, and `aria-activedescendant`, `aria-controls` and `aria-owns` are dropped. A combobox's highlighted option is announced instead.
+- **Focus is a request.** Opening and closing a popup asks VoiceOver or TalkBack to move; nothing waits to see where focus went, and without a screen reader nothing moves.
+- **On Android, an `aria-disabled` part is disabled.** A part the web keeps focusable with `aria-disabled`, like a pending Button or a disabled menu item, leaves Android's keyboard Tab order. TalkBack still reaches it and says "disabled".
+
+## Hardware Keyboards
+
+Each OS's own keyboard navigation reaches and presses every part: Full Keyboard Access on iOS, and Tab on Android. Components have no arrow-key navigation of their own, no Home, End or typeahead, no keyboard shortcuts and no keyboard focus trap, since React Native doesn't deliver key events to views. Escape closes a popup only where the OS routes it, as Android's back does. `interaction.focused` follows keyboard focus on Android only, and `interaction.hovered` needs React Native's W3C pointer events turned on.
+
+## Popups
+
+- **A modal popup renders in a `Modal`**, and a non-modal popup, a toast or a `confirm()` question renders in the `OverlayHost` that wraps your app. [Popups](./popups) covers both.
+- **Back and the escape gesture dismiss.** Android's back closes the topmost popup with the `"back"` reason, and VoiceOver's escape gesture with `"escape-key"`.
+- **Safe-area insets are a value you pass** to `OverlayHost`. The library never reads them.
+- **The sheet is an entry you import**, `@ui-sdk/react-native/sheet`, since it uses Gesture Handler. Without it, `presentation="auto"` keeps the component's own form. [Present as a Sheet](./sheet) covers it.
+
+## Animation
+
+- **You end an exit.** A part that leaves calls `onExit` with `done`, and stays mounted until you call it, or two seconds pass. Nothing reads an animation's end.
+- **Opening settles at once**, so `onOpenChangeComplete(true)` doesn't wait for an animation you start.
+- **A panel's size is state**, `panelHeight` and `panelWidth`, in place of the `--collapsible-panel-*` variables.
+
+## Forms
+
+- **There's no form.** No submit, no reset, and no `name`, `form` or hidden input. Read values from change callbacks or controllers.
+- **Nothing computes validity.** A Field is invalid only when you pass `invalid`, and an Error part's `match` takes `true` or `false`.
+- **Enter submits nothing.** An `Input` reports it through `onSubmitEditing`.
+
+[Forms](./forms) shows each of these.
+
+## Text Entry and Drags
+
+- **A refused edit shows for a moment.** `TextInput` reports an edit after it happens, so where the web would refuse a character, the component writes the corrected text back at once.
+- **A read-only field reads as disabled** on Android and in a single-line iOS field, since React Native has no read-only field that stays enabled.
+- **A drag in a `ScrollView` along the same axis** needs you to pass `scrollEnabled={!dragging}`, or the scroll view moves with it. A drag inside the library's Scroll Area needs nothing.
+- **A touch drag starts on the first move**, so a list of draggable items that must scroll gives each item a handle.
+
+## Direction and Locale
+
+- **One direction for the whole app**, read from React Native's `I18nManager`, with none for part of the screen.
+- **Hermes has a smaller `Intl`.** Without `Intl.Locale`, the first day of the week comes from the locale's region, so `"en"` starts on Monday. Without `Intl.DisplayNames`, a date input's segment names are English. On iOS, a number formatted with a unit picks the unit itself, so 200 milliseconds reads "0.2s".
+
+## Examples and Checks
+
+- **Examples are code only.** A native example can't run in the browser, so component pages show its code, and each part's Part State table stands in for the data attribute and CSS variable tables.
+- **`@ui-sdk/react-native/testing` checks the pattern** by performing accessibility actions where the web check presses keys, once for iOS and once for Android.
