@@ -57,6 +57,11 @@ export {
 export { gaugeNative } from "./foundation/gauge/gauge-native"
 export { hoverCardNative } from "./components/hover-card/hover-card-native"
 export {
+  menuNative,
+  openMenuContext,
+  pressMenuTrigger,
+} from "./components/menu/menu-native"
+export {
   nativeNavigationMenu,
   navigationMenuNative,
 } from "./components/navigation-menu/navigation-menu-native"

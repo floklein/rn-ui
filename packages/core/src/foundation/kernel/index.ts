@@ -70,6 +70,7 @@ export {
   onProps,
   partState,
   present,
+  press,
   subscribe,
 } from "./part"
 export { definePrimitive, schemaOf } from "./primitive"
