@@ -8,7 +8,8 @@ function focusPart(
   _element: () => HTMLElement | undefined,
   parts: () => Iterable<Part>,
   slot: string,
-  key?: string | null
+  key?: string | null,
+  _options?: FocusOptions
 ) {
   for (const part of parts()) {
     if (part.slot === slot && (key == null || part.key === key)) {

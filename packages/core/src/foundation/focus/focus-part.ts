@@ -8,9 +8,10 @@ function focusPart(
   element: () => HTMLElement | undefined,
   _parts: () => Iterable<Part>,
   _slot: string,
-  _key?: string | null
+  _key?: string | null,
+  options?: FocusOptions
 ) {
-  element()?.focus()
+  element()?.focus(options)
 }
 
 export { focusPart }
