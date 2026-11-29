@@ -160,7 +160,7 @@ A `TextInput` reports no caret position, so the list is placed against the field
 Choosing an item closes the list with the `"item-press"` reason, and moving the caret out of the match with `"caret-move"`. It also closes when:
 
 - something outside it is pressed, with `"outside-press"`;
-- Android's back button or gesture is used, or VoiceOver's escape gesture, a two-finger Z, is made, with `"escape-key"`. Like Escape on the web, they dismiss the match, so typing on doesn't reopen it until the trigger is typed again.
+- Android's back button or gesture is used, or VoiceOver's escape gesture, a two-finger Z, is made, with `"escape-key"`. Like Escape on the web, they dismiss the match, so typing on doesn't reopen it until the trigger is typed again. While the keyboard is up, Android's back closes the keyboard first.
 
 Set `dismissible={false}` to refuse those, and ask in `onDismissAttempt`. Focus leaving the field doesn't close the list on native, so a keyboard or a screen reader can move into it.
 

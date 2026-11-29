@@ -64,9 +64,9 @@ function triggerMenuEditor(
   let text = ""
   // Kept while focus is in the list, where a keyboard or a screen reader chooses.
   let selection: TextRange | null = null
-  // A TextInput reports the caret of the edit before the one written from JS
-  // first, which isn't where it is.
-  let written: TextRange | null = null
+  // A refused keystroke still reports its own caret after the menu wrote
+  // the text back. iOS never reports a caret set from JS.
+  let stale: TextRange | null = null
 
   const emit = (change: EditorChange) =>
     listeners.forEach((listener) => listener(change))
@@ -101,7 +101,7 @@ function triggerMenuEditor(
       const next = text.slice(0, range.start) + inserted + text.slice(range.end)
       const caret = range.start + inserted.length
       text = next
-      selection = written = { start: caret, end: caret }
+      selection = { start: caret, end: caret }
       write(next, selection)
       emit({ type: "input", range, inserted, user: false })
     },
@@ -117,24 +117,23 @@ function triggerMenuEditor(
       if (inserted === "\n" && range.start === range.end) {
         const before = text
         if (pressReturn(api)) {
+          stale = { start: range.start + 1, end: range.start + 1 }
           if (text === before) {
             write(text, selection ?? undefined)
           }
           return
         }
       }
-      written = null
+      stale = null
       write(next)
       withSource("keyboard", () => edit(next, true))
     },
     /** The TextInput's `onSelectionChange`. Returns whether the report is where the caret is. */
     selectText(next: TextRange) {
-      if (written) {
-        const stale = !sameRange(next, written)
-        written = null
-        if (stale) {
-          return false
-        }
+      const keystroke = stale
+      stale = null
+      if (sameRange(next, keystroke)) {
+        return false
       }
       if (!sameRange(next, selection)) {
         selection = { ...next }

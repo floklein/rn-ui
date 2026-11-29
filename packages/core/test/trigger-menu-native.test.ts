@@ -193,7 +193,7 @@ test("pressing a suggestion writes it in with the caret after it", async () => {
   expect(instance.get().open).toBe(false)
 })
 
-test("a caret reported from before an insertion doesn't end its argument", async () => {
+test("a tap right after an insertion moves the caret, though iOS never reports the caret it was given", async () => {
   host()
   const { instance, editor, parts } = mount()
   editor.typeText("/")
@@ -202,10 +202,20 @@ test("a caret reported from before an insertion doesn't end its argument", async
   press(parts.status, parts.status.props)!()
   await flush()
   expect(instance.get().argument).toBe("status")
-  expect(editor.selectText({ start: 1, end: 1 })).toBe(false)
+  expect(editor.selectText({ start: 1, end: 1 })).toBe(true)
+  expect(instance.get().open).toBe(false)
+})
+
+test("the caret a refused new line reports is dropped", async () => {
+  host()
+  const { instance, editor } = mount({}, { field: "multiline" })
+  editor.typeText("/")
+  await flush()
+  editor.typeText("/\n")
   expect(instance.get().argument).toBe("status")
-  expect(editor.selectText({ start: 8, end: 8 })).toBe(true)
-  expect(instance.get().open).toBe(true)
+  expect(editor.selectText({ start: 2, end: 2 })).toBe(false)
+  expect(instance.get().argument).toBe("status")
+  expect(editor.selection()).toEqual({ start: 8, end: 8 })
 })
 
 test("the return key chooses the highlighted suggestion", async () => {

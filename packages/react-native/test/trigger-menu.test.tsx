@@ -162,6 +162,14 @@ test("pressing a suggestion writes it in, with the caret after it", async () => 
   expect(input().props.selection).toBeUndefined()
 })
 
+test("the first tap after a suggestion moves the caret, though iOS never reports the one it was given", async () => {
+  await render(<Message />)
+  await fireEvent.changeText(input(), "hi @")
+  await fireEvent.press(option("Inès Moreau"))
+  await caret(1)
+  expect(input().props.selection).toBeUndefined()
+})
+
 test("the return key chooses the highlighted suggestion, then sends the text", async () => {
   const onSubmit = jest.fn()
   await render(<Message multiline={false} onSubmit={onSubmit} />)
@@ -191,7 +199,6 @@ test("an item's arguments are asked for, with the hint where it renders", async 
   expect(
     screen.getByTestId("hint", { includeHiddenElements: true })
   ).toHaveTextContent("<status>")
-  await caret(1)
   await fireEvent.press(option("busy"))
   expect(input().props.value).toBe("/status busy ")
   expect(onSelect).toHaveBeenCalledWith(
