@@ -20,9 +20,10 @@ import {
 } from "./field-context"
 import { carry } from "./carried-context"
 import { textOf, useReferences } from "./names"
-import { mergeProps, renderElement } from "./render-element"
+import { idle, mergeProps, renderElement } from "./render-element"
 import {
   DisabledContext,
+  hoverAndFocus,
   type PartProps,
   type PrimitiveHandle,
   usePart,
@@ -244,6 +245,7 @@ function FieldControl({
 }: PartProps<typeof TextInput, FieldState>) {
   const field = React.useContext(FieldContext)
   const disabled = useInheritedDisabled()
+  const [interaction, setInteraction] = React.useState(idle)
   useLabelPress(field, () => {
     if (field) {
       nativeHost()?.focus(field.instance.part("control"))
@@ -252,9 +254,10 @@ function FieldControl({
   if (!field) {
     return renderElement(
       TextInput,
-      props,
+      mergeProps(hoverAndFocus(setInteraction), props),
       render,
-      fieldOutsideState as FieldState
+      fieldOutsideState as FieldState,
+      interaction
     )
   }
   // The field puts the control's own description ahead of its own.

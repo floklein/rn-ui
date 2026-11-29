@@ -6,6 +6,7 @@ import type { TestInstance } from "test-renderer"
 import { createParts, type Interaction } from "../src/primitive"
 import { Autocomplete, AutocompleteInput } from "../src/autocomplete"
 import { Checkbox, CheckboxGroup } from "../src/checkbox"
+import { Field, FieldControl } from "../src/field"
 import { Input } from "../src/input"
 import { Radio, RadioGroup } from "../src/radio"
 import { Textarea } from "../src/textarea"
@@ -115,6 +116,8 @@ describe("a part's props", () => {
       input: [],
       textarea: [],
       autocomplete: [],
+      "field-control": [],
+      "lone-control": [],
     }
     const style =
       (name: string) => (_state: unknown, interaction: Interaction) => {
@@ -131,6 +134,10 @@ describe("a part's props", () => {
             style={style("autocomplete")}
           />
         </Autocomplete>
+        <Field>
+          <FieldControl testID="field-control" style={style("field-control")} />
+        </Field>
+        <FieldControl testID="lone-control" style={style("lone-control")} />
       </>
     )
     for (const name of Object.keys(seen)) {
