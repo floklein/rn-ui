@@ -340,8 +340,12 @@ function createTransfer<State extends object>(
     return followPoints(
       (x, y) => {
         const at = spot(key, x, y)
-        away = leaveOnDrop && at && at.list !== draft()?.from ? at : undefined
-        if (at && !away) {
+        const leaving = leaveOnDrop && at && at.list !== draft()?.from
+        away =
+          leaving && (!options.accepts || options.accepts(key, at.list))
+            ? at
+            : undefined
+        if (at && !leaving) {
           moveTo(at.list, at.index)
         }
       },
@@ -350,8 +354,12 @@ function createTransfer<State extends object>(
           cancel()
           return
         }
-        if (away) {
-          moveTo(away.list, away.index)
+        const current = draft()
+        if (away && current) {
+          setDraft({
+            ...current,
+            lists: transferred(current.lists, key, away.list, away.index),
+          })
         }
         drop("drag", event)
       },

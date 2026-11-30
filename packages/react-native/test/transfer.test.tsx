@@ -8,8 +8,14 @@ import {
   type TransferReason,
 } from "@ui-sdk/core"
 import { bindTransferList, bindTransferItem } from "@ui-sdk/core/native"
-import { act, fireEvent, render, screen } from "@testing-library/react-native"
-import { Pressable, Text, View } from "react-native"
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native"
+import { AccessibilityInfo, Pressable, Text, View } from "react-native"
 import { createParts } from "../src/primitive"
 
 type PackingState = { lists: TransferLists; moving: TransferDraft | null }
@@ -164,6 +170,25 @@ describe("Moving between lists by touch", () => {
     expect(screen.getByTestId("Boots")).toBe(boots)
     expect(screen.getByTestId("closet")).toContainElement(boots)
     await act(() => list.props.onResponderRelease())
+  })
+
+  test("a drop in another list is announced once, as the drop", async () => {
+    const announce = jest.spyOn(
+      AccessibilityInfo,
+      "announceForAccessibilityWithOptions"
+    )
+    await render(<Packing />)
+    const list = await drag([50, 60], [80, 60], [150, 10])
+    announce.mockClear()
+    await act(() => list.props.onResponderRelease())
+    await waitFor(() =>
+      expect(announce).toHaveBeenCalledWith(
+        "Dropped Boots in bag, position 1 of 2.",
+        expect.anything()
+      )
+    )
+    expect(announce).toHaveBeenCalledTimes(1)
+    announce.mockRestore()
   })
 
   test("a drag that comes back to its own list drops there", async () => {
