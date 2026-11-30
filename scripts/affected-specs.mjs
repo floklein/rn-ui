@@ -88,6 +88,7 @@ const sharedPaths = [
 ]
 
 const { values: flags } = parseArgs({
+  args: import.meta.main ? undefined : [],
   options: {
     base: { type: "string", default: "origin/main" },
     dry: { type: "boolean", default: false },
@@ -271,8 +272,8 @@ function packageComponents(file) {
   return [componentOf(name), componentOf(folder)].filter(Boolean)
 }
 
-/** Every component that imports `file`, directly or through other modules. */
-function importingComponents(file, importers) {
+/** `file` and every file that imports it, directly or through other modules. */
+function reachingFiles(file, importers) {
   const seen = new Set([file])
   const queue = [file]
   while (queue.length > 0) {
@@ -284,7 +285,32 @@ function importingComponents(file, importers) {
       queue.push(importer)
     }
   }
-  return new Set([...seen].flatMap(packageComponents))
+  return seen
+}
+
+/** Every component that imports `file`, directly or through other modules. */
+function importingComponents(file, importers) {
+  return new Set([...reachingFiles(file, importers)].flatMap(packageComponents))
+}
+
+/**
+ * Whether only React Native runs `file`: the adapter, its playground, a core
+ * twin, or a core module named native that no web adapter imports.
+ */
+function nativeOnly(file, importers) {
+  if (
+    file.startsWith("packages/react-native/") ||
+    file.startsWith("apps/native-playground/") ||
+    /^packages\/core\/src\/.*\.native\.ts$/.test(file)
+  ) {
+    return true
+  }
+  if (!/^packages\/core\/src\/.*native[^/]*\.ts$/.test(file)) {
+    return false
+  }
+  return ![...reachingFiles(file, importers())].some((reaching) =>
+    frameworks.includes(reaching.split("/")[1])
+  )
 }
 
 /**
@@ -396,7 +422,9 @@ function plan(files) {
   for (const file of files) {
     const parts = file.split("/")
     const reach = frameworksOf(file)
-    if (/^tests\/(specs|perf)\/.*\.ts$/.test(file) && !isSpec(file)) {
+    if (nativeOnly(file, () => (importers ??= packageImporters()))) {
+      continue
+    } else if (/^tests\/(specs|perf)\/.*\.ts$/.test(file) && !isSpec(file)) {
       // A helper or a perf budget runs with every spec that imports it.
       for (const spec of importingSpecs(file)) {
         touch(componentOf(spec.split(".")[0]), reach)
@@ -605,58 +633,62 @@ async function servePlayground(port) {
   process.exit(1)
 }
 
-let runs = [[]]
-if (!flags.all) {
-  const changes = plan(changedFiles())
-  runs = commands(changes)
-  const touched = [...changes.touched].map(
-    ([component, reach]) =>
-      `${component}${reach.size < frameworks.length ? ` (${[...reach].join(", ")})` : ""}`
-  )
-  console.log(`Touched components: ${touched.sort().join(", ") || "none"}`)
-  if (changes.shared.size > 0) {
+if (import.meta.main) {
+  let runs = [[]]
+  if (!flags.all) {
+    const changes = plan(changedFiles())
+    runs = commands(changes)
+    const touched = [...changes.touched].map(
+      ([component, reach]) =>
+        `${component}${reach.size < frameworks.length ? ` (${[...reach].join(", ")})` : ""}`
+    )
+    console.log(`Touched components: ${touched.sort().join(", ") || "none"}`)
+    if (changes.shared.size > 0) {
+      console.log(
+        `Shared code changed, so the whole ${sharedFrameworks(changes.shared).join(", ")} project runs:\n  ${[...changes.shared.keys()].join("\n  ")}`
+      )
+    }
+  }
+  for (const args of runs) {
     console.log(
-      `Shared code changed, so the whole ${sharedFrameworks(changes.shared).join(", ")} project runs:\n  ${[...changes.shared.keys()].join("\n  ")}`
+      `  npx playwright test ${args.map((arg) => (/[*|()\\]/.test(arg) ? `'${arg}'` : arg)).join(" ")}`
     )
   }
-}
-for (const args of runs) {
-  console.log(
-    `  npx playwright test ${args.map((arg) => (/[*|()\\]/.test(arg) ? `'${arg}'` : arg)).join(" ")}`
-  )
-}
-if (flags.shards) {
-  console.log(`shards=${runs.length > 0 ? shardCount(runs) : 0}`)
-}
-if (flags.dry || flags.shards || runs.length === 0) {
-  process.exit(0)
+  if (flags.shards) {
+    console.log(`shards=${runs.length > 0 ? shardCount(runs) : 0}`)
+  }
+  if (flags.dry || flags.shards || runs.length === 0) {
+    process.exit(0)
+  }
+
+  const port = process.env.PLAYGROUND_PORT ?? (await freePort())
+  const server = flags.dev ? undefined : await servePlayground(port)
+  let failed = false
+  for (const args of runs) {
+    // Three quarters of the cores: on 4, going from 2 workers to 3 took the same
+    // 260 specs from 124 to 93 seconds. CI keeps the config's 2.
+    const count = flags.workers ?? (process.env.CI ? undefined : "75%")
+    const workers = count ? ["--workers", count] : []
+    const shard = flags.shard ? ["--shard", flags.shard] : []
+    const { status } = spawnSync(
+      "npx",
+      ["playwright", "test", ...args, ...workers, ...shard],
+      {
+        cwd: path.join(root, "tests"),
+        stdio: "inherit",
+        env: {
+          ...process.env,
+          PLAYGROUND_PORT: port,
+          ...(server && { PLAYGROUND_SERVED: "1" }),
+        },
+      }
+    )
+    if (status !== 0) {
+      failed = true
+    }
+  }
+  server?.stop()
+  process.exit(failed ? 1 : 0)
 }
 
-const port = process.env.PLAYGROUND_PORT ?? (await freePort())
-const server = flags.dev ? undefined : await servePlayground(port)
-let failed = false
-for (const args of runs) {
-  // Three quarters of the cores: on 4, going from 2 workers to 3 took the same
-  // 260 specs from 124 to 93 seconds. CI keeps the config's 2.
-  const count = flags.workers ?? (process.env.CI ? undefined : "75%")
-  const workers = count ? ["--workers", count] : []
-  const shard = flags.shard ? ["--shard", flags.shard] : []
-  const { status } = spawnSync(
-    "npx",
-    ["playwright", "test", ...args, ...workers, ...shard],
-    {
-      cwd: path.join(root, "tests"),
-      stdio: "inherit",
-      env: {
-        ...process.env,
-        PLAYGROUND_PORT: port,
-        ...(server && { PLAYGROUND_SERVED: "1" }),
-      },
-    }
-  )
-  if (status !== 0) {
-    failed = true
-  }
-}
-server?.stop()
-process.exit(failed ? 1 : 0)
+export { commands, plan }
