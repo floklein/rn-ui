@@ -309,6 +309,18 @@ function useSheetGesture(
         return
       }
       const { absoluteX, absoluteY } = event.allTouches[0]
+      // Android hands the detector every touch inside the full-screen frame.
+      const box = root.current?.getBoundingClientRect()
+      if (
+        !box ||
+        absoluteX < box.left ||
+        absoluteX > box.right ||
+        absoluteY < box.top ||
+        absoluteY > box.bottom
+      ) {
+        GestureStateManager.fail(event.handlerTag)
+        return
+      }
       const scroll = scrollAreaAt(root.current, absoluteX, absoluteY, side)
       if (!input()?.down(absoluteX, absoluteY, scroll?.area ?? null)) {
         GestureStateManager.fail(event.handlerTag)
@@ -408,9 +420,8 @@ function SheetFrame({
     }
     // Only the keyboard changes the room without a layout.
   }, [inset])
-  // The detector wraps the frame, a view of its own: Gesture Handler 3.3's
-  // detector node throws bad_optional_access in layout when it wraps the
-  // content, whose parts come inside context providers.
+  // Gesture Handler 3.3's detector throws bad_optional_access in layout on iOS
+  // when it wraps the content directly, so it wraps the frame.
   return (
     <GestureDetector gesture={pan}>
       <Animated.View

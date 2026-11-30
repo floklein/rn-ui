@@ -29,9 +29,24 @@ Object.assign(globalThis, {
     states.push([tag, state]),
 })
 const active = 4
+const failed = 1
 
 afterEach(() => {
   states.length = 0
+})
+
+// Jest's views don't lay out: every view is the content, the screen's lower half.
+beforeAll(() => {
+  Object.assign(View.prototype, {
+    getBoundingClientRect: () => ({
+      left: 0,
+      top: 400,
+      right: 400,
+      bottom: 800,
+      width: 400,
+      height: 400,
+    }),
+  })
 })
 
 // The screen is the window; Jest's views share one measureInWindow mock.
@@ -155,7 +170,20 @@ describe("Drawer", () => {
     await layOut()
     expect(detector().props.handlerTags).toHaveLength(1)
     expect(detector().children).toEqual([frame()])
-    expect(content()!.parent!.props.handlerTags).toBeUndefined()
+  })
+
+  test("a drag that starts off the content leaves the drawer alone", async () => {
+    const onOpenChange = jest.fn()
+    await render(<Sheet defaultOpen onOpenChange={onOpenChange} />)
+    await layOut()
+    await settled()
+    await touch(1, 100)
+    for (const y of [110, 140, 200, 300]) {
+      await touch(2, y)
+    }
+    expect(states.some(([, state]) => state === active)).toBe(false)
+    expect(states.some(([, state]) => state === failed)).toBe(true)
+    expect(onOpenChange).not.toHaveBeenCalled()
   })
 
   test("a drag toward the edge claims the touch and dismisses with the swipe reason", async () => {

@@ -64,6 +64,20 @@ import {
 // Gesture Handler's state calls go to its native module, which Jest lacks.
 Object.assign(globalThis, { _setGestureStateAsync: () => {} })
 
+// Jest's views don't lay out: every view is the content, the screen's lower half.
+beforeAll(() => {
+  Object.assign(View.prototype, {
+    getBoundingClientRect: () => ({
+      left: 0,
+      top: 400,
+      right: 400,
+      bottom: 800,
+      width: 400,
+      height: 400,
+    }),
+  })
+})
+
 let measureInWindow: jest.Mock | undefined
 beforeEach(async () => {
   const ref = createRef<HostInstance>()
