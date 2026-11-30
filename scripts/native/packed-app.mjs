@@ -1,6 +1,6 @@
 // Runs the playground as an app outside the workspace on the packed packages:
-// `node scripts/native/packed-app.mjs <dir>`. `CI=1 npx expo start` in
-// `<dir>/app` then runs it on a simulator.
+// `node scripts/native/packed-app.mjs <dir>`. `scripts/build-app.sh <platform>`
+// in `<dir>/app` then builds its release app for the device specs.
 import { execFileSync, spawnSync } from "node:child_process"
 import {
   mkdirSync,
@@ -49,6 +49,11 @@ const copies = [
     files: /^[\w-]+\.tsx?$/,
   },
   {
+    from: path.join(playground, "scripts"),
+    into: path.join(app, "scripts"),
+    files: /^build-app\.sh$/,
+  },
+  {
     from: path.join(playground, "fixtures"),
     into: path.join(app, "fixtures"),
     files: /^[\w-]+\.tsx$/,
@@ -87,11 +92,13 @@ writeFileSync(
       private: true,
       main: "index.ts",
       dependencies: {
+        ...Object.fromEntries(
+          Object.entries(dependencies).filter(
+            ([, range]) => !range.startsWith("workspace:")
+          )
+        ),
         ...packed,
-        expo: dependencies.expo,
-        react: dependencies.react,
         "react-dom": dependencies.react,
-        "react-native": dependencies["react-native"],
       },
       devDependencies,
     },

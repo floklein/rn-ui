@@ -21,7 +21,7 @@ const rewrittenFiles = /\.(js|d\.ts|map|md|txt)$/
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8"))
 const rename = (name) => name.replace(publishedNames, "@rn-ui-sdk/$1")
 
-function publishedManifest(manifest, version) {
+function publishedManifest(name, manifest, version) {
   const {
     publishConfig: _publishConfig,
     scripts: _scripts,
@@ -31,6 +31,13 @@ function publishedManifest(manifest, version) {
   } = { ...manifest, ...manifest.publishConfig }
   published.name = rename(manifest.name)
   published.version = version
+  published.repository = {
+    type: "git",
+    url: "git+https://github.com/floklein/rn-ui.git",
+    directory: `packages/${name}`,
+  }
+  published.homepage = "https://github.com/floklein/rn-ui#readme"
+  published.bugs = "https://github.com/floklein/rn-ui/issues"
   for (const field of [
     "dependencies",
     "peerDependencies",
@@ -60,6 +67,10 @@ function stage(name, version, stageDir) {
     }
   }
   cpSync(path.join(root, "LICENSE"), path.join(into, "LICENSE"))
+  cpSync(
+    path.join(import.meta.dirname, "CHANGELOG.md"),
+    path.join(into, "CHANGELOG.md")
+  )
   for (const file of readdirSync(into, { recursive: true })) {
     if (rewrittenFiles.test(file)) {
       const text = readFileSync(path.join(into, file), "utf8")
@@ -68,7 +79,7 @@ function stage(name, version, stageDir) {
   }
   writeFileSync(
     path.join(into, "package.json"),
-    `${JSON.stringify(publishedManifest(manifest, version), null, 2)}\n`
+    `${JSON.stringify(publishedManifest(name, manifest, version), null, 2)}\n`
   )
   return into
 }
