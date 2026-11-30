@@ -96,21 +96,17 @@ function notes() {
 }
 
 const command = process.argv[2]
-if (command === "check") {
-  const found = problems()
-  if (found.length) {
-    console.error(found.join("\n"))
-    process.exit(1)
-  }
-  console.log(`@rn-ui-sdk ${version} can be released.`)
-} else if (command === "notes") {
-  const found = problems()
-  if (found.length) {
-    console.error(found.join("\n"))
-    process.exit(1)
-  }
-  process.stdout.write(notes())
-} else {
+if (command !== "check" && command !== "notes") {
   console.error("Usage: node scripts/native/release.mjs check|notes")
   process.exit(1)
+}
+const found = problems()
+if (found.length) {
+  console.error(found.join("\n"))
+  process.exit(1)
+}
+if (command === "check") {
+  console.log(`@rn-ui-sdk ${version} can be released.`)
+} else {
+  process.stdout.write(notes())
 }
