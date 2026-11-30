@@ -76,16 +76,24 @@ jobs:
     needs: plan
     if: contains(fromJSON('["affected", "affected-engines", "main", "full"]'), needs.plan.outputs.suite)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
+      # Full history, so the native registry test diffs against upstream
+      # without its two platform projects fetching it at once.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: ./.github/actions/setup
 
       # Not a recursive `test`, which would also start Playwright in tests/.
       - name: Unit tests
         run: pnpm --filter "./packages/*" --filter ./apps/docs test
+
+      # One at a time: the native build test adds an example that the pack
+      # test's clean-repo check would see.
+      - name: Native node tests
+        run: node --test --test-concurrency=1 apps/native-playground/test/screens.test.mjs scripts/native/test/native-build.test.mjs scripts/native/test/pack.test.mjs
 
   packages:
     name: Build and size

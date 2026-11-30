@@ -142,6 +142,7 @@ function HostView({
 }) {
   const entries = React.useSyncExternalStore(host.subscribe, host.entries)
   React.useLayoutEffect(() => openHost(host), [host])
+  /* eslint-disable react-hooks/refs -- The compiler takes the host for a ref, since it holds one; nothing reads `current`. */
   return (
     <HostContext.Provider value={host}>
       <View
@@ -164,6 +165,7 @@ function HostView({
       </View>
     </HostContext.Provider>
   )
+  /* eslint-enable react-hooks/refs */
 }
 
 const zero: Insets = { top: 0, right: 0, bottom: 0, left: 0 }
@@ -174,6 +176,7 @@ function RootHost({ children, insets }: RootHostProps) {
     current.current = { ...zero, ...insets }
   })
   const around = React.useContext(HostContext)
+  // eslint-disable-next-line react-hooks/refs -- The closure reads the ref when it runs, never during render.
   const [host] = React.useState(() =>
     createHost(false, !!around, () => current.current)
   )

@@ -334,6 +334,7 @@ function NavigationMenuTrigger({
           internal.leaveTrigger(pointer(event), value),
       },
       props as Record<string, unknown>,
+      // eslint-disable-next-line react-hooks/refs -- mergeProps reads no ref and calls no handler during render.
       { ref }
     ),
     Pressable,
@@ -454,7 +455,9 @@ function useSurface(
 ) {
   const menu = React.useContext(MenuContext)!
   const latest = React.useRef(props)
-  latest.current = props
+  React.useLayoutEffect(() => {
+    latest.current = props
+  })
   const [surface] = React.useState(() => ({
     internal: {
       preset: {
@@ -653,6 +656,7 @@ function NavigationMenuLink({
         ref: current && topLevel ? register(menu.current, id) : undefined,
       },
       props as Record<string, unknown>,
+      // eslint-disable-next-line react-hooks/refs -- mergeProps reads no ref and calls no handler during render.
       { ref }
     ),
     Pressable,

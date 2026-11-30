@@ -198,8 +198,9 @@ function TriggerMenuInput({
   React.useLayoutEffect(() => {
     latest.current = { onChangeText, onSubmit }
   })
-  const [editor] = React.useState(() =>
-    triggerMenuEditor(handle.instance.part("input", {}, true), {
+  // eslint-disable-next-line react-hooks/refs -- The closure reads the ref when it runs, never during render.
+  const [editor] = React.useState(() => {
+    const editor = triggerMenuEditor(handle.instance.part("input", {}, true), {
       write(next, written) {
         setText(next)
         setSelection(written)
@@ -207,7 +208,8 @@ function TriggerMenuInput({
       },
       submit: () => latest.current.onSubmit?.(editor.text()),
     })
-  )
+    return editor
+  })
   React.useLayoutEffect(() => {
     handle.api.internal.setOwnEditor(editor, multiline ? "multiline" : "input")
     return () => handle.api.internal.setOwnEditor(undefined)

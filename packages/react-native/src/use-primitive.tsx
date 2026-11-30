@@ -475,6 +475,7 @@ function usePresence(
   onExit: OnExit | undefined,
   rerender: () => void
 ) {
+  /* eslint-disable react-hooks/refs -- Presence follows `shown` while rendering, so the render that hides a part keeps it. */
   const current = React.useRef(part)
   current.current = part
   const [presence] = React.useState(() =>
@@ -499,6 +500,7 @@ function usePresence(
     const { exiting, startingStyle, endingStyle } = presence.get()
     return { exiting, state: { startingStyle, endingStyle } }
   }
+  /* eslint-enable react-hooks/refs */
   if (shown) {
     return { exiting: false, state: { ...settled, startingStyle: true } }
   }
@@ -591,6 +593,7 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
   // A parent renders its children in tree order, so only a render it drives
   // restamps the part: one from the part's own state would move it last.
   const last = React.useRef<[number, Interaction]>(null)
+  /* eslint-disable react-hooks/refs -- Counted while rendering, which is the order to stamp. */
   if (
     !last.current ||
     (last.current[0] === changes && last.current[1] === interaction)
@@ -598,6 +601,7 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
     renders.set(part, ++rendered)
   }
   last.current = [changes, interaction]
+  /* eslint-enable react-hooks/refs */
   React.useLayoutEffect(() => {
     commit(part, slotProps)
   })
@@ -1079,6 +1083,7 @@ function createParts<
     const { root } = hosts as { root?: Host }
     if (root) {
       const [slotProps, own] = split(rest, schema.slots.root ?? {})
+      // eslint-disable-next-line react-hooks/rules-of-hooks -- `hosts` is fixed when the parts are made, so the branch never changes.
       return usePart(handle, "root", slotProps, own, root)
     }
     return <HandleScope handle={handle}>{props.children}</HandleScope>
@@ -1100,6 +1105,7 @@ function createParts<
       }
       // Unique ids for `id` props left out. Always made, so the hooks stay in order.
       for (const key of ids) {
+        // eslint-disable-next-line react-hooks/rules-of-hooks -- `ids` is fixed when the parts are made, so the loop always runs as often.
         const id = React.useId()
         slotProps[key] ??= id
       }

@@ -4,6 +4,7 @@
 import { execFileSync } from "node:child_process"
 import path from "node:path"
 import { ESLint } from "eslint"
+import reactHooks from "eslint-plugin-react-hooks"
 import svelte from "eslint-plugin-svelte"
 import vue from "eslint-plugin-vue"
 import tseslint from "typescript-eslint"
@@ -52,6 +53,8 @@ const eslint = new ESLint({
     {
       files: ["**/*"],
       linterOptions: { reportUnusedDisableDirectives: "off" },
+      // Loaded, not run, so a react-hooks directive names a known rule.
+      plugins: { "react-hooks": reactHooks },
       rules,
     },
   ],

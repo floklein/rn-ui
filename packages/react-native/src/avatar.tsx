@@ -46,6 +46,7 @@ function sourceKey(source: ImageSourcePropType | null | undefined) {
 function Avatar({ onLoadingStatusChange, debug, ref, ...props }: AvatarProps) {
   const handle = usePrimitive(avatar, { onLoadingStatusChange, debug })
   React.useEffect(() => handle.api.internal.startDelay(), [handle])
+  // eslint-disable-next-line react-hooks/refs -- mergeProps reads no ref and calls no handler during render.
   return usePart(handle, "root", {}, mergeProps(props, { ref }), View)
 }
 
@@ -128,6 +129,7 @@ function AvatarFallback({ delay, ref, ...props }: AvatarFallbackPartProps) {
     avatar,
     "fallback",
     { delay },
+    // eslint-disable-next-line react-hooks/refs -- mergeProps reads no ref and calls no handler during render.
     mergeProps(props, { ref }),
     View
   )

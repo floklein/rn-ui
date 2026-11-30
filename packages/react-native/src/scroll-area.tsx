@@ -150,6 +150,7 @@ function ScrollAreaViewport({
         "viewport",
         {},
         mergeProps(
+          // eslint-disable-next-line react-hooks/refs -- mergeProps reads no ref and calls no handler during render.
           {
             ref: scroll,
             scrollEnabled: scrollEnabled && holds === 0,
@@ -159,6 +160,7 @@ function ScrollAreaViewport({
           },
           props,
           // Last, so they run first: the app's handlers read the new position.
+          // eslint-disable-next-line react-hooks/refs -- mergeProps reads no ref and calls no handler during render.
           {
             onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) =>
               report(event.nativeEvent),
@@ -222,6 +224,12 @@ function ScrollAreaScrollbar({
     insets.current = insetsAlong(resolved, axis)
     return resolved
   }
+  /* eslint-disable react-hooks/refs -- Only the resolved style gives the track's padding, read when it lays out. */
+  const measuredStyle =
+    typeof style === "function"
+      ? (...args: Parameters<typeof style>) => measured(style(...args))
+      : measured(style)
+  /* eslint-enable react-hooks/refs */
   const state = handle.state
   const overflow = axis === "x" ? state.overflowX : state.overflowY
   const visible = axis === "x" ? state.visibleX : state.visibleY
@@ -232,6 +240,7 @@ function ScrollAreaScrollbar({
         "scrollbar",
         { id: orientation, orientation },
         mergeProps(
+          // eslint-disable-next-line react-hooks/refs -- mergeProps reads no ref and calls no handler during render.
           {
             ref: track,
             pointerEvents: visible ? "auto" : "none",
@@ -257,13 +266,10 @@ function ScrollAreaScrollbar({
             onResponderRelease: () => view.lift(),
             onResponderTerminate: () => view.lift(),
           },
+          // eslint-disable-next-line react-hooks/refs -- mergeProps reads no ref and calls no handler during render.
           {
             ...props,
-            style:
-              typeof style === "function"
-                ? (...args: Parameters<typeof style>) =>
-                    measured(style(...args))
-                : measured(style),
+            style: measuredStyle,
           }
         ),
         View

@@ -418,14 +418,28 @@
       "file": ".github/workflows/ci.yml",
       "mirrors": [".github/workflows/ci.yml"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
-      "why": "The device specs jobs: a plan, then Android and iOS runs, with Android's result read by CI passed; and the affected-specs planner's test before the plan."
+      "why": "The device specs jobs: a plan, then Android and iOS runs, with Android's result read by CI passed; the affected-specs planner's test before the plan; and the native node tests (screens, native build, pack) in the unit job, one file at a time, with full history so the registry test needs no fetch."
     },
     {
       "kind": "edit",
       "file": "package.json",
       "mirrors": ["package.json"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
-      "why": "The test:device and test:device:sweep scripts."
+      "why": "The test:device and test:device:sweep scripts, and lint:idioms covering apps/native-playground."
+    },
+    {
+      "kind": "edit",
+      "file": "eslint.config.mjs",
+      "mirrors": ["eslint.config.mjs"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The React rules cover packages/react-native, the native examples and the native playground, which ignores its generated ios, android and .native-build folders."
+    },
+    {
+      "kind": "edit",
+      "file": "scripts/check-braces.mjs",
+      "mirrors": ["scripts/check-braces.mjs"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "Loads the react-hooks plugin without its rules, so the native adapter's justified react-hooks directives don't fail as unknown rules."
     },
     {
       "kind": "edit",

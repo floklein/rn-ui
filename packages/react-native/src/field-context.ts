@@ -24,7 +24,9 @@ function useLabelPress(
   activate: () => void
 ) {
   const latest = React.useRef(activate)
-  latest.current = activate
+  React.useLayoutEffect(() => {
+    latest.current = activate
+  })
   React.useLayoutEffect(() => {
     if (!field) {
       return
@@ -43,7 +45,9 @@ function useLabelPress(
 // same id: the control mounted last is pressed.
 function useLabelTarget(id: string | undefined, activate: () => void) {
   const latest = React.useRef(activate)
-  latest.current = activate
+  React.useLayoutEffect(() => {
+    latest.current = activate
+  })
   React.useLayoutEffect(() => {
     if (id === undefined) {
       return

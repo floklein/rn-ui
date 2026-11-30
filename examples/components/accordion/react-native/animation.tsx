@@ -5,7 +5,7 @@ import {
   AccordionPanel,
   AccordionTrigger,
 } from "@ui-sdk/react-native/accordion"
-import { useEffect, useState } from "react"
+import { type RefObject, useEffect, useRef, useState } from "react"
 import { Animated, StyleSheet, Text, View } from "react-native"
 
 const items = [
@@ -33,23 +33,23 @@ const slide = (height: Animated.Value, toValue: number) =>
 function Grow({
   height,
   to,
-  snap,
+  snapRef,
 }: {
   height: Animated.Value
   to?: number
-  snap: { pending: boolean }
+  snapRef: RefObject<boolean>
 }) {
   useEffect(() => {
     if (to === undefined) {
       return
     }
-    if (snap.pending) {
-      snap.pending = false
+    if (snapRef.current) {
+      snapRef.current = false
       height.setValue(to)
     } else {
       slide(height, to).start()
     }
-  }, [height, to, snap])
+  }, [height, to, snapRef])
   return null
 }
 
@@ -61,7 +61,7 @@ function Item({
   startsOpen: boolean
 }) {
   const [height] = useState(() => new Animated.Value(0))
-  const [snap] = useState({ pending: startsOpen })
+  const snapRef = useRef(startsOpen)
   return (
     <AccordionItem value={item.value} style={styles.item}>
       <AccordionHeader>
@@ -84,7 +84,7 @@ function Item({
         {(state) => (
           <View style={styles.content}>
             {state.open && (
-              <Grow height={height} to={state.panelHeight} snap={snap} />
+              <Grow height={height} to={state.panelHeight} snapRef={snapRef} />
             )}
             <Text>{item.content}</Text>
           </View>

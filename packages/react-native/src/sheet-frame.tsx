@@ -411,6 +411,7 @@ function SheetFrame({
   const size = React.useRef({ width: 0, height: 0 })
   const { inset, slide } = useKeyboardInset(frame, motion, size, side)
   React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/immutability -- The motion is a mutable object the gestures read, not React state.
     motion.shown = true
     return motion.leave
   }, [motion])
