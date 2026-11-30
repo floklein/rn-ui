@@ -78,7 +78,7 @@ const mergedRefs = new WeakMap<
   WeakMap<object, (instance: unknown) => () => void>
 >()
 
-function setRef(ref: React.Ref<unknown>, instance: unknown) {
+function setRef(ref: React.Ref<unknown> | undefined, instance: unknown) {
   if (typeof ref === "function") {
     return ref(instance)
   }
@@ -107,6 +107,54 @@ function mergeRefs(a: React.Ref<unknown>, b: React.Ref<unknown>) {
     inner.set(b as object, merged)
   }
   return merged
+}
+
+type RefBox = {
+  latest: React.Ref<unknown> | undefined
+  attached?: React.Ref<unknown>
+  view: unknown
+  detach?: () => void
+}
+
+function attach(box: RefBox) {
+  const ref = box.latest
+  const cleanup = setRef(ref, box.view)
+  box.detach = () => {
+    box.detach = undefined
+    if (typeof cleanup === "function") {
+      cleanup()
+    } else {
+      setRef(ref, null)
+    }
+  }
+  return ref
+}
+
+// An inline callback ref is new each render: merged, it would detach the
+// part's ref too and rerun its native behavior, cancelling a drag. Insertion
+// effects run before React attaches refs, so a new view gets the latest one.
+function useStableRef(ref: React.Ref<unknown> | undefined) {
+  const [box] = React.useState<RefBox>(() => ({ latest: ref, view: null }))
+  React.useInsertionEffect(() => {
+    box.latest = ref
+  })
+  React.useLayoutEffect(() => {
+    if (box.view && box.attached !== ref) {
+      box.detach?.()
+      box.attached = attach(box)
+    }
+  })
+  return React.useCallback(
+    (view: unknown) => {
+      box.view = view
+      box.attached = attach(box)
+      return () => {
+        box.view = null
+        box.detach?.()
+      }
+    },
+    [box]
+  )
 }
 
 /**
@@ -231,5 +279,6 @@ export {
   mergeProps,
   renderElement,
   type RenderProp,
+  useStableRef,
   withState,
 }

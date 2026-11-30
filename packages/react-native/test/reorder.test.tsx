@@ -75,17 +75,33 @@ beforeAll(() => {
   })
 })
 
-function Seasons(props: {
+function Seasons({
+  seen,
+  rendered,
+  ...props
+}: {
   onValueChange?: (
     value: string[],
     details: ChangeDetails<ReorderReason>
   ) => void
+  seen?: (season: string, view: unknown) => void
+  rendered?: boolean
 }) {
   return (
     <parts.Root defaultValue={seasons} {...props}>
       {({ order }: { order: string[] }) =>
         order.map((season) => (
-          <parts.Item key={season} value={season} testID={season}>
+          <parts.Item
+            key={season}
+            value={season}
+            testID={season}
+            ref={seen && !rendered ? (view) => seen(season, view) : undefined}
+            render={
+              rendered ? (
+                <View ref={(view) => seen?.(season, view)} />
+              ) : undefined
+            }
+          >
             <Text>{season}</Text>
           </parts.Item>
         ))
@@ -145,6 +161,44 @@ describe("Reordering by touch", () => {
     await screen.rerender(<Seasons onValueChange={onValueChange} />)
     expect(onValueChange).not.toHaveBeenCalled()
     expect(shown()).toEqual(seasons)
+  })
+
+  test("an inline ref on an item keeps a drag going and gets the view", async () => {
+    const onValueChange = jest.fn()
+    const views = new Map<string, unknown>()
+    await render(
+      <Seasons
+        onValueChange={onValueChange}
+        seen={(season, view) => views.set(season, view)}
+      />
+    )
+    const item = await drag("Spring", 20, 30, 70, 110)
+    expect(shown()).toEqual(["Summer", "Autumn", "Spring", "Winter"])
+    await fireEvent(item, "responderRelease")
+    expect(onValueChange).toHaveBeenCalledWith(
+      ["Summer", "Autumn", "Spring", "Winter"],
+      expect.objectContaining({ reason: "drag", source: "touch" })
+    )
+    expect(views.get("Spring")).toBeTruthy()
+    await screen.rerender(<View />)
+    expect(views.get("Spring")).toBeNull()
+  })
+
+  test("an inline ref on a render element keeps a drag going", async () => {
+    const onValueChange = jest.fn()
+    const views = new Map<string, unknown>()
+    await render(
+      <Seasons
+        onValueChange={onValueChange}
+        rendered
+        seen={(season, view) => views.set(season, view)}
+      />
+    )
+    const item = await drag("Spring", 20, 30, 70, 110)
+    expect(shown()).toEqual(["Summer", "Autumn", "Spring", "Winter"])
+    await fireEvent(item, "responderRelease")
+    expect(onValueChange).toHaveBeenCalledTimes(1)
+    expect(views.get("Spring")).toBeTruthy()
   })
 
   test("a touch that barely moves picks nothing up", async () => {

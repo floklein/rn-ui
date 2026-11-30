@@ -129,11 +129,13 @@ function Ranking({
   items,
   onValueChange,
   onDraggingChange,
+  views,
 }: {
   name: string
   items: string[]
   onValueChange: (value: string[]) => void
   onDraggingChange?: (dragging: boolean) => void
+  views?: Map<string, unknown>
 }) {
   return (
     <rankingParts.Root defaultValue={items} onValueChange={onValueChange}>
@@ -143,6 +145,7 @@ function Ranking({
             key={item}
             value={item}
             testID={`${name}-${item.replace(" ", "-")}`}
+            ref={views && ((view) => void views.set(item, view))}
             onResponderGrant={() => onDraggingChange?.(true)}
             onResponderRelease={() => onDraggingChange?.(false)}
             onResponderTerminate={() => onDraggingChange?.(false)}
@@ -162,6 +165,7 @@ const rows = Array.from({ length: 12 }, (_, index) => `Row ${index + 1}`)
 
 function Fixture() {
   const [order, setOrder] = useState(seasons)
+  const [views] = useState(() => new Map<string, unknown>())
   const [lists, setLists] = useState<TransferLists>({
     closet: ["Jacket", "Boots", "Scarf"],
     bag: ["Passport", "Charger"],
@@ -187,7 +191,12 @@ function Fixture() {
       </Text>
       <View style={styles.row}>
         <View style={styles.column}>
-          <Ranking name="season" items={seasons} onValueChange={setOrder} />
+          <Ranking
+            name="season"
+            items={seasons}
+            onValueChange={setOrder}
+            views={views}
+          />
         </View>
         <packingParts.Root
           defaultLists={lists}
