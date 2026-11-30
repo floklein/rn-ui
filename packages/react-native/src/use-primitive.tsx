@@ -89,6 +89,7 @@ import {
   renderElement,
   type Interaction,
   type RenderProp,
+  useStableRef,
 } from "./render-element"
 
 type WebOnlyName = "container" | "shortcut" | "name" | "form" | "getHref"
@@ -652,7 +653,8 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
   )
 
   const shown = present(part, slotProps) || presence.exiting
-  const [marks, { render, ref, ...user }] = withoutMarks(hostProps)
+  const [marks, { render, ref: userRef, ...user }] = withoutMarks(hostProps)
+  const ref = useStableRef(userRef)
   const { aria, rest } = splitAria(user)
   const merged: Record<string, string | undefined> = shown
     ? ariaOf(part, slotProps, aria, presence.exiting)

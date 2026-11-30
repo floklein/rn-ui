@@ -78,7 +78,7 @@ const mergedRefs = new WeakMap<
   WeakMap<object, (instance: unknown) => () => void>
 >()
 
-function setRef(ref: React.Ref<unknown>, instance: unknown) {
+function setRef(ref: React.Ref<unknown> | undefined, instance: unknown) {
   if (typeof ref === "function") {
     return ref(instance)
   }
@@ -107,6 +107,50 @@ function mergeRefs(a: React.Ref<unknown>, b: React.Ref<unknown>) {
     inner.set(b as object, merged)
   }
   return merged
+}
+
+type Attached = { ref: React.Ref<unknown> | undefined; detach?: () => void }
+
+function attach(box: Attached, view: unknown) {
+  const { ref } = box
+  const cleanup = setRef(ref, view)
+  box.detach = () => {
+    box.detach = undefined
+    if (typeof cleanup === "function") {
+      cleanup()
+    } else {
+      setRef(ref, null)
+    }
+  }
+}
+
+// An inline callback ref is new each render. Merged, it would detach the
+// part's own ref too and rerun its native behavior, which cancels a drag.
+function useStableRef(ref: React.Ref<unknown> | undefined) {
+  const [box] = React.useState<Attached & { view: unknown }>(() => ({
+    ref,
+    view: null,
+  }))
+  React.useLayoutEffect(() => {
+    if (box.ref !== ref) {
+      box.detach?.()
+      box.ref = ref
+      if (box.view) {
+        attach(box, box.view)
+      }
+    }
+  })
+  return React.useCallback(
+    (view: unknown) => {
+      box.view = view
+      attach(box, view)
+      return () => {
+        box.view = null
+        box.detach?.()
+      }
+    },
+    [box]
+  )
 }
 
 /**
@@ -231,5 +275,6 @@ export {
   mergeProps,
   renderElement,
   type RenderProp,
+  useStableRef,
   withState,
 }
