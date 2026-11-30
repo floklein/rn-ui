@@ -133,8 +133,6 @@ const textKeys = new Set([
   "writingDirection",
 ])
 
-// The box goes on the element VoiceOver reads and the text stays on the field,
-// which fills it.
 function splitStyle(style: StyleProp<TextStyle>) {
   const box: Record<string, unknown> = {}
   const text: Record<string, unknown> = { flexGrow: 1, alignSelf: "stretch" }

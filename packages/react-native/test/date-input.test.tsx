@@ -35,12 +35,11 @@ const screenReaderChanged = jest
 ) => void
 
 async function screenReader(run: () => Promise<void>) {
-  const change = screenReaderChanged
-  await act(() => change(true))
+  await act(() => screenReaderChanged(true))
   try {
     await run()
   } finally {
-    await act(() => change(false))
+    await act(() => screenReaderChanged(false))
   }
 }
 
