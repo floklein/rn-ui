@@ -14,6 +14,7 @@ import {
   I18nManager,
   Keyboard,
   type KeyboardEvent,
+  type KeyboardMetrics,
   type LayoutChangeEvent,
   Platform,
   type ScrollViewInstance,
@@ -409,7 +410,7 @@ function SheetFrame({
   const pan = useSheetGesture(api, content, side)
   const frame = React.useRef<HostInstance>(null)
   const size = React.useRef({ width: 0, height: 0 })
-  const { inset, slide } = useKeyboardInset(frame, motion, size, side)
+  const { inset, slide, covering } = useKeyboardInset(frame, motion, size, side)
   React.useEffect(() => {
     motion.shown = true
     return motion.leave
@@ -435,8 +436,12 @@ function SheetFrame({
         { paddingBottom: inset, transform: [{ translateY: slide }] },
       ]}
       onLayout={(event: LayoutChangeEvent) => {
+        const first = !size.current.height
         size.current = event.nativeEvent.layout
         laidOut()
+        if (first) {
+          covering()
+        }
       }}
     >
       <GestureDetector gesture={pan}>{children}</GestureDetector>
@@ -444,10 +449,11 @@ function SheetFrame({
   )
 }
 
-// iOS tells of the keyboard before it moves, Android once it has moved.
+// iOS tells of the keyboard before it moves, Android once it has moved. A
+// sheet that opens while it moves hears only that it has.
 const keyboardEvents =
   Platform.OS === "ios"
-    ? (["keyboardWillChangeFrame"] as const)
+    ? (["keyboardWillChangeFrame", "keyboardDidShow"] as const)
     : (["keyboardDidShow", "keyboardDidHide"] as const)
 
 // UIKit's keyboard curve, as the web's sheet rides it.
@@ -465,20 +471,23 @@ function useKeyboardInset(
   const [inset, setInset] = React.useState(0)
   const [slide] = React.useState(() => new Animated.Value(0))
   const shown = React.useRef(0)
-  React.useEffect(() => {
-    const follow = ({ endCoordinates, duration }: KeyboardEvent) =>
+  const follow = React.useCallback(
+    (keyboard: KeyboardMetrics, duration?: number) =>
       frame.current?.measureInWindow((_x, y, _width, height) => {
-        const covered = Math.max(0, y + height - endCoordinates.screenY)
+        const covered = Math.max(0, y + height - keyboard.screenY)
         const room = vertical(side)
           ? Math.max(0, size.current.height - motion.get().content)
           : covered
-        const next = endCoordinates.height ? Math.min(covered, room) : 0
+        const next = keyboard.height ? Math.min(covered, room) : 0
         const shift = next - shown.current
         if (Math.abs(shift) < 1) {
           return
         }
         shown.current = next
         setInset(next)
+        if (duration === undefined) {
+          return
+        }
         slide.setValue(side === "bottom" && !motion.reduced ? shift : 0)
         Animated.timing(slide, {
           toValue: 0,
@@ -486,13 +495,27 @@ function useKeyboardInset(
           easing: keyboardCurve,
           useNativeDriver: true,
         }).start()
-      })
+      }),
+    [frame, motion, size, side, slide]
+  )
+  React.useEffect(() => {
     const subscriptions = keyboardEvents.map((name) =>
-      Keyboard.addListener(name, follow)
+      Keyboard.addListener(
+        name,
+        ({ endCoordinates, duration }: KeyboardEvent) =>
+          follow(endCoordinates, duration)
+      )
     )
     return () => subscriptions.forEach((subscription) => subscription.remove())
-  }, [frame, motion, size, side, slide])
-  return { inset, slide }
+  }, [follow])
+  // A list whose input holds the keyboard opens with it already shown.
+  const covering = () => {
+    const keyboard = Keyboard.isVisible() && Keyboard.metrics()
+    if (keyboard) {
+      follow(keyboard)
+    }
+  }
+  return { inset, slide, covering }
 }
 
 // A row starts at the right edge right to left, and `side` is physical.

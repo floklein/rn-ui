@@ -2,7 +2,9 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native"
 import { createRef } from "react"
 import {
   Animated,
+  DeviceEventEmitter,
   Dimensions,
+  Keyboard,
   StyleSheet,
   Text,
   View,
@@ -342,6 +344,64 @@ describe("with the sheet entry", () => {
     expect(content()).not.toBeNull()
     await settled()
     expect(content()).toBeNull()
+  })
+
+  test("a sheet that opens over a keyboard already shown rises above it", async () => {
+    const metrics = jest
+      .spyOn(Keyboard, "metrics")
+      .mockReturnValue({ screenX: 0, screenY: 500, width: 400, height: 300 })
+    const visible = jest.spyOn(Keyboard, "isVisible").mockReturnValue(true)
+    await render(
+      <OverlayHost>
+        <Autocomplete presentation="sheet">
+          <AutocompleteInput testID="input" aria-label="Fruit" />
+          <AutocompleteContent testID="content">
+            <AutocompleteItem value="Cherry">
+              <Text>Cherry</Text>
+            </AutocompleteItem>
+          </AutocompleteContent>
+        </Autocomplete>
+      </OverlayHost>
+    )
+    await fireEvent.changeText(screen.getByTestId("input"), "ch")
+    await layOut(200)
+    const frame = sheetView().parent!.parent!
+    expect(StyleSheet.flatten(frame.props.style).paddingBottom).toBe(300)
+    metrics.mockRestore()
+    visible.mockRestore()
+  })
+
+  test("a sheet that opens while the keyboard is still rising rises above it once it's shown", async () => {
+    await render(
+      <OverlayHost>
+        <Autocomplete presentation="sheet">
+          <AutocompleteInput testID="input" aria-label="Fruit" />
+          <AutocompleteContent testID="content">
+            <AutocompleteItem value="Cherry">
+              <Text>Cherry</Text>
+            </AutocompleteItem>
+          </AutocompleteContent>
+        </Autocomplete>
+      </OverlayHost>
+    )
+    await fireEvent.changeText(screen.getByTestId("input"), "ch")
+    await layOut(200)
+    await act(() =>
+      DeviceEventEmitter.emit("keyboardDidShow", {
+        duration: 0,
+        easing: "keyboard",
+        endCoordinates: { screenX: 0, screenY: 500, width: 400, height: 300 },
+      })
+    )
+    const frame = sheetView().parent!.parent!
+    expect(StyleSheet.flatten(frame.props.style).paddingBottom).toBe(300)
+    await act(() =>
+      DeviceEventEmitter.emit("keyboardDidHide", {
+        duration: 0,
+        easing: "keyboard",
+        endCoordinates: { screenX: 0, screenY: 800, width: 400, height: 0 },
+      })
+    )
   })
 
   test("an autocomplete presented as a sheet shows its suggestions in the sheet, unplaced, and slides out once one is chosen", async () => {

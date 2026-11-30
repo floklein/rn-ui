@@ -394,7 +394,7 @@ function PlacedContent({
     handle.instance.subscribe,
     () => handle.state.mounted
   )
-  const sheet = presentsAsSheet(handle)
+  const sheet = presentsAsSheet(handle as never)
   const placement = usePlacement(
     popupApiOf(handle.api),
     useHost(),
@@ -443,7 +443,7 @@ function PlacedContent({
       {
         ...props,
         onExit: sheetExit(
-          handle,
+          handle as never,
           onExit && ((done: () => void) => (replaced() ? done() : onExit(done)))
         ),
         ...withState<MenuContentState & PresenceState, MenuPlacementState>(
