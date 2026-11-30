@@ -653,8 +653,19 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
   )
 
   const shown = present(part, slotProps) || presence.exiting
-  const [marks, { render, ref: userRef, ...user }] = withoutMarks(hostProps)
+  const [marks, { render: userRender, ref: userRef, ...user }] =
+    withoutMarks(hostProps)
   const ref = useStableRef(userRef)
+  const { ref: elementRef, ...elementProps } = React.isValidElement<{
+    ref?: React.Ref<unknown>
+  }>(userRender)
+    ? userRender.props
+    : {}
+  const renderRef = useStableRef(elementRef)
+  const render =
+    elementRef && React.isValidElement(userRender)
+      ? React.createElement(userRender.type, elementProps)
+      : userRender
   const { aria, rest } = splitAria(user)
   const merged: Record<string, string | undefined> = shown
     ? ariaOf(part, slotProps, aria, presence.exiting)
@@ -813,7 +824,8 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
         own,
         { ref: viewRef(part, behaviors.get(owner.instance)) },
         host === TextInput ? { ref: textInputRef } : {},
-        { ref }
+        { ref },
+        { ref: renderRef }
       ),
       render,
       state,

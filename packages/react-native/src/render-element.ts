@@ -109,11 +109,16 @@ function mergeRefs(a: React.Ref<unknown>, b: React.Ref<unknown>) {
   return merged
 }
 
-type Attached = { ref: React.Ref<unknown> | undefined; detach?: () => void }
+type RefBox = {
+  latest: React.Ref<unknown> | undefined
+  attached?: React.Ref<unknown>
+  view: unknown
+  detach?: () => void
+}
 
-function attach(box: Attached, view: unknown) {
-  const { ref } = box
-  const cleanup = setRef(ref, view)
+function attach(box: RefBox) {
+  const ref = box.latest
+  const cleanup = setRef(ref, box.view)
   box.detach = () => {
     box.detach = undefined
     if (typeof cleanup === "function") {
@@ -122,28 +127,27 @@ function attach(box: Attached, view: unknown) {
       setRef(ref, null)
     }
   }
+  return ref
 }
 
-// An inline callback ref is new each render. Merged, it would detach the
-// part's own ref too and rerun its native behavior, which cancels a drag.
+// An inline callback ref is new each render: merged, it would detach the
+// part's ref too and rerun its native behavior, cancelling a drag. Insertion
+// effects run before React attaches refs, so a new view gets the latest one.
 function useStableRef(ref: React.Ref<unknown> | undefined) {
-  const [box] = React.useState<Attached & { view: unknown }>(() => ({
-    ref,
-    view: null,
-  }))
+  const [box] = React.useState<RefBox>(() => ({ latest: ref, view: null }))
+  React.useInsertionEffect(() => {
+    box.latest = ref
+  })
   React.useLayoutEffect(() => {
-    if (box.ref !== ref) {
+    if (box.view && box.attached !== ref) {
       box.detach?.()
-      box.ref = ref
-      if (box.view) {
-        attach(box, box.view)
-      }
+      box.attached = attach(box)
     }
   })
   return React.useCallback(
     (view: unknown) => {
       box.view = view
-      attach(box, view)
+      box.attached = attach(box)
       return () => {
         box.view = null
         box.detach?.()
