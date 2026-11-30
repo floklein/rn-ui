@@ -5,6 +5,7 @@ import {
   DeviceEventEmitter,
   Dimensions,
   Keyboard,
+  Platform,
   StyleSheet,
   Text,
   View,
@@ -391,6 +392,41 @@ describe("with the sheet entry", () => {
         duration: 0,
         easing: "keyboard",
         endCoordinates: { screenX: 0, screenY: 500, width: 400, height: 300 },
+      })
+    )
+    const frame = sheetView().parent!.parent!
+    expect(StyleSheet.flatten(frame.props.style).paddingBottom).toBe(300)
+    await act(() =>
+      DeviceEventEmitter.emit("keyboardDidHide", {
+        duration: 0,
+        easing: "keyboard",
+        endCoordinates: { screenX: 0, screenY: 800, width: 400, height: 0 },
+      })
+    )
+  })
+
+  test("on iOS, the keyboard's shown event after its frame change keeps the room it made", async () => {
+    if (Platform.OS !== "ios") {
+      return
+    }
+    await render(<Edit presentation="sheet" defaultOpen />)
+    await layOut(200)
+    const keyboard = { screenX: 0, screenY: 500, width: 400, height: 300 }
+    await act(() =>
+      DeviceEventEmitter.emit("keyboardWillChangeFrame", {
+        duration: 250,
+        easing: "keyboard",
+        endCoordinates: keyboard,
+      })
+    )
+    measureInWindow!.mockImplementation((onSuccess) =>
+      onSuccess(0, 300, 400, 800)
+    )
+    await act(() =>
+      DeviceEventEmitter.emit("keyboardDidShow", {
+        duration: 0,
+        easing: "keyboard",
+        endCoordinates: keyboard,
       })
     )
     const frame = sheetView().parent!.parent!

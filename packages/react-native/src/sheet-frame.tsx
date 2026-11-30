@@ -499,11 +499,20 @@ function useKeyboardInset(
     [frame, motion, size, side, slide]
   )
   React.useEffect(() => {
+    let heardChange = false
     const subscriptions = keyboardEvents.map((name) =>
       Keyboard.addListener(
         name,
-        ({ endCoordinates, duration }: KeyboardEvent) =>
+        ({ endCoordinates, duration }: KeyboardEvent) => {
+          // Once the frame change was heard, the frame may still be sliding,
+          // and measuring it then would count the keyboard twice.
+          if (name === "keyboardWillChangeFrame") {
+            heardChange = true
+          } else if (Platform.OS === "ios" && heardChange) {
+            return
+          }
           follow(endCoordinates, duration)
+        }
       )
     )
     return () => subscriptions.forEach((subscription) => subscription.remove())
