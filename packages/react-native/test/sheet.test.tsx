@@ -64,6 +64,20 @@ import {
 // Gesture Handler's state calls go to its native module, which Jest lacks.
 Object.assign(globalThis, { _setGestureStateAsync: () => {} })
 
+// Jest's views don't lay out: every view is the content, the screen's lower half.
+beforeAll(() => {
+  Object.assign(View.prototype, {
+    getBoundingClientRect: () => ({
+      left: 0,
+      top: 400,
+      right: 400,
+      bottom: 800,
+      width: 400,
+      height: 400,
+    }),
+  })
+})
+
 let measureInWindow: jest.Mock | undefined
 beforeEach(async () => {
   const ref = createRef<HostInstance>()
@@ -83,7 +97,7 @@ function inModal(node: { type: unknown; parent: unknown } | null): boolean {
 // The sheet's frame fills the screen, 800 tall; the content is 400 tall.
 async function layOut(height = 400) {
   const sheet = content()!.parent!
-  await fireEvent(sheet.parent!.parent!, "layout", {
+  await fireEvent(sheet.parent!, "layout", {
     nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
   })
   await fireEvent(sheet, "layout", {
@@ -92,7 +106,7 @@ async function layOut(height = 400) {
 }
 
 const sheetView = () => content()!.parent!
-const detector = () => sheetView().parent!
+const detector = () => sheetView().parent!.parent!
 const translateY = () =>
   Object.assign(
     {},
@@ -366,7 +380,7 @@ describe("with the sheet entry", () => {
     )
     await fireEvent.changeText(screen.getByTestId("input"), "ch")
     await layOut(200)
-    const frame = sheetView().parent!.parent!
+    const frame = sheetView().parent!
     expect(StyleSheet.flatten(frame.props.style).paddingBottom).toBe(300)
     metrics.mockRestore()
     visible.mockRestore()
@@ -394,7 +408,7 @@ describe("with the sheet entry", () => {
         endCoordinates: { screenX: 0, screenY: 500, width: 400, height: 300 },
       })
     )
-    const frame = sheetView().parent!.parent!
+    const frame = sheetView().parent!
     expect(StyleSheet.flatten(frame.props.style).paddingBottom).toBe(300)
     await act(() =>
       DeviceEventEmitter.emit("keyboardDidHide", {
@@ -429,7 +443,7 @@ describe("with the sheet entry", () => {
         endCoordinates: keyboard,
       })
     )
-    const frame = sheetView().parent!.parent!
+    const frame = sheetView().parent!
     expect(StyleSheet.flatten(frame.props.style).paddingBottom).toBe(300)
     await act(() =>
       DeviceEventEmitter.emit("keyboardDidHide", {
