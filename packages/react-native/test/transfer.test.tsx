@@ -8,8 +8,14 @@ import {
   type TransferReason,
 } from "@ui-sdk/core"
 import { bindTransferList, bindTransferItem } from "@ui-sdk/core/native"
-import { act, render, screen } from "@testing-library/react-native"
-import { Text, View } from "react-native"
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native"
+import { AccessibilityInfo, Pressable, Text, View } from "react-native"
 import { createParts } from "../src/primitive"
 
 type PackingState = { lists: TransferLists; moving: TransferDraft | null }
@@ -87,7 +93,13 @@ beforeAll(() => {
   })
 })
 
-function Packing({ onListsChange }: { onListsChange?: OnListsChange }) {
+function Packing({
+  onListsChange,
+  onPack,
+}: {
+  onListsChange?: OnListsChange
+  onPack?: (item: string) => void
+}) {
   return (
     <parts.Root defaultLists={lists} onListsChange={onListsChange}>
       {({ lists: shown }: { lists: TransferLists }) =>
@@ -96,6 +108,12 @@ function Packing({ onListsChange }: { onListsChange?: OnListsChange }) {
             {items.map((item) => (
               <parts.Item key={item} value={item} testID={item}>
                 <Text>{item}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => onPack?.(item)}
+                >
+                  <Text>{`Pack ${item}`}</Text>
+                </Pressable>
               </parts.Item>
             ))}
           </parts.List>
@@ -128,6 +146,9 @@ describe("Moving between lists by touch", () => {
     const list = await drag([50, 60], [80, 60], [150, 10])
     expect(onListsChange).not.toHaveBeenCalled()
     await act(() => list.props.onResponderRelease())
+    expect(screen.getByTestId("bag")).toContainElement(
+      screen.getByTestId("Boots")
+    )
     expect(onListsChange).toHaveBeenCalledTimes(1)
     expect(onListsChange).toHaveBeenCalledWith(
       { closet: ["Jacket"], bag: ["Boots", "Passport"] },
@@ -142,13 +163,49 @@ describe("Moving between lists by touch", () => {
     )
   })
 
+  test("the item stays in its list until the finger lifts, so the view it was touched on stays mounted", async () => {
+    await render(<Packing />)
+    const boots = screen.getByTestId("Boots")
+    const list = await drag([50, 60], [80, 60], [150, 10])
+    expect(screen.getByTestId("Boots")).toBe(boots)
+    expect(screen.getByTestId("closet")).toContainElement(boots)
+    await act(() => list.props.onResponderRelease())
+  })
+
+  test("a drop in another list is announced once, as the drop", async () => {
+    const announce = jest.spyOn(
+      AccessibilityInfo,
+      "announceForAccessibilityWithOptions"
+    )
+    await render(<Packing />)
+    const list = await drag([50, 60], [80, 60], [150, 10])
+    announce.mockClear()
+    await act(() => list.props.onResponderRelease())
+    await waitFor(() =>
+      expect(announce).toHaveBeenCalledWith(
+        "Dropped Boots in bag, position 1 of 2.",
+        expect.anything()
+      )
+    )
+    expect(announce).toHaveBeenCalledTimes(1)
+    announce.mockRestore()
+  })
+
+  test("a drag that comes back to its own list drops there", async () => {
+    const onListsChange = jest.fn()
+    await render(<Packing onListsChange={onListsChange} />)
+    const list = await drag([50, 60], [150, 10], [50, 10])
+    await act(() => list.props.onResponderRelease())
+    expect(onListsChange).toHaveBeenCalledWith(
+      { closet: ["Boots", "Jacket"], bag: ["Passport"] },
+      expect.objectContaining({ from: "closet", to: "closet", index: 0 })
+    )
+  })
+
   test("a cancelled drag puts the item back and commits nothing", async () => {
     const onListsChange = jest.fn()
     await render(<Packing onListsChange={onListsChange} />)
     const list = await drag([50, 60], [80, 60], [150, 10])
-    expect(screen.getByTestId("bag")).toContainElement(
-      screen.getByTestId("Boots")
-    )
     await act(() => list.props.onResponderTerminate())
     expect(onListsChange).not.toHaveBeenCalled()
     expect(screen.getByTestId("closet")).toContainElement(
@@ -156,9 +213,12 @@ describe("Moving between lists by touch", () => {
     )
   })
 
-  test("the list's view takes its items' touches, so a moved item's new view doesn't end the drag", async () => {
-    await render(<Packing />)
-    expect(screen.getByTestId("closet").props.pointerEvents).toBe("box-only")
+  test("a button inside an item takes its own press", async () => {
+    const onPack = jest.fn()
+    await render(<Packing onPack={onPack} />)
+    expect(screen.getByTestId("closet").props.pointerEvents).toBeUndefined()
+    await fireEvent.press(screen.getByRole("button", { name: "Pack Boots" }))
+    expect(onPack).toHaveBeenCalledWith("Boots")
   })
 
   test("a touch on the list between its items takes nothing", async () => {
