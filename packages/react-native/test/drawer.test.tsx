@@ -88,7 +88,7 @@ const content = () =>
 // The screen is 800 tall and the content 400, as the views report on a device.
 async function layOut(height = 400) {
   const view = content()!
-  await fireEvent(view.parent!.parent!, "layout", {
+  await fireEvent(view.parent!, "layout", {
     nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
   })
   await fireEvent(view, "layout", {
@@ -96,7 +96,7 @@ async function layOut(height = 400) {
   })
 }
 
-const frame = () => content()!.parent!.parent!
+const frame = () => content()!.parent!
 const style = (node: { props: { style?: unknown } }) =>
   StyleSheet.flatten(node.props.style as never) as Record<string, any>
 const transform = (node: { props: { style?: unknown } }) =>
@@ -105,7 +105,7 @@ const transform = (node: { props: { style?: unknown } }) =>
 const settled = () => act(() => new Promise((done) => setTimeout(done, 700)))
 const advance = (ms: number) => act(async () => jest.advanceTimersByTime(ms))
 
-const detector = (view = content()!) => view.parent!
+const detector = (view = content()!) => view.parent!.parent!
 const tag = () => detector().props.handlerTags[0]
 
 function touch(eventType: number, y: number, view = content()!) {
@@ -148,6 +148,14 @@ describe("Drawer", () => {
     expect(screen.getByTestId("handle").props.accessibilityRole).toBe(
       "adjustable"
     )
+  })
+
+  test("the gesture detector wraps the drawer's frame, not its content", async () => {
+    await render(<Sheet defaultOpen />)
+    await layOut()
+    expect(detector().props.handlerTags).toHaveLength(1)
+    expect(detector().children).toEqual([frame()])
+    expect(content()!.parent!.props.handlerTags).toBeUndefined()
   })
 
   test("a drag toward the edge claims the touch and dismisses with the swipe reason", async () => {
@@ -244,7 +252,7 @@ describe("Drawer", () => {
     const isRTL = jest.replaceProperty(I18nManager, "isRTL", true)
     await render(<Sheet defaultOpen side="start" />)
     await layOut()
-    const viewport = content()!.parent!.parent!
+    const viewport = content()!.parent!
     expect(StyleSheet.flatten(viewport.props.style)).toMatchObject({
       flexDirection: "row",
       justifyContent: "flex-start",
@@ -360,7 +368,7 @@ describe("Drawer", () => {
         screen.getByRole("button", { name: "Change password" })
       )
       const child = screen.getByTestId("child", { includeHiddenElements: true })
-      await fireEvent(child.parent!.parent!, "layout", {
+      await fireEvent(child.parent!, "layout", {
         nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
       })
       await fireEvent(child, "layout", {
@@ -408,7 +416,7 @@ describe("Drawer", () => {
         const child = screen.getByTestId("child", {
           includeHiddenElements: true,
         })
-        await fireEvent(child.parent!.parent!, "layout", {
+        await fireEvent(child.parent!, "layout", {
           nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
         })
         await fireEvent(child, "layout", {

@@ -427,26 +427,31 @@ function SheetFrame({
     }
     // Only the keyboard changes the room without a layout.
   }, [inset])
+  // The detector wraps the frame, a view of its own: Gesture Handler 3.3's
+  // detector node throws bad_optional_access in layout when it wraps the
+  // content, whose parts come inside context providers.
   return (
-    <Animated.View
-      ref={frame}
-      pointerEvents="box-none"
-      style={[
-        StyleSheet.absoluteFill,
-        placement(side),
-        { paddingBottom: inset, transform: [{ translateY: slide }] },
-      ]}
-      onLayout={(event: LayoutChangeEvent) => {
-        const first = !size.current.height
-        size.current = event.nativeEvent.layout
-        laidOut()
-        if (first) {
-          covering()
-        }
-      }}
-    >
-      <GestureDetector gesture={pan}>{children}</GestureDetector>
-    </Animated.View>
+    <GestureDetector gesture={pan}>
+      <Animated.View
+        ref={frame}
+        pointerEvents="box-none"
+        style={[
+          StyleSheet.absoluteFill,
+          placement(side),
+          { paddingBottom: inset, transform: [{ translateY: slide }] },
+        ]}
+        onLayout={(event: LayoutChangeEvent) => {
+          const first = !size.current.height
+          size.current = event.nativeEvent.layout
+          laidOut()
+          if (first) {
+            covering()
+          }
+        }}
+      >
+        {children}
+      </Animated.View>
+    </GestureDetector>
   )
 }
 
