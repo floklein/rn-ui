@@ -102,8 +102,8 @@ const connected = (part: Part) =>
 
 /**
  * Carousel's behavior on the native host, as its binds do on the DOM host:
- * the root runs rotation, held while a screen reader runs, the viewport follows touch drags, and slides and
- * indicators join in render order.
+ * the root runs rotation, held while a screen reader runs, the viewport
+ * follows touch drags, and slides and indicators join in render order.
  * @experimental
  */
 const carouselNative: NativeBehavior<CarouselApi> = {

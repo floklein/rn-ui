@@ -10,11 +10,17 @@ import {
   CarouselViewport,
 } from "@ui-sdk/react-native/carousel"
 import { useState } from "react"
-import { ScrollView, StyleSheet, Text, View } from "react-native"
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 
 const slides = ["Dunes", "Forest", "Glacier", "Canyon"]
 
-function Slides({ prefix }: { prefix: string }) {
+function Slides({
+  prefix,
+  open,
+}: {
+  prefix: string
+  open?: (name: string) => void
+}) {
   return (
     <CarouselContent>
       {slides.map((name) => (
@@ -25,6 +31,16 @@ function Slides({ prefix }: { prefix: string }) {
         >
           <View style={styles.tile}>
             <Text>{name}</Text>
+            {open && (
+              <Pressable
+                testID={`open-${name}`}
+                aria-label={`Open ${name}`}
+                onPress={() => open(name)}
+                style={styles.open}
+              >
+                <Text>Open</Text>
+              </Pressable>
+            )}
           </View>
         </CarouselItem>
       ))}
@@ -46,6 +62,7 @@ function Fixture() {
   const [scrolled, setScrolled] = useState(0)
   const [upright, setUpright] = useState(1)
   const [lifted, setLifted] = useState(0)
+  const [opened, setOpened] = useState("none")
 
   return (
     <ScrollView
@@ -57,6 +74,7 @@ function Fixture() {
       style={styles.page}
     >
       <Text testID="readout">{`Page ${page}, rested ${rested}`}</Text>
+      <Text testID="open-readout">{`Opened ${opened}`}</Text>
       <Text testID="scroll-readout">
         {`Gallery ${gallery}, scrolled ${scrolled}; upright ${upright}, lifted ${lifted}`}
       </Text>
@@ -67,7 +85,7 @@ function Fixture() {
         style={styles.carousel}
       >
         <CarouselViewport testID="viewport" style={styles.viewport}>
-          <Slides prefix="slide" />
+          <Slides prefix="slide" open={setOpened} />
         </CarouselViewport>
         <View style={styles.row}>
           <CarouselPrevious
@@ -147,11 +165,12 @@ const styles = StyleSheet.create({
   viewport: { height: 120 },
   item: { width: "100%" },
   tile: {
-    flex: 1,
+    height: 120,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#f4f4f5",
   },
+  open: { minWidth: 44, minHeight: 44, justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 4 },
   step: {
     width: 44,

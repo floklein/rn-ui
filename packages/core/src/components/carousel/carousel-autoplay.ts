@@ -5,12 +5,7 @@
 
 /** Why rotation is paused for now. None of these is a change to `playing`. */
 type CarouselPause =
-  | "hover"
-  | "hidden"
-  | "offscreen"
-  | "touch"
-  | "drag"
-  | "screen-reader"
+  "hover" | "hidden" | "offscreen" | "touch" | "drag" | "screen-reader"
 
 function createAutoplay(options: {
   interval: () => number

@@ -287,6 +287,22 @@ describe("Carousel", () => {
     ).toBeTruthy()
   })
 
+  test("a slide out of view hides what's in it from the screen reader and from touch", async () => {
+    await render(<Photos />)
+    await layOut()
+    const lake = screen.getByTestId("Lake", hidden)
+    const forest = screen.getByTestId("Forest", hidden)
+    if (os === "android") {
+      expect(forest.props.importantForAccessibility).toBe("no-hide-descendants")
+      expect(lake.props.importantForAccessibility).toBeUndefined()
+    } else {
+      expect(forest.props.accessibilityElementsHidden).toBe(true)
+      expect(lake.props.accessibilityElementsHidden).toBeFalsy()
+    }
+    expect(forest.props.pointerEvents).toBe("none")
+    expect(lake.props.pointerEvents).toBeUndefined()
+  })
+
   test("on iOS, a slide coming into view is announced unless it rotates", async () => {
     jest.useFakeTimers({ doNotFake: ["queueMicrotask"] })
     const announce = jest
