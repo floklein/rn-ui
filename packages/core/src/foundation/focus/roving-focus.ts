@@ -81,7 +81,7 @@ type RovingFocusOptions<State extends object, Props = any> = {
     event: KeyboardEvent,
     context: RovingFocusMoveContext<Props>
   ) => string | undefined
-  /** Runs once after items join or leave, however many did, once the stop has moved to where the rules put it. */
+  /** Runs once after items join, leave or move, however many did, once the stop has moved to where the rules put it. */
   onItemsChange?: () => void
 }
 
@@ -131,7 +131,7 @@ function createRovingFocus<State extends object, Props = any>(
     key: string
     el: HTMLElement
     part: RovingFocusItem<Props>
-  }>()
+  }>(() => queue(false, true))
   const claim = createClaim()
   // The item focus was on last, which a group that remembers keeps the stop on.
   let remembered: string | null = null
@@ -184,20 +184,36 @@ function createRovingFocus<State extends object, Props = any>(
   // A change that can move the stop, like a selection or a branch expanding, checks it once.
   let queued = false
   let joined = false
-  function queue(joinedOrLeft: boolean) {
+  let moved = false
+  let changed = false
+  // The keys in order at the last join, leave or move, so a render that may be a move costs one read.
+  let keys: readonly string[] = []
+  function queue(joinedOrLeft: boolean, mayHaveMoved = false) {
     joined ||= joinedOrLeft
+    moved ||= mayHaveMoved
+    changed ||= !mayHaveMoved
     if (queued) {
       return
     }
     queued = true
     queueMicrotask(() => {
       queued = false
-      check()
-      focusPending()
-      if (joined) {
+      let reordered = false
+      if (joined || moved) {
+        const now = order.list().map(({ part }) => part.key)
+        reordered =
+          now.length !== keys.length ||
+          now.some((itemKey, index) => itemKey !== keys[index])
+        keys = now
+      }
+      if (changed || reordered) {
+        check()
+        focusPending()
+      }
+      if (joined || reordered) {
         options.onItemsChange?.()
       }
-      joined = false
+      joined = moved = changed = false
     })
   }
 

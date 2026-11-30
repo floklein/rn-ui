@@ -269,6 +269,27 @@ describe("Carousel", () => {
     )
   })
 
+  test("indicators without a page take theirs from their order after a reorder", async () => {
+    const onPageChange = jest.fn()
+    const Dots = ({ order }: { order: string[] }) => (
+      <Carousel aria-label="Photos" onPageChange={onPageChange}>
+        <CarouselIndicatorGroup aria-label="Slides">
+          {order.map((name) => (
+            <CarouselIndicator key={name} aria-label={name} />
+          ))}
+        </CarouselIndicatorGroup>
+      </Carousel>
+    )
+    const { rerender } = await render(<Dots order={slides} />)
+    await rerender(<Dots order={["Desert", "Lake", "Forest"]} />)
+    await act(async () => {})
+    await fireEvent.press(screen.getByLabelText("Lake"))
+    expect(onPageChange).toHaveBeenLastCalledWith(
+      2,
+      expect.objectContaining({ reason: "item-press" })
+    )
+  })
+
   test("Previous reads as disabled on the first page", async () => {
     await render(<Photos />)
     await layOut()
