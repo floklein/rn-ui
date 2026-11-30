@@ -20,6 +20,15 @@ afterEach(async () => {
     await device.press("option-apple")
     await device.expectTree((next) => assert.equal(next.has("select"), false))
   }
+  for (const [sheet, item] of [
+    ["menu", "menu-share"],
+    ["combobox", "combobox-apple"],
+  ]) {
+    if ((await device.tree()).has(item)) {
+      await device.press(item)
+      await device.expectTree((next) => assert.equal(next.has(sheet), false))
+    }
+  }
 })
 
 async function open(sheet: string) {
@@ -56,5 +65,34 @@ test("the platform tree of a select sheet: its options are buttons, the chosen o
 
 test("no audit issues with a popover sheet open", async () => {
   await open("popover")
+  assert.deepEqual(await device.audit(), [])
+})
+
+test("the platform tree of a menu sheet: its items are their own elements, and the screen behind is hidden on Android", async () => {
+  await open("menu")
+  await device.saveTree("open-menu")
+  const tree = await device.tree()
+  assert.equal(tree.get("menu-share")?.label, "Share")
+  assert.equal(tree.get("menu-move")?.label, "Move to")
+  if (device.platform === "android") {
+    assert.equal(tree.has("open-dialog"), false)
+  }
+})
+
+test("the platform tree of a combobox sheet: its options are buttons", async () => {
+  await open("combobox")
+  await device.saveTree("open-combobox")
+  const tree = await device.tree()
+  assert.equal(tree.get("combobox-cherry")?.role, "button")
+  assert.equal(tree.get("combobox-cherry")?.label, "cherry")
+})
+
+test("no audit issues with a menu sheet open", async () => {
+  await open("menu")
+  assert.deepEqual(await device.audit(), [])
+})
+
+test("no audit issues with a combobox sheet open", async () => {
+  await open("combobox")
   assert.deepEqual(await device.audit(), [])
 })
