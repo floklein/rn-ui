@@ -14,6 +14,14 @@ function isRTL(_el: Element | null | undefined) {
   return !!nativeHost()?.isRTL()
 }
 
+function prefersReducedMotion() {
+  let reduced = false
+  nativeHost()?.reducedMotion((on) => {
+    reduced = on
+  })()
+  return reduced
+}
+
 true satisfies Twin<typeof Mirrored, typeof Native, "isBrowser">
 
-export { isBrowser, isIOS, isRTL }
+export { isBrowser, isIOS, isRTL, prefersReducedMotion }

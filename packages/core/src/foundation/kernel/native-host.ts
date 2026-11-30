@@ -42,12 +42,6 @@ type NativeDrag = {
   end: () => void
   /** The touch was cancelled or taken by another view, like a scroll view. */
   cancel: () => void
-  /**
-   * Whether touches on the view's children land on the view itself, so a
-   * drag outlives a child that unmounts under the finger, like an item
-   * moved to another list. The children take no touches of their own.
-   */
-  capture?: boolean
 }
 
 /**
@@ -131,6 +125,8 @@ type NativeHost = {
   ) => boolean
   /** Calls `change` with whether a screen reader runs, now and each time that changes, until the cleanup it returns runs. */
   screenReader: (change: (on: boolean) => void) => () => void
+  /** Calls `change` with whether the user asked for less motion, now and each time that changes, until the cleanup it returns runs. */
+  reducedMotion: (change: (on: boolean) => void) => () => void
   /** Hears what dismisses a layer while one is open. Returns what stops it. */
   listen: (input: NativeInput) => () => void
   /** What an agent reads of the part, or `undefined` while it renders no view. */

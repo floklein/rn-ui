@@ -26,6 +26,7 @@ describe("focusing a part on the native host", () => {
       adjustable: vi.fn(),
       scrollNear: vi.fn(),
       screenReader: vi.fn(),
+      reducedMotion: vi.fn(),
       seen: vi.fn(),
     })
     const instance = switchPrimitive({ id: "s" })

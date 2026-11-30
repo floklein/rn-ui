@@ -73,6 +73,7 @@ describe("the form twin", () => {
       adjustable: vi.fn(),
       scrollNear: vi.fn(),
       screenReader: vi.fn(),
+      reducedMotion: vi.fn(),
       seen: vi.fn(),
     })
     const el = nativeElement(part)

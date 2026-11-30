@@ -44,6 +44,7 @@ function host() {
     seen: () => undefined,
     scrollNear: vi.fn(),
     screenReader: () => () => {},
+    reducedMotion: () => () => {},
   })
   return { focused, rendered }
 }

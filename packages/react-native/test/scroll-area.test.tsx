@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native"
-import { ScrollView, Text, View } from "react-native"
+import { AccessibilityInfo, ScrollView, Text, View } from "react-native"
 import {
   createScrollAreaController,
   ScrollArea,
@@ -157,6 +157,22 @@ describe("ScrollArea", () => {
     expect(scrolled).toHaveBeenLastCalledWith({ y: 300, animated: false })
     await act(() => controller.scrollToStart())
     expect(scrolled).toHaveBeenLastCalledWith({ y: 0, animated: true })
+  })
+
+  test("with Reduce Motion a smooth scroll to an edge jumps", async () => {
+    const [, reduceMotion] = jest
+      .mocked(AccessibilityInfo.addEventListener)
+      .mock.calls.find(([event]) => event === "reduceMotionChanged")!
+    const controller = createScrollAreaController()
+    await render(<List controller={controller} />)
+    await scrollTo(0)
+    await act(async () => reduceMotion(true))
+    try {
+      await act(() => controller.scrollToEnd())
+      expect(scrolled).toHaveBeenLastCalledWith({ y: 300, animated: false })
+    } finally {
+      await act(async () => reduceMotion(false))
+    }
   })
 
   test("the app's onScroll reads where the view is now from the controller", async () => {
