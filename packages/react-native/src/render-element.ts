@@ -134,27 +134,26 @@ function attach(box: RefBox) {
 // part's ref too and rerun its native behavior, cancelling a drag. Insertion
 // effects run before React attaches refs, so a new view gets the latest one.
 function useStableRef(ref: React.Ref<unknown> | undefined) {
-  const [box] = React.useState<RefBox>(() => ({ latest: ref, view: null }))
+  const box = React.useRef<RefBox>({ latest: ref, view: null })
   React.useInsertionEffect(() => {
-    box.latest = ref
+    box.current.latest = ref
   })
   React.useLayoutEffect(() => {
-    if (box.view && box.attached !== ref) {
-      box.detach?.()
-      box.attached = attach(box)
+    const { current } = box
+    if (current.view && current.attached !== ref) {
+      current.detach?.()
+      current.attached = attach(current)
     }
   })
-  return React.useCallback(
-    (view: unknown) => {
-      box.view = view
-      box.attached = attach(box)
-      return () => {
-        box.view = null
-        box.detach?.()
-      }
-    },
-    [box]
-  )
+  return React.useCallback((view: unknown) => {
+    const { current } = box
+    current.view = view
+    current.attached = attach(current)
+    return () => {
+      current.view = null
+      current.detach?.()
+    }
+  }, [])
 }
 
 /**

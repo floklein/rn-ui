@@ -99,6 +99,7 @@ function Drawer({ children, ...options }: DrawerProps) {
   useControllerEntry(options.controller, handle)
   const [outlet] = React.useState(createOutlet)
   const motion = useSheetMotion(handle.api, parent?.api)
+  // eslint-disable-next-line react-hooks/immutability -- The motion is a mutable object the gestures read, not React state.
   motion.modal = inModal(options)
   return (
     <HandleScope handle={handle as unknown as PrimitiveHandle<never>}>
@@ -228,6 +229,7 @@ function DrawerContent({
     "content",
     { initialFocus, finalFocus, keepMounted },
     mergeProps(
+      // eslint-disable-next-line react-hooks/refs -- mergeProps reads no ref and calls no handler during render.
       {
         ref: view,
         // The Modal's host isolates it, popups beside it included.

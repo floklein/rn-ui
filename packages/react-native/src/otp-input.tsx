@@ -113,6 +113,7 @@ function OTPInputControl(props: ControlProps) {
     otp,
     "control",
     {},
+    // eslint-disable-next-line react-hooks/refs -- mergeProps reads no ref and calls no handler during render.
     mergeProps(useFieldControl(props, otp.api.focus), {
       value,
       selection: focused ? selection : undefined,
@@ -202,6 +203,7 @@ function OTPInput({
     controller,
     debug,
   })
+  // eslint-disable-next-line react-hooks/refs -- A box the slots register their views in; nothing renders from it.
   const views = React.useRef<Views>({ root: null, slots: new Map() }).current
   const rootRef = React.useCallback(
     (view: HostInstance | null) => {
@@ -223,6 +225,7 @@ function OTPInput({
     otp,
     "root",
     {},
+    // eslint-disable-next-line react-hooks/refs -- mergeProps reads no ref and calls no handler during render.
     mergeProps(props as Record<string, unknown>, {
       children: (state: OTPInputState, interaction: Interaction) => (
         <>
