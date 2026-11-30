@@ -53,6 +53,7 @@ function host() {
     seen: vi.fn(),
     scrollNear: vi.fn(),
     screenReader: vi.fn(),
+    reducedMotion: vi.fn(),
   })
   return { drags, focus }
 }

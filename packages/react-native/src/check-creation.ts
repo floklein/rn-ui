@@ -75,6 +75,10 @@ function watchHostReads<T>(report: (reading: string) => void, read: () => T) {
       report("asks the native host whether a screen reader runs")
       return () => {}
     },
+    reducedMotion: () => {
+      report("asks the native host whether the user asked for less motion")
+      return () => {}
+    },
     listen: () => {
       report("listens to the native host's input")
       return () => {}

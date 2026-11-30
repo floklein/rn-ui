@@ -55,6 +55,7 @@ function host({ rtl = false } = {}) {
     },
     scrollNear: vi.fn(),
     screenReader: vi.fn(),
+    reducedMotion: vi.fn(),
     adjustable(part, step) {
       steps.set(part, step)
       return () => steps.delete(part)
