@@ -214,6 +214,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup
+      - name: Test the planner
+        run: node --test scripts/native/test/affected-specs.test.mjs
 
       # A pull request against its base branch, a push to main against the
       # commit main was at before it. A repository's first push has no such

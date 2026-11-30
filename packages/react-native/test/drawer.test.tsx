@@ -103,6 +103,7 @@ const transform = (node: { props: { style?: unknown } }) =>
   Object.assign({}, ...style(node).transform)
 
 const settled = () => act(() => new Promise((done) => setTimeout(done, 700)))
+const advance = (ms: number) => act(async () => jest.advanceTimersByTime(ms))
 
 const detector = (view = content()!) => view.parent!
 const tag = () => detector().props.handlerTags[0]
@@ -169,13 +170,18 @@ describe("Drawer", () => {
   })
 
   test("a close press plays the drawer out before the content leaves", async () => {
-    await render(<Sheet defaultOpen />)
-    await layOut()
-    await settled()
-    await fireEvent.press(screen.getByRole("button", { name: "Cancel" }))
-    expect(content()).not.toBeNull()
-    await settled()
-    expect(content()).toBeNull()
+    jest.useFakeTimers()
+    try {
+      await render(<Sheet defaultOpen />)
+      await layOut()
+      await advance(700)
+      await fireEvent.press(screen.getByRole("button", { name: "Cancel" }))
+      expect(content()).not.toBeNull()
+      await advance(700)
+      expect(content()).toBeNull()
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   test("the handle's increment moves to the next snap point", async () => {
@@ -294,19 +300,21 @@ describe("Drawer", () => {
 
   test("with reduced motion it fades in and out where it rests instead of sliding", async () => {
     jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(true)
+    jest.useFakeTimers()
     try {
       await render(<Sheet />)
       await fireEvent.press(screen.getByRole("button", { name: "Open drawer" }))
       await layOut()
       expect(style(content()!).opacity).toBe(0)
       expect(transform(content()!).translateY).toBe(0)
-      await settled()
+      await advance(700)
       await fireEvent.press(screen.getByRole("button", { name: "Cancel" }))
       expect(style(content()!).opacity).toBe(1)
       expect(transform(content()!).translateY).toBe(0)
-      await settled()
+      await advance(700)
       expect(content()).toBeNull()
     } finally {
+      jest.useRealTimers()
       jest
         .mocked(AccessibilityInfo.isReduceMotionEnabled)
         .mockResolvedValue(false)
