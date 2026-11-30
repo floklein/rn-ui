@@ -450,6 +450,13 @@
     },
     {
       "kind": "edit",
+      "file": ".prettierignore",
+      "mirrors": [".prettierignore"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "Skips the native playground's generated ios and android folders and .native-build, which Prettier crawled for minutes and failed on."
+    },
+    {
+      "kind": "edit",
       "file": "tests/README.md",
       "mirrors": ["tests/README.md"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
