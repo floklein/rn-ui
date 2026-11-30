@@ -7,7 +7,6 @@ import {
 } from "@ui-sdk/core/native"
 import * as React from "react"
 import {
-  AccessibilityInfo,
   Animated,
   Easing,
   type HostInstance,
@@ -26,6 +25,7 @@ import {
   GestureStateManager,
   usePanGesture,
 } from "react-native-gesture-handler"
+import { isReducedMotion } from "./native-host"
 
 type Side = "top" | "right" | "bottom" | "left"
 type Layout = { container: number; content: number; ranges: NativeSheetRanges }
@@ -113,14 +113,13 @@ function createMotion() {
           : playOnNativeDriver(tracks(), spring, land)
     },
     ranges: (ranges) => lay({ ranges }),
-    reducedMotion: () => motion.reduced,
+    reducedMotion: isReducedMotion,
   }
   const motion = {
     extent,
     size,
     fade,
     stack,
-    reduced: false,
     shown: false,
     // Drawers below, still shown, step forward; one leaving with them is reset.
     leave() {
@@ -356,24 +355,6 @@ function useSheetMotion(api: object, below?: object) {
   if (under) {
     stackedOn.set(motion, under)
   }
-  React.useEffect(() => {
-    let live = true
-    AccessibilityInfo.isReduceMotionEnabled().then((on) => {
-      if (live) {
-        motion.reduced = on
-      }
-    })
-    const subscription = AccessibilityInfo.addEventListener(
-      "reduceMotionChanged",
-      (on) => {
-        motion.reduced = on
-      }
-    )
-    return () => {
-      live = false
-      subscription.remove()
-    }
-  }, [motion])
   React.useLayoutEffect(() => {
     const bridge = nativeSheet(api)
     bridge.view = motion.view
@@ -494,10 +475,10 @@ function useKeyboardInset(
         if (duration === undefined) {
           return
         }
-        slide.setValue(side === "bottom" && !motion.reduced ? shift : 0)
+        slide.setValue(side === "bottom" && !isReducedMotion() ? shift : 0)
         Animated.timing(slide, {
           toValue: 0,
-          duration: motion.reduced ? 0 : duration || 250,
+          duration: isReducedMotion() ? 0 : duration || 250,
           easing: keyboardCurve,
           useNativeDriver: true,
         }).start()

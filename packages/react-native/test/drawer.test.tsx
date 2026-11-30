@@ -307,7 +307,10 @@ describe("Drawer", () => {
   })
 
   test("with reduced motion it fades in and out where it rests instead of sliding", async () => {
-    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(true)
+    const [, reduceMotion] = jest
+      .mocked(AccessibilityInfo.addEventListener)
+      .mock.calls.find(([event]) => event === "reduceMotionChanged")!
+    await act(async () => reduceMotion(true))
     jest.useFakeTimers()
     try {
       await render(<Sheet />)
@@ -323,9 +326,7 @@ describe("Drawer", () => {
       expect(content()).toBeNull()
     } finally {
       jest.useRealTimers()
-      jest
-        .mocked(AccessibilityInfo.isReduceMotionEnabled)
-        .mockResolvedValue(false)
+      await act(async () => reduceMotion(false))
     }
   })
 

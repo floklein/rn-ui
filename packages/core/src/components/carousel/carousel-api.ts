@@ -682,6 +682,7 @@ function carouselApiBody(
       onViewportKeyDown,
       // The native host measures again once its views lay out.
       measure: queueMeasure,
+      setPaused: autoplay.setPaused,
       bindItem(el: HTMLElement, key: string) {
         resizeObserver?.observe(el)
         queueMeasure()

@@ -71,7 +71,6 @@ import {
   useText,
 } from "./names"
 import {
-  captures,
   isFollowed,
   parts as viewParts,
   pressSource,
@@ -620,9 +619,8 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
   React.useLayoutEffect(() => () => letGo(part), [part])
   // The native behavior runs as the view mounts, after this render.
   const follows = isFollowed(part)
-  const captured = captures(part)
   React.useLayoutEffect(() => {
-    if (isFollowed(part) !== follows || captures(part) !== captured) {
+    if (isFollowed(part) !== follows) {
       rerender()
     }
   })
@@ -812,10 +810,7 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
     const drags =
       !pressable &&
       ((slots?.[slot]?.on && "pointerdown" in slots[slot].on) || follows)
-        ? {
-            ...responder(part, hold),
-            ...(captured && { pointerEvents: "box-only" as const }),
-          }
+        ? responder(part, hold)
         : {}
     element = renderElement(
       host,
