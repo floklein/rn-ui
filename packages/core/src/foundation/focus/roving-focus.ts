@@ -185,30 +185,35 @@ function createRovingFocus<State extends object, Props = any>(
   let queued = false
   let joined = false
   let moved = false
-  // The keys in order when `onItemsChange` last ran, so a move counts only if it reordered them.
-  let reported: readonly string[] = []
+  let changed = false
+  // The keys in order at the last join, leave or move, so a render that may be a move costs one read.
+  let keys: readonly string[] = []
   function queue(joinedOrLeft: boolean, mayHaveMoved = false) {
     joined ||= joinedOrLeft
     moved ||= mayHaveMoved
+    changed ||= !mayHaveMoved
     if (queued) {
       return
     }
     queued = true
     queueMicrotask(() => {
       queued = false
-      check()
-      focusPending()
-      if (options.onItemsChange && (joined || moved)) {
-        const keys = order.list().map(({ part }) => part.key)
-        if (
-          joined ||
-          keys.some((itemKey, index) => itemKey !== reported[index])
-        ) {
-          options.onItemsChange()
-        }
-        reported = keys
+      let reordered = false
+      if (joined || moved) {
+        const now = order.list().map(({ part }) => part.key)
+        reordered =
+          now.length !== keys.length ||
+          now.some((itemKey, index) => itemKey !== keys[index])
+        keys = now
       }
-      joined = moved = false
+      if (changed || reordered) {
+        check()
+        focusPending()
+      }
+      if (joined || reordered) {
+        options.onItemsChange?.()
+      }
+      joined = moved = changed = false
     })
   }
 
