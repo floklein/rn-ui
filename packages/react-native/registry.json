@@ -3316,12 +3316,6 @@
     },
     {
       "component": "autocomplete",
-      "example": "presentation",
-      "feature": "Presenting as a sheet",
-      "reason": "The sheet presentation is the /sheet entry (ticket 16); without it the suggestions present as a popover."
-    },
-    {
-      "component": "autocomplete",
       "example": "rtl",
       "feature": "A direction for part of the screen",
       "reason": "React Native has one direction for the whole app, from I18nManager."
@@ -3406,21 +3400,9 @@
     },
     {
       "component": "combobox",
-      "example": "presentation",
-      "feature": "Presenting as a sheet",
-      "reason": "The sheet presentation is the /sheet entry (ticket 16); without it the list presents as a popover."
-    },
-    {
-      "component": "combobox",
       "example": "rtl",
       "feature": "A direction for part of the screen",
       "reason": "React Native has one direction for the whole app, from I18nManager."
-    },
-    {
-      "component": "menu",
-      "example": "presentation",
-      "feature": "Presenting as a sheet",
-      "reason": "The sheet presentation is the /sheet entry (ticket 16); without it a menu presents as a popover."
     },
     {
       "component": "menubar",

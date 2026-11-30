@@ -212,6 +212,15 @@ The content opens on `side` of the field, `"bottom"` by default, lined up with i
   caption="Type “a”. The list opens above the card, lined up with its end."
 />
 
+## Presentation
+
+`presentation="sheet"` presents the suggestions as a sheet that rises from the bottom of the screen instead of under the field. It stays out of a `Modal`, so the field keeps the keyboard and typing still filters the sheet. `"auto"` picks the sheet on a phone. Both need your app to import `@ui-sdk/react-native/sheet` once; [Present as a Sheet](../sheet) covers it.
+
+<ComponentExample
+  name="autocomplete/presentation"
+  caption="Type “b”. The matching fruits rise as a sheet; pick one to fill the field in."
+/>
+
 ## Closing
 
 Choosing a suggestion closes the list with the `"item-press"` reason, and the return key with `"input-commit"` when nothing is highlighted. It also closes when:
@@ -315,7 +324,7 @@ It has no fields of its own: style it as the field it names.
   name="AutocompleteContentState"
 />
 
-With `startingStyle` and `endingStyle`, described under [Animation](#animation), and what placement measured, undefined until it's first placed: `side`, `align`, `anchorWidth`, `anchorHeight`, `availableWidth`, `availableHeight`, `transformOrigin` and `arrowOffset`, as on [Popover's content](./popover#part-state-popovercontent).
+With `startingStyle` and `endingStyle`, described under [Animation](#animation), and what placement measured, undefined until it's first placed and while it presents as a sheet: `side`, `align`, `anchorWidth`, `anchorHeight`, `availableWidth`, `availableHeight`, `transformOrigin` and `arrowOffset`, as on [Popover's content](./popover#part-state-popovercontent).
 
 ### AutocompleteList [#part-state-autocompletelist]
 
