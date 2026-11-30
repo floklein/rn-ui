@@ -1358,6 +1358,13 @@
       "why": "internal.popupCore holds the popup's own internals (createPopup's preset, parts, rules, label, trigger slot), which popup-native.ts and the adapter's placement read; Menu's own internal replaces createPopup's, as Select's does. contextOpen names its trigger-press reason, which the web derives from the event and a native long press has none of. The controller's focus() calls focusPart, which focuses the trigger element as before on the web and the trigger part through the native host."
     },
     {
+      "kind": "edit",
+      "file": "packages/core/src/components/menu/menu-api.ts",
+      "mirrors": ["packages/core/src/components/menu/menu-api.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "activeTrigger counts the opening trigger as a button when a trigger part with its key rendered, not only when its element is bound. The native host binds no element, so every menu read as a context menu and presentation=\"sheet\" stayed a popover (#140). On the web a rendered trigger has its element, so nothing changes there."
+    },
+    {
       "kind": "behavior",
       "file": "packages/core/src/components/waterfall/waterfall-native.ts",
       "mirrors": ["packages/core/src/components/waterfall/waterfall.ts"],

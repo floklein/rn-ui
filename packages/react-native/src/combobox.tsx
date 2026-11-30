@@ -80,6 +80,8 @@ import {
   type Outlet,
   OutletContext,
   PopupLayer,
+  presentsAsSheet,
+  sheetExit,
   useOutlet,
 } from "./popup-parts"
 import { mergeProps, withState } from "./render-element"
@@ -463,6 +465,7 @@ function PlacedContent({
   anchor,
   keepMounted,
   children,
+  onExit,
   ...props
 }: ContentPartProps) {
   const handle = useHandle(combobox)
@@ -470,11 +473,12 @@ function PlacedContent({
     handle.instance.subscribe,
     () => handle.state.mounted
   )
+  const sheet = presentsAsSheet(handle)
   const placement = usePlacement(
     popupApiOf(handle.api),
     useHost(),
     props.style,
-    mounted,
+    mounted && !sheet,
     anchors
   )
   const placed = usePlaced(placement)
@@ -501,12 +505,14 @@ function PlacedContent({
     mergeProps(
       {
         ref: placement.content,
-        style: {
-          position: "absolute",
-          top: placed?.y,
-          opacity: placed ? undefined : 0,
-          ...(placed && fromLeft(placed.x)),
-        },
+        style: sheet
+          ? undefined
+          : {
+              position: "absolute",
+              top: placed?.y,
+              opacity: placed ? undefined : 0,
+              ...(placed && fromLeft(placed.x)),
+            },
         onAccessibilityEscape: () => layerInput()?.escape(handle.api),
         onTouchStart: landIn(handle.api),
       },
@@ -516,7 +522,8 @@ function PlacedContent({
           ComboboxContentState & PresenceState,
           ComboboxPlacementState
         >({ ...props, children: body }, () => ({ ...placed?.state })),
-      }
+      },
+      { onExit: sheetExit(handle, onExit) }
     ),
     View
   )

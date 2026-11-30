@@ -17,12 +17,32 @@ import {
   DialogTrigger,
 } from "../src/dialog"
 import {
+  Autocomplete,
+  AutocompleteContent,
+  AutocompleteInput,
+  AutocompleteItem,
+} from "../src/autocomplete"
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxTrigger,
+} from "../src/combobox"
+import {
   DatePicker,
   DatePickerContent,
   DatePickerInput,
   DatePickerTrigger,
 } from "../src/date-picker"
 import { Drawer, DrawerContent, DrawerTitle } from "../src/drawer"
+import {
+  Menu,
+  MenuContent,
+  MenuContextTrigger,
+  MenuItem,
+  MenuTrigger,
+} from "../src/menu"
 import { OverlayHost } from "../src/overlays"
 import {
   Popover,
@@ -282,5 +302,137 @@ describe("with the sheet entry", () => {
     await layOut(300)
     expect(detector().props.handlerTags).toBeDefined()
     expect(StyleSheet.flatten(content()!.props.style)?.position).toBeUndefined()
+  })
+
+  test("a combobox presented as a sheet lists its options in the sheet, unplaced, and choosing one closes it", async () => {
+    const onValueChange = jest.fn()
+    const onOpenChange = jest.fn()
+    await render(
+      <OverlayHost>
+        <Combobox
+          presentation="sheet"
+          onValueChange={onValueChange}
+          onOpenChange={onOpenChange}
+        >
+          <ComboboxInput aria-label="Fruit" />
+          <ComboboxTrigger testID="trigger" aria-label="Show fruit" />
+          <ComboboxContent testID="content">
+            <ComboboxItem value="Apple">
+              <Text>Apple</Text>
+            </ComboboxItem>
+            <ComboboxItem value="Cherry">
+              <Text>Cherry</Text>
+            </ComboboxItem>
+          </ComboboxContent>
+        </Combobox>
+      </OverlayHost>
+    )
+    await fireEvent.press(screen.getByTestId("trigger"))
+    await layOut(200)
+    expect(detector().props.handlerTags).toBeDefined()
+    expect(StyleSheet.flatten(content()!.props.style)?.position).toBeUndefined()
+    await fireEvent.press(
+      screen.getByRole("button", {
+        name: "Cherry",
+        includeHiddenElements: true,
+      })
+    )
+    expect(onValueChange).toHaveBeenLastCalledWith("Cherry", expect.anything())
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.anything())
+    expect(content()).not.toBeNull()
+    await settled()
+    expect(content()).toBeNull()
+  })
+
+  test("an autocomplete presented as a sheet shows its suggestions in the sheet, unplaced, and slides out once one is chosen", async () => {
+    await render(
+      <OverlayHost>
+        <Autocomplete presentation="sheet">
+          <AutocompleteInput testID="input" aria-label="Fruit" />
+          <AutocompleteContent testID="content">
+            <AutocompleteItem value="Apple">
+              <Text>Apple</Text>
+            </AutocompleteItem>
+            <AutocompleteItem value="Cherry">
+              <Text>Cherry</Text>
+            </AutocompleteItem>
+          </AutocompleteContent>
+        </Autocomplete>
+      </OverlayHost>
+    )
+    await fireEvent.changeText(screen.getByTestId("input"), "ch")
+    await layOut(200)
+    expect(detector().props.handlerTags).toBeDefined()
+    expect(StyleSheet.flatten(content()!.props.style)?.position).toBeUndefined()
+    await fireEvent.press(
+      screen.getByRole("button", {
+        name: "Cherry",
+        includeHiddenElements: true,
+      })
+    )
+    expect(screen.getByTestId("input").props.value).toBe("Cherry")
+    expect(content()).not.toBeNull()
+    await settled()
+    expect(content()).toBeNull()
+  })
+
+  test("a menu presented as a sheet shows its items in the sheet, unplaced, and slides out once one runs", async () => {
+    const onAction = jest.fn()
+    await render(
+      <OverlayHost>
+        <Menu presentation="sheet" onAction={onAction}>
+          <MenuTrigger testID="trigger">
+            <Text>Edit</Text>
+          </MenuTrigger>
+          <MenuContent testID="content">
+            <MenuItem value="cut">
+              <Text>Cut</Text>
+            </MenuItem>
+            <MenuItem value="paste">
+              <Text>Paste</Text>
+            </MenuItem>
+          </MenuContent>
+        </Menu>
+      </OverlayHost>
+    )
+    await fireEvent.press(screen.getByTestId("trigger"))
+    await layOut(200)
+    expect(inModal(content() as never)).toBe(true)
+    expect(detector().props.handlerTags).toBeDefined()
+    expect(StyleSheet.flatten(content()!.props.style)?.position).toBeUndefined()
+    await fireEvent.press(
+      screen.getByRole("menuitem", {
+        name: "Paste",
+        includeHiddenElements: true,
+      })
+    )
+    expect(onAction).toHaveBeenCalledWith("paste", expect.anything())
+    expect(content()).not.toBeNull()
+    await settled()
+    expect(content()).toBeNull()
+  })
+
+  test("a context menu stays a popover, placed at the press", async () => {
+    await render(
+      <OverlayHost>
+        <Menu presentation="sheet">
+          <MenuContextTrigger testID="area">
+            <Text>Photo</Text>
+          </MenuContextTrigger>
+          <MenuContent testID="content">
+            <MenuItem value="delete">
+              <Text>Delete</Text>
+            </MenuItem>
+          </MenuContent>
+        </Menu>
+      </OverlayHost>
+    )
+    await fireEvent(screen.getByTestId("area"), "longPress", {
+      nativeEvent: { pageX: 40, pageY: 60 },
+    })
+    expect(content()).not.toBeNull()
+    expect(StyleSheet.flatten(content()!.props.style)?.position).toBe(
+      "absolute"
+    )
   })
 })
