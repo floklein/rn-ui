@@ -233,6 +233,7 @@ async function watched(run: () => void, act: Act = settle) {
     adjustable: (part, step) => host?.adjustable(part, step) ?? (() => {}),
     scrollNear: (point, options) => host?.scrollNear(point, options) ?? false,
     screenReader: (change) => host?.screenReader(change) ?? (() => {}),
+    reducedMotion: (change) => host?.reducedMotion(change) ?? (() => {}),
     listen: (input) => host?.listen(input) ?? (() => {}),
     seen: (part) => host?.seen(part),
   })

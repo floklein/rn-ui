@@ -1,5 +1,8 @@
 import { nativeElement } from "../../foundation/kernel/native-element"
-import type { NativeBehavior } from "../../foundation/kernel/native-host"
+import {
+  type NativeBehavior,
+  nativeHost,
+} from "../../foundation/kernel/native-host"
 import type { Part } from "../../foundation/kernel/primitive-types"
 import type { CarouselApi } from "./carousel-api"
 
@@ -99,12 +102,21 @@ const connected = (part: Part) =>
 
 /**
  * Carousel's behavior on the native host, as its binds do on the DOM host:
- * the root runs rotation, the viewport follows touch drags, and slides and
+ * the root runs rotation, held while a screen reader runs, the viewport follows touch drags, and slides and
  * indicators join in render order.
  * @experimental
  */
 const carouselNative: NativeBehavior<CarouselApi> = {
-  root: (part) => part.api.internal.bindRoot(nativeElement(part)),
+  root(part) {
+    const unbind = part.api.internal.bindRoot(nativeElement(part))
+    const stop = nativeHost()?.screenReader((on) =>
+      part.api.internal.setPaused("screen-reader", on)
+    )
+    return () => {
+      stop?.()
+      unbind()
+    }
+  },
   viewport: (part) => part.api.internal.bindViewport(connected(part)),
   item: (part) => part.api.internal.bindItem(connected(part), part.key),
   indicator: (part) =>
