@@ -202,11 +202,10 @@ function holdForScreenReader(
 function root(part: ToastPart) {
   const toastId = String(part.key)
   const stopFollowing = follow(part)
-  const stopHolding = holdForScreenReader(
-    part,
-    toastId,
-    () => findItem(part.store.get().items, toastId)?.toast.dismissible !== false
-  )
+  const stopHolding = holdForScreenReader(part, toastId, () => {
+    const item = findItem(part.store.get().items, toastId)
+    return !!item && item.toast.dismissible !== false
+  })
   return () => {
     stopFollowing()
     stopHolding()
