@@ -306,8 +306,7 @@ function createTransfer<State extends object>(
     return best?.list
   }
 
-  // Moves the item to its place among the items of the list under a point.
-  function place(key: string, x: number, y: number) {
+  function spot(key: string, x: number, y: number) {
     const current = draft()
     const list = listAt(x, y)
     if (!current || list === undefined) {
@@ -318,7 +317,14 @@ function createTransfer<State extends object>(
       const rect = items.get(k)?.getBoundingClientRect()
       return rect ? rect.top + rect.height / 2 : 0
     })
-    moveTo(list, dropIndex(middles, y))
+    return { list, index: dropIndex(middles, y) }
+  }
+
+  function place(key: string, x: number, y: number) {
+    const at = spot(key, x, y)
+    if (at) {
+      moveTo(at.list, at.index)
+    }
   }
 
   const followPoints = createPointDrags(
@@ -326,13 +332,29 @@ function createTransfer<State extends object>(
     () => !!draft()?.pointer
   )
 
-  function drag(key: string) {
+  function drag(key: string, { leaveOnDrop = false } = {}) {
     if (!grab(key, true)) {
       return undefined
     }
+    let away: { list: string; index: number } | undefined
     return followPoints(
-      (x, y) => place(key, x, y),
-      (canceled, event) => (canceled ? cancel() : drop("drag", event)),
+      (x, y) => {
+        const at = spot(key, x, y)
+        away = leaveOnDrop && at && at.list !== draft()?.from ? at : undefined
+        if (at && !away) {
+          moveTo(at.list, at.index)
+        }
+      },
+      (canceled, event) => {
+        if (canceled) {
+          cancel()
+          return
+        }
+        if (away) {
+          moveTo(away.list, away.index)
+        }
+        drop("drag", event)
+      },
       options.createAutoScroll
     )
   }
@@ -515,6 +537,9 @@ function createTransfer<State extends object>(
      * a touch on the native host. Returns what follows it, `move(x, y)` and
      * `end(canceled, event?)`, or `undefined` when the item can't be picked
      * up. Only the latest drag's handle acts, and destroying the list ends it.
+     * With `leaveOnDrop`, the item stays in its list until the drop moves it
+     * to another one, as on the native host, where a touch ends with the view
+     * it started on.
      */
     drag,
     /** Picks an item up, as Space does. Returns whether it did. */

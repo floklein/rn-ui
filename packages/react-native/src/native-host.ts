@@ -197,8 +197,6 @@ setNativeHost({
 
 const isFollowed = (part: Part) => drags.has(part)
 
-const captures = (part: Part) => !!drags.get(part)?.capture
-
 // A part unmounted mid-drag hears no release, so its unmount lets go too.
 function letGo(part: Part) {
   holds.get(part)?.()
@@ -285,7 +283,6 @@ function responder(part: Part, hold: (() => () => void) | null) {
 }
 
 export {
-  captures,
   controls,
   controlsById,
   fields,
