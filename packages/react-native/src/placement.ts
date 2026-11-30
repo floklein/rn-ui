@@ -124,6 +124,7 @@ function usePlacement(
   const placement = placementOf(api)
   const border = borderOf(style)
   const borderKey = Object.values(border).join()
+  // eslint-disable-next-line react-hooks/immutability -- The placement is a mutable object its parts read, not React state.
   React.useLayoutEffect(() => {
     if (!open) {
       return

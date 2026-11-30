@@ -314,6 +314,7 @@ function ContextTriggerPart({
     "context-trigger",
     area,
     mergeProps(
+      // eslint-disable-next-line react-hooks/refs -- mergeProps reads no ref and calls no handler during render.
       {
         ref: view,
         onTouchStart: landIn(handle.api),
@@ -696,8 +697,9 @@ function MenuGroup(props: PartProps<typeof View>) {
  * @experimental
  */
 function MenuGroupLabel(props: PartProps<typeof Text>) {
-  const group =
-    React.useContext(RadioGroupContext) ?? React.useContext(GroupContext)
+  const radioGroup = React.useContext(RadioGroupContext)
+  const plainGroup = React.useContext(GroupContext)
+  const group = radioGroup ?? plainGroup
   if (!group) {
     throw new Error(
       "<MenuGroupLabel> must be used inside <MenuGroup> or <MenuRadioGroup>."
