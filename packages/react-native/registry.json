@@ -418,7 +418,7 @@
       "file": ".github/workflows/ci.yml",
       "mirrors": [".github/workflows/ci.yml"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
-      "why": "The device specs jobs: a plan, then Android and iOS runs, with Android's result read by CI passed."
+      "why": "The device specs jobs: a plan, then Android and iOS runs, with Android's result read by CI passed; and the affected-specs planner's test before the plan."
     },
     {
       "kind": "edit",
@@ -439,7 +439,7 @@
       "file": "tests/README.md",
       "mirrors": ["tests/README.md"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
-      "why": "The native playground's and Appium's ports, a row for device specs and a section on running them. How pnpm size measures React Native rows."
+      "why": "The native playground's and Appium's ports, a row for device specs and a section on running them. How pnpm size measures React Native rows. Which changes the affected-specs planner leaves out as native-only, and its test."
     },
     {
       "kind": "edit",
@@ -847,7 +847,7 @@
       "file": "scripts/affected-specs.mjs",
       "mirrors": ["scripts/affected-specs.mjs"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
-      "why": "Resolves a core source export that is a condition object, like ./agent's, by its default target."
+      "why": "Resolves a core source export that is a condition object, like ./agent's, by its default target; plans no web spec for native-only files (the React Native adapter and playground, core twins, and core native modules no web adapter imports); exports plan and commands for its test."
     },
     {
       "kind": "edit",

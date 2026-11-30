@@ -77,6 +77,8 @@ Pushes to main that change only Markdown files or `.claude/` skip CI, unless one
 
 The affected tiers size themselves. The Plan affected specs job lists the plan's tests with `pnpm test:pr --shards`, estimates their time on one runner and asks for a runner per 6 minutes of it, up to 12. Each runner then takes its share of every command with `--shard <n>/<count>`. A component change runs on one runner. A change to shared code, which runs a framework's whole project, takes a few. The estimate counts a leak test as 16 tests and a WebKit or Firefox test as 2; retune `testSeconds` in `scripts/affected-specs.mjs` from the runners' durations.
 
+A native-only change plans no browser spec: the React Native adapter and playground, core's `.native.ts` twins, and core modules named native that no web adapter imports. The planner's tests are in `scripts/native/test/affected-specs.test.mjs` (`node --test scripts/native/test/affected-specs.test.mjs`).
+
 To run a CI shard locally:
 
 ```bash
