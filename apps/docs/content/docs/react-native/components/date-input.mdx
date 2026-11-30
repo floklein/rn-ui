@@ -222,7 +222,7 @@ Create one with `createDateInputController()` and pass it as `controller`.
 
 ## Accessibility
 
-Each segment is a text field with the spinbutton role, named by the input's name and its unit, like "Birthday, month": the name comes from a Field's label, `aria-labelledby` or `aria-label` on the root, since React Native gives a container's name to no screen reader. A Field's description is each segment's hint. A segment reads its value, range and text, and an empty one reads as "Empty". On Android, TalkBack's adjust actions step a segment by one, as the arrow keys do on the web; VoiceOver can't adjust a text field, so on iOS you type the digits. The text between segments is hidden from screen readers.
+Each segment is a text field with the spinbutton role, named by the input's name and its unit, like "Birthday, month": the name comes from a Field's label, `aria-labelledby` or `aria-label` on the root, since React Native gives a container's name to no screen reader. A Field's description is each segment's hint. A segment reads its value, range and text, and an empty one reads as "Empty". Swiping up or down on a segment with VoiceOver or TalkBack steps it by one, as the arrow keys do on the web. VoiceOver can't adjust a text field, so while it runs each segment sits in an adjustable view: a double-tap there starts typing, and the segment's text styles stay on the field while the rest of its style goes to that view. The text between segments is hidden from screen readers.
 
 ### Keyboard
 

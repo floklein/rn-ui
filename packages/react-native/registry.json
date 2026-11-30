@@ -62,6 +62,13 @@
     },
     {
       "kind": "edit",
+      "file": "packages/core/src/components/listbox/listbox-root-api.ts",
+      "mirrors": ["packages/core/src/components/listbox/listbox-root-api.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "Additive internal.left, which focusListboxItem calls when an option's view loses focus (#147). Only the web's blurred cleared focusInside, so after Android keyboard focus left the list a value set from outside kept the tab stop on the option focused last. The web doesn't call it."
+    },
+    {
+      "kind": "edit",
       "file": "packages/core/src/foundation/kernel/order.ts",
       "mirrors": ["packages/core/src/foundation/kernel/order.ts"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
