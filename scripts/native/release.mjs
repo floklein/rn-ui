@@ -69,12 +69,22 @@ function problems() {
     }
   }
   const changesets = new Set([
-    ...filesAtUpstream(".changeset"),
-    ...readdirSync(path.join(root, ".changeset")),
+    ...execFileSync(
+      "git",
+      ["ls-tree", "-r", "--name-only", upstreamCommit, "--", ".changeset"],
+      { cwd: root, encoding: "utf8" }
+    )
+      .trim()
+      .split("\n"),
+    ...readdirSync(path.join(root, ".changeset"), { recursive: true }).map(
+      (file) => `.changeset/${file}`
+    ),
   ])
-  for (const file of changesets) {
-    const changeset = `.changeset/${file}`
-    if (file.endsWith(".md") && onDisk(changeset) !== atUpstream(changeset)) {
+  for (const changeset of changesets) {
+    if (
+      changeset.endsWith(".md") &&
+      onDisk(changeset) !== atUpstream(changeset)
+    ) {
       found.push(`${changeset} was added or changed since upstream.`)
     }
   }

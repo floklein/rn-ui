@@ -38,6 +38,7 @@ function publishedManifest(name, manifest, version) {
   }
   published.homepage = "https://github.com/floklein/rn-ui#readme"
   published.bugs = "https://github.com/floklein/rn-ui/issues"
+  published.files = [...manifest.files, "CHANGELOG.md"]
   for (const field of [
     "dependencies",
     "peerDependencies",

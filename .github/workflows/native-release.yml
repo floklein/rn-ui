@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish to npm and create the GitHub release. Unchecked, the run checks and packs only.
+        description: Publish to npm and create the GitHub release, from main only. Unchecked, the run checks and packs only.
         type: boolean
         default: false
 
@@ -89,7 +89,7 @@ jobs:
   publish:
     name: Publish
     needs: [check, pack]
-    if: inputs.publish
+    if: inputs.publish && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: npm

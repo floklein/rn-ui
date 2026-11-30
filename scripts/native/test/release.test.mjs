@@ -125,3 +125,13 @@ test("the check fails when a changeset was added or changed", () => {
   assert.equal(status, 1)
   assert.match(stderr, /\.changeset\/native\.md/)
 })
+
+test("the check fails when a changeset in a folder changed", () => {
+  edit(
+    ".changeset/pre/button-router-link.md",
+    (text) => `${text}\nA fork change.\n`
+  )
+  const { status, stderr } = release("check")
+  assert.equal(status, 1)
+  assert.match(stderr, /\.changeset\/pre\/button-router-link\.md/)
+})
