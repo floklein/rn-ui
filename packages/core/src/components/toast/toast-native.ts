@@ -171,20 +171,45 @@ function follow(part: ToastPart) {
 }
 
 // Native never sees focus reach a toast, so a screen reader user couldn't
-// pause one on its way to a button.
-function holdForScreenReader(part: ToastPart) {
+// pause one on its way to it. A toast nothing can dismiss still times out.
+function holdForScreenReader(
+  part: ToastPart,
+  toastId: string,
+  held = () => true
+) {
+  let on = false
   let release: (() => void) | undefined
-  const stop = nativeHost()?.screenReader((on) => {
-    if (on) {
-      release ??= part.api.internal.hold(part.props.toast)
+  const sync = () => {
+    if (on && held()) {
+      release ??= part.api.internal.hold(toastId)
     } else {
       release?.()
       release = undefined
     }
+  }
+  const unsubscribe = part.store.subscribe(sync)
+  const stop = nativeHost()?.screenReader((value) => {
+    on = value
+    sync()
   })
   return () => {
+    unsubscribe()
     stop?.()
     release?.()
+  }
+}
+
+function root(part: ToastPart) {
+  const toastId = String(part.key)
+  const stopFollowing = follow(part)
+  const stopHolding = holdForScreenReader(
+    part,
+    toastId,
+    () => findItem(part.store.get().items, toastId)?.toast.dismissible !== false
+  )
+  return () => {
+    stopFollowing()
+    stopHolding()
   }
 }
 
@@ -192,13 +217,13 @@ function holdForScreenReader(part: ToastPart) {
  * Toast's behavior on the native host, as a toast's `bind` does on the DOM
  * host: each toast follows the responder's touches and is dismissed by a
  * swipe toward its region's side, or its aligned side. While a screen reader
- * runs, a toast with an action or a close button waits.
+ * runs, a toast waits unless nothing can dismiss it.
  * @experimental
  */
 const toastNative: NativeBehavior<ToastRegionApi> = {
-  root: follow,
-  action: holdForScreenReader,
-  close: holdForScreenReader,
+  root,
+  action: (part) => holdForScreenReader(part, part.props.toast!),
+  close: (part) => holdForScreenReader(part, part.props.toast!),
 }
 
 export { nativeToast, type NativeToast, type NativeToastSwipe, toastNative }
