@@ -18,4 +18,12 @@ function isRTL(el: Element | null | undefined) {
   return !!el && isBrowser && getComputedStyle(el).direction === "rtl"
 }
 
-export { isBrowser, isIOS, isRTL }
+// Whether the user asked for less motion. Animations jump instead.
+function prefersReducedMotion() {
+  return (
+    typeof matchMedia === "function" &&
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+}
+
+export { isBrowser, isIOS, isRTL, prefersReducedMotion }

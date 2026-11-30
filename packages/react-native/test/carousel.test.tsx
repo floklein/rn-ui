@@ -18,6 +18,7 @@ import {
   CarouselPrevious,
   CarouselViewport,
   type CarouselOptions,
+  createCarouselController,
 } from "../src/carousel"
 import { checkCreation, checkDirection, checkPattern } from "../src/testing"
 
@@ -93,6 +94,20 @@ async function drag(...xs: number[]) {
 }
 
 const settle = () => act(async () => jest.advanceTimersByTime(2000))
+
+const listener = (event: string) =>
+  jest
+    .mocked(AccessibilityInfo.addEventListener)
+    .mock.calls.find(([name]) => name === event)![1] as (on: boolean) => void
+
+async function withSetting(event: string, run: () => Promise<void>) {
+  await act(async () => listener(event)(true))
+  try {
+    await run()
+  } finally {
+    await act(async () => listener(event)(false))
+  }
+}
 
 describe("Carousel", () => {
   test("Next pages once the views have laid out", async () => {
@@ -194,6 +209,59 @@ describe("Carousel", () => {
         expect.objectContaining({ reason: "timeout" })
       )
     })
+
+    test("with Reduce Motion it doesn't start rotating, and the play toggle still starts it", () =>
+      withSetting("reduceMotionChanged", async () => {
+        const onPageChange = jest.fn()
+        const controller = createCarouselController()
+        await render(
+          <Photos
+            defaultPlaying
+            interval={1000}
+            controller={controller}
+            onPageChange={onPageChange}
+          />
+        )
+        await layOut()
+        await act(async () => jest.advanceTimersByTime(1100))
+        expect(onPageChange).not.toHaveBeenCalled()
+        expect(controller.isPlaying()).toBe(false)
+        await act(async () => controller.play())
+        await act(async () => jest.advanceTimersByTime(1100))
+        expect(onPageChange).toHaveBeenCalledWith(
+          2,
+          expect.objectContaining({ reason: "timeout" })
+        )
+      }))
+
+    test("with Reduce Motion a page change jumps instead of springing", () =>
+      withSetting("reduceMotionChanged", async () => {
+        await render(<Photos />)
+        await layOut()
+        await fireEvent.press(screen.getByLabelText("Next slide"))
+        await act(async () => jest.advanceTimersByTime(16))
+        expect(translateX()).toBe(-300)
+      }))
+
+    test("rotation holds while a screen reader runs and goes on once it stops", async () => {
+      const onPageChange = jest.fn()
+      await render(
+        <Photos defaultPlaying interval={1000} onPageChange={onPageChange} />
+      )
+      await layOut()
+      await act(async () => listener("screenReaderChanged")(true))
+      try {
+        await act(async () => jest.advanceTimersByTime(3000))
+        expect(onPageChange).not.toHaveBeenCalled()
+      } finally {
+        await act(async () => listener("screenReaderChanged")(false))
+      }
+      await act(async () => jest.advanceTimersByTime(1100))
+      expect(onPageChange).toHaveBeenCalledWith(
+        2,
+        expect.objectContaining({ reason: "timeout" })
+      )
+    })
   })
 
   test("the viewport takes touches unless drag is off", async () => {
@@ -217,6 +285,22 @@ describe("Carousel", () => {
       forest.props.importantForAccessibility ??
         forest.props.accessibilityElementsHidden
     ).toBeTruthy()
+  })
+
+  test("a slide out of view hides what's in it from the screen reader and from touch", async () => {
+    await render(<Photos />)
+    await layOut()
+    const lake = screen.getByTestId("Lake", hidden)
+    const forest = screen.getByTestId("Forest", hidden)
+    if (os === "android") {
+      expect(forest.props.importantForAccessibility).toBe("no-hide-descendants")
+      expect(lake.props.importantForAccessibility).toBeUndefined()
+    } else {
+      expect(forest.props.accessibilityElementsHidden).toBe(true)
+      expect(lake.props.accessibilityElementsHidden).toBeFalsy()
+    }
+    expect(forest.props.pointerEvents).toBe("none")
+    expect(lake.props.pointerEvents).toBeUndefined()
   })
 
   test("on iOS, a slide coming into view is announced unless it rotates", async () => {

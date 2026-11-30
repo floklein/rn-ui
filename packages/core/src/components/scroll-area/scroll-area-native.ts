@@ -1,5 +1,5 @@
 import type { Store } from "../../foundation/kernel/store"
-import { isRTL } from "../../foundation/platform/env"
+import { isRTL, prefersReducedMotion } from "../../foundation/platform/env"
 import {
   draggedPosition,
   edgesOf,
@@ -288,7 +288,7 @@ function createNativeScrollView(store: Store<ScrollAreaModel>) {
       scroller.scrollTo(
         axis,
         edge === "start" ? 0 : maxScroll(metrics[axis]),
-        behavior === "smooth"
+        behavior === "smooth" && !prefersReducedMotion()
       )
     },
     isAt(edge: "start" | "end") {

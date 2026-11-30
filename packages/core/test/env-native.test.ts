@@ -17,6 +17,7 @@ function host(rtl: boolean) {
     adjustable: vi.fn(),
     scrollNear: vi.fn(),
     screenReader: vi.fn(),
+    reducedMotion: vi.fn(),
     seen: vi.fn(),
     listen: vi.fn(),
   })

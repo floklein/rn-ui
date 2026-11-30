@@ -39,6 +39,7 @@ native.setNativeHost({
   adjustable: () => () => {},
   scrollNear: () => false,
   screenReader: () => () => {},
+  reducedMotion: () => () => {},
   listen: () => () => {},
   seen() {},
 })
