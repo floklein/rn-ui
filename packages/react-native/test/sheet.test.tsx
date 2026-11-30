@@ -2,7 +2,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native"
 import { createRef } from "react"
 import {
   Animated,
+  DeviceEventEmitter,
   Dimensions,
+  Keyboard,
+  Platform,
   StyleSheet,
   Text,
   View,
@@ -17,12 +20,32 @@ import {
   DialogTrigger,
 } from "../src/dialog"
 import {
+  Autocomplete,
+  AutocompleteContent,
+  AutocompleteInput,
+  AutocompleteItem,
+} from "../src/autocomplete"
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxTrigger,
+} from "../src/combobox"
+import {
   DatePicker,
   DatePickerContent,
   DatePickerInput,
   DatePickerTrigger,
 } from "../src/date-picker"
 import { Drawer, DrawerContent, DrawerTitle } from "../src/drawer"
+import {
+  Menu,
+  MenuContent,
+  MenuContextTrigger,
+  MenuItem,
+  MenuTrigger,
+} from "../src/menu"
 import { OverlayHost } from "../src/overlays"
 import {
   Popover,
@@ -282,5 +305,230 @@ describe("with the sheet entry", () => {
     await layOut(300)
     expect(detector().props.handlerTags).toBeDefined()
     expect(StyleSheet.flatten(content()!.props.style)?.position).toBeUndefined()
+  })
+
+  test("a combobox presented as a sheet lists its options in the sheet, unplaced, and choosing one closes it", async () => {
+    const onValueChange = jest.fn()
+    const onOpenChange = jest.fn()
+    await render(
+      <OverlayHost>
+        <Combobox
+          presentation="sheet"
+          onValueChange={onValueChange}
+          onOpenChange={onOpenChange}
+        >
+          <ComboboxInput aria-label="Fruit" />
+          <ComboboxTrigger testID="trigger" aria-label="Show fruit" />
+          <ComboboxContent testID="content">
+            <ComboboxItem value="Apple">
+              <Text>Apple</Text>
+            </ComboboxItem>
+            <ComboboxItem value="Cherry">
+              <Text>Cherry</Text>
+            </ComboboxItem>
+          </ComboboxContent>
+        </Combobox>
+      </OverlayHost>
+    )
+    await fireEvent.press(screen.getByTestId("trigger"))
+    await layOut(200)
+    expect(detector().props.handlerTags).toBeDefined()
+    expect(StyleSheet.flatten(content()!.props.style)?.position).toBeUndefined()
+    await fireEvent.press(
+      screen.getByRole("button", {
+        name: "Cherry",
+        includeHiddenElements: true,
+      })
+    )
+    expect(onValueChange).toHaveBeenLastCalledWith("Cherry", expect.anything())
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.anything())
+    expect(content()).not.toBeNull()
+    await settled()
+    expect(content()).toBeNull()
+  })
+
+  test("a sheet that opens over a keyboard already shown rises above it", async () => {
+    const metrics = jest
+      .spyOn(Keyboard, "metrics")
+      .mockReturnValue({ screenX: 0, screenY: 500, width: 400, height: 300 })
+    const visible = jest.spyOn(Keyboard, "isVisible").mockReturnValue(true)
+    await render(
+      <OverlayHost>
+        <Autocomplete presentation="sheet">
+          <AutocompleteInput testID="input" aria-label="Fruit" />
+          <AutocompleteContent testID="content">
+            <AutocompleteItem value="Cherry">
+              <Text>Cherry</Text>
+            </AutocompleteItem>
+          </AutocompleteContent>
+        </Autocomplete>
+      </OverlayHost>
+    )
+    await fireEvent.changeText(screen.getByTestId("input"), "ch")
+    await layOut(200)
+    const frame = sheetView().parent!.parent!
+    expect(StyleSheet.flatten(frame.props.style).paddingBottom).toBe(300)
+    metrics.mockRestore()
+    visible.mockRestore()
+  })
+
+  test("a sheet that opens while the keyboard is still rising rises above it once it's shown", async () => {
+    await render(
+      <OverlayHost>
+        <Autocomplete presentation="sheet">
+          <AutocompleteInput testID="input" aria-label="Fruit" />
+          <AutocompleteContent testID="content">
+            <AutocompleteItem value="Cherry">
+              <Text>Cherry</Text>
+            </AutocompleteItem>
+          </AutocompleteContent>
+        </Autocomplete>
+      </OverlayHost>
+    )
+    await fireEvent.changeText(screen.getByTestId("input"), "ch")
+    await layOut(200)
+    await act(() =>
+      DeviceEventEmitter.emit("keyboardDidShow", {
+        duration: 0,
+        easing: "keyboard",
+        endCoordinates: { screenX: 0, screenY: 500, width: 400, height: 300 },
+      })
+    )
+    const frame = sheetView().parent!.parent!
+    expect(StyleSheet.flatten(frame.props.style).paddingBottom).toBe(300)
+    await act(() =>
+      DeviceEventEmitter.emit("keyboardDidHide", {
+        duration: 0,
+        easing: "keyboard",
+        endCoordinates: { screenX: 0, screenY: 800, width: 400, height: 0 },
+      })
+    )
+  })
+
+  test("on iOS, the keyboard's shown event after its frame change keeps the room it made", async () => {
+    if (Platform.OS !== "ios") {
+      return
+    }
+    await render(<Edit presentation="sheet" defaultOpen />)
+    await layOut(200)
+    const keyboard = { screenX: 0, screenY: 500, width: 400, height: 300 }
+    await act(() =>
+      DeviceEventEmitter.emit("keyboardWillChangeFrame", {
+        duration: 250,
+        easing: "keyboard",
+        endCoordinates: keyboard,
+      })
+    )
+    measureInWindow!.mockImplementation((onSuccess) =>
+      onSuccess(0, 300, 400, 800)
+    )
+    await act(() =>
+      DeviceEventEmitter.emit("keyboardDidShow", {
+        duration: 0,
+        easing: "keyboard",
+        endCoordinates: keyboard,
+      })
+    )
+    const frame = sheetView().parent!.parent!
+    expect(StyleSheet.flatten(frame.props.style).paddingBottom).toBe(300)
+    await act(() =>
+      DeviceEventEmitter.emit("keyboardDidHide", {
+        duration: 0,
+        easing: "keyboard",
+        endCoordinates: { screenX: 0, screenY: 800, width: 400, height: 0 },
+      })
+    )
+  })
+
+  test("an autocomplete presented as a sheet shows its suggestions in the sheet, unplaced, and slides out once one is chosen", async () => {
+    await render(
+      <OverlayHost>
+        <Autocomplete presentation="sheet">
+          <AutocompleteInput testID="input" aria-label="Fruit" />
+          <AutocompleteContent testID="content">
+            <AutocompleteItem value="Apple">
+              <Text>Apple</Text>
+            </AutocompleteItem>
+            <AutocompleteItem value="Cherry">
+              <Text>Cherry</Text>
+            </AutocompleteItem>
+          </AutocompleteContent>
+        </Autocomplete>
+      </OverlayHost>
+    )
+    await fireEvent.changeText(screen.getByTestId("input"), "ch")
+    await layOut(200)
+    expect(detector().props.handlerTags).toBeDefined()
+    expect(StyleSheet.flatten(content()!.props.style)?.position).toBeUndefined()
+    await fireEvent.press(
+      screen.getByRole("button", {
+        name: "Cherry",
+        includeHiddenElements: true,
+      })
+    )
+    expect(screen.getByTestId("input").props.value).toBe("Cherry")
+    expect(content()).not.toBeNull()
+    await settled()
+    expect(content()).toBeNull()
+  })
+
+  test("a menu presented as a sheet shows its items in the sheet, unplaced, and slides out once one runs", async () => {
+    const onAction = jest.fn()
+    await render(
+      <OverlayHost>
+        <Menu presentation="sheet" onAction={onAction}>
+          <MenuTrigger testID="trigger">
+            <Text>Edit</Text>
+          </MenuTrigger>
+          <MenuContent testID="content">
+            <MenuItem value="cut">
+              <Text>Cut</Text>
+            </MenuItem>
+            <MenuItem value="paste">
+              <Text>Paste</Text>
+            </MenuItem>
+          </MenuContent>
+        </Menu>
+      </OverlayHost>
+    )
+    await fireEvent.press(screen.getByTestId("trigger"))
+    await layOut(200)
+    expect(inModal(content() as never)).toBe(true)
+    expect(detector().props.handlerTags).toBeDefined()
+    expect(StyleSheet.flatten(content()!.props.style)?.position).toBeUndefined()
+    await fireEvent.press(
+      screen.getByRole("menuitem", {
+        name: "Paste",
+        includeHiddenElements: true,
+      })
+    )
+    expect(onAction).toHaveBeenCalledWith("paste", expect.anything())
+    expect(content()).not.toBeNull()
+    await settled()
+    expect(content()).toBeNull()
+  })
+
+  test("a context menu stays a popover, placed at the press", async () => {
+    await render(
+      <OverlayHost>
+        <Menu presentation="sheet">
+          <MenuContextTrigger testID="area">
+            <Text>Photo</Text>
+          </MenuContextTrigger>
+          <MenuContent testID="content">
+            <MenuItem value="delete">
+              <Text>Delete</Text>
+            </MenuItem>
+          </MenuContent>
+        </Menu>
+      </OverlayHost>
+    )
+    await fireEvent(screen.getByTestId("area"), "longPress", {
+      nativeEvent: { pageX: 40, pageY: 60 },
+    })
+    expect(content()).not.toBeNull()
+    expect(StyleSheet.flatten(content()!.props.style)?.position).toBe(
+      "absolute"
+    )
   })
 })

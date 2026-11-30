@@ -288,6 +288,15 @@ The content opens on `side` of the input, or of `ComboboxChips` around it, `"bot
   caption="Pick a side and an alignment, then open the list."
 />
 
+## Presentation
+
+`presentation="sheet"` presents the list as a sheet that rises from the bottom of the screen instead of under the input. It stays out of a `Modal`, so the input keeps the keyboard and typing still filters the sheet's options. `"auto"` picks the sheet on a phone. Both need your app to import `@ui-sdk/react-native/sheet` once; [Present as a Sheet](../sheet) covers it.
+
+<ComponentExample
+  name="combobox/presentation"
+  caption="Tap the chevron. The frameworks rise as a sheet; pick one, or tap the dim to close it."
+/>
+
 ## Closing
 
 Choosing an option closes a single combobox's list with the `"item-press"` reason. Closing with text nobody chose puts the value's label back, unless `allowCustomValue` keeps the text. It also closes when:
@@ -391,7 +400,7 @@ It has no fields of its own: style it as the input it names.
   name="ComboboxContentState"
 />
 
-With `startingStyle` and `endingStyle`, described under [Animation](#animation), and what placement measured, undefined until it's first placed: `side`, `align`, `anchorWidth`, `anchorHeight`, `availableWidth`, `availableHeight`, `transformOrigin` and `arrowOffset`, as on [Popover's content](./popover#part-state-popovercontent).
+With `startingStyle` and `endingStyle`, described under [Animation](#animation), and what placement measured, undefined until it's first placed and while it presents as a sheet: `side`, `align`, `anchorWidth`, `anchorHeight`, `availableWidth`, `availableHeight`, `transformOrigin` and `arrowOffset`, as on [Popover's content](./popover#part-state-popovercontent).
 
 ### ComboboxList [#part-state-comboboxlist]
 

@@ -131,6 +131,15 @@ The content opens on `side` of its trigger, `"bottom"` by default, lined up with
 <MenuContent side="right" align="start" sideOffset={8} />
 ```
 
+## Presentation
+
+`presentation="sheet"` presents the menu as a sheet that rises from the bottom of the screen instead of beside its trigger. It's modal unless you pass `modal={false}`, and a submenu rises as a sheet of its own. `"auto"` picks the sheet on a phone. A context menu and a menubar's menus stay beside what opened them. Both need your app to import `@ui-sdk/react-native/sheet` once; [Present as a Sheet](../sheet) covers it.
+
+<ComponentExample
+  name="menu/presentation"
+  caption="Tap Options. The menu rises as a sheet; choose an item, or tap the dim to close it."
+/>
+
 ## Closing
 
 Choosing a plain item closes the menu with the `"item-press"` reason; checkbox and radio items leave it open. `closeOnSelect` changes either default, and calling `event.preventDefault()` in an item's `onSelect` keeps it open for that one press. It also closes when:
@@ -255,7 +264,7 @@ Style each part with a function of its state, like `(state, { pressed }) => [sty
   name="MenuContentState"
 />
 
-With `startingStyle` and `endingStyle`, described under [Animation](#animation), and what placement measured, undefined until it's first placed: `side`, `align`, `anchorWidth`, `anchorHeight`, `availableWidth`, `availableHeight` and `transformOrigin`, as on [Popover's content](./popover#part-state-popovercontent).
+With `startingStyle` and `endingStyle`, described under [Animation](#animation), and what placement measured, undefined until it's first placed and while it presents as a sheet: `side`, `align`, `anchorWidth`, `anchorHeight`, `availableWidth`, `availableHeight` and `transformOrigin`, as on [Popover's content](./popover#part-state-popovercontent).
 
 ### MenuItem [#part-state-menuitem]
 

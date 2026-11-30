@@ -438,7 +438,7 @@ function menuApiBody(
       }
     }
     const button = element("trigger", key)
-    if (button) {
+    if (button || props("trigger", key)) {
       return { el: button, context: false }
     }
     return { el: element("context-trigger", key), context: true }

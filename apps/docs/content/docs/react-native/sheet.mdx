@@ -3,7 +3,7 @@ title: Present as a Sheet
 description: Present dialogs, popovers and lists as sheets that rise from the bottom of the screen.
 ---
 
-A dialog, a popover, a select's list or a date picker's calendar can present as a sheet: it rises from the bottom of the screen, follows your finger, and a swipe down closes it, like the sheets iOS and Android apps use. Ask for it with `presentation`, once your app imports the sheet entry.
+A dialog, a popover, a menu, the list of a select, a combobox or an autocomplete, or a date picker's calendar can present as a sheet: it rises from the bottom of the screen, follows your finger, and a swipe down closes it, like the sheets iOS and Android apps use. Ask for it with `presentation`, once your app imports the sheet entry.
 
 ## Import the Entry
 
@@ -26,7 +26,7 @@ The entry is the only one besides [Drawer](./components/drawer)'s that imports G
 
 ## Ask for a Sheet
 
-Pass `presentation="sheet"` to `Dialog`, `Popover`, `Select` or `DatePicker`:
+Pass `presentation="sheet"` to `Dialog`, `Popover`, `Menu`, `Select`, `Combobox`, `Autocomplete` or `DatePicker`:
 
 ```tsx
 <Dialog presentation="sheet">
@@ -52,7 +52,7 @@ Without the entry, the component presents its own way: a dialog in the middle of
 
 The sheet sits at the bottom of the screen and rests at its content's height. Style the content as the sheet itself, with its background and rounded top corners; the sheet places it and moves it. It's never taller than the screen below the `OverlayHost`'s top inset: for longer content, give it `flexShrink: 1` and put what scrolls in a `ScrollView`. A popover or a list presented as a sheet isn't placed beside its trigger, so the placement fields of its state stay undefined.
 
-- **It's modal.** It renders in a `Modal` over the screen, which hides the rest of the screen from screen readers, unless you pass `modal={false}`. Focus moves into it and back as it does for the component's own form.
+- **It's modal.** It renders in a `Modal` over the screen, which hides the rest of the screen from screen readers, unless you pass `modal={false}`. A combobox's or an autocomplete's list stays in the `OverlayHost`, so its input keeps the keyboard. Focus moves into it and back as it does for the component's own form.
 - **A dim covers the screen behind it.** It darkens as the sheet rises. With a Backdrop part, like `DialogBackdrop`, your backdrop is the dim and its opacity follows the sheet; without one, the sheet draws a 20% black dim. A press on the dim closes the sheet with the `"outside-press"` reason.
 - **A swipe down closes it** with the `"swipe"` reason, with the same physics as [Drawer](./components/drawer). With `dismissible={false}`, or when `onDismissAttempt` refuses, it springs back instead. A scroll view inside it scrolls first, and a pull at its top moves the sheet.
 - **It slides out as it closes.** The sheet's own exit replaces the content's `onExit`, and the popup stays mounted until the sheet is off screen.
