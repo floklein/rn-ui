@@ -23,6 +23,7 @@ function useAsyncOptions<Item>(
   })
   // Nothing loads while rendering, which React may repeat or throw away, or
   // on the server. An `immediate` load starts once the component mounts.
+  // eslint-disable-next-line react-hooks/refs -- The closure reads the ref when it runs, never during render.
   const [{ helper, immediate, initial }] = React.useState(() => {
     const helper = createAsyncOptions<Item>(
       (query, context) => latest.current(query, context),

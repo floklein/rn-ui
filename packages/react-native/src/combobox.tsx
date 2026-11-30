@@ -361,6 +361,7 @@ function ComboboxInput(
     "input",
     {},
     mergeProps(
+      // eslint-disable-next-line react-hooks/refs -- mergeProps reads no ref and calls no handler during render.
       {
         value: query,
         editable,

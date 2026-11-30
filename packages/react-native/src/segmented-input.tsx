@@ -115,6 +115,7 @@ function useSegment(
     () => handle.instance.get().selection
   )
   if (!segment.editable) {
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- Both branches call usePart once, so the hooks stay in order.
     return usePart(
       handle,
       "segment",
@@ -131,6 +132,7 @@ function useSegment(
   const { internal } = handle.api
   const { disabled, formDisabled, readOnly } = handle.state
   const editable = !disabled && !formDisabled && !readOnly
+  // eslint-disable-next-line react-hooks/rules-of-hooks -- Both branches call usePart once, so the hooks stay in order.
   return usePart(
     handle,
     "segment",
