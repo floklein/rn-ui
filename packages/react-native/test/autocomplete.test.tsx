@@ -167,7 +167,7 @@ test("inline completion selects the completed rest of the text", async () => {
   expect(input().props.selection).toBeUndefined()
 })
 
-test("inline completion goes on as typing replaces the selected rest, though iOS never reports the selection it was given", async () => {
+test("inline completion keeps the rest selected through the stale caret iOS reports with the keystroke", async () => {
   await render(
     <OverlayHost>
       <Autocomplete inlineComplete items={["Apple", "Cherry"]}>
@@ -175,10 +175,14 @@ test("inline completion goes on as typing replaces the selected rest, though iOS
       </Autocomplete>
     </OverlayHost>
   )
-  await fireEvent.changeText(input(), "c")
-  await fireEvent(input(), "selectionChange", {
-    nativeEvent: { selection: { start: 1, end: 1 } },
+  await act(() => {
+    input().props.onChangeText("c")
+    input().props.onSelectionChange({
+      nativeEvent: { selection: { start: 1, end: 1 } },
+    })
   })
+  expect(input().props.value).toBe("cherry")
+  expect(input().props.selection).toEqual({ start: 1, end: 6 })
   await fireEvent.changeText(input(), "ch")
   expect(input().props.value).toBe("cherry")
   expect(input().props.selection).toEqual({ start: 2, end: 6 })
