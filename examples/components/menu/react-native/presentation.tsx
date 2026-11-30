@@ -3,7 +3,6 @@ import {
   Menu,
   MenuContent,
   MenuItem,
-  type MenuItemState,
   MenuSeparator,
   MenuSub,
   MenuSubContent,
@@ -52,9 +51,12 @@ function Example() {
   )
 }
 
-const itemStyle = (state: MenuItemState, { pressed }: { pressed: boolean }) => [
+const itemStyle = (
+  state: { highlighted?: boolean; open?: boolean; disabled: boolean },
+  { pressed }: { pressed: boolean }
+) => [
   styles.item,
-  (state.highlighted || pressed) && styles.highlighted,
+  (state.highlighted || state.open || pressed) && styles.highlighted,
   state.disabled && styles.disabled,
 ]
 
