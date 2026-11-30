@@ -105,7 +105,11 @@ function useSegmentedRoot(
 }
 
 function useScreenReader() {
-  const [on, setOn] = React.useState(false)
+  const [on, setOn] = React.useState(() => {
+    let running = false
+    nativeHost()?.screenReader((value) => (running = value))()
+    return running
+  })
   React.useEffect(() => nativeHost()?.screenReader(setOn), [])
   return on
 }
@@ -156,13 +160,13 @@ function adjustableSegment(
     onAccessibilityAction,
     ...field
   }: Record<string, any>,
-  focus: () => void
+  focus: (() => void) | undefined
 ) {
   const { box, text } = splitStyle(style)
   return {
     box: {
       accessible: true,
-      accessibilityRole: "adjustable" as const,
+      accessibilityRole: focus ? ("adjustable" as const) : undefined,
       accessibilityLabel,
       accessibilityHint,
       accessibilityValue,
@@ -261,8 +265,9 @@ function useSegment(
               interaction
             )
           }
-          const { box, field } = adjustableSegment(given, () =>
-            handle.api.focus(type)
+          const { box, field } = adjustableSegment(
+            given,
+            editable ? () => handle.api.focus(type) : undefined
           )
           return (
             <View {...box}>

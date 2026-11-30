@@ -282,6 +282,37 @@ describe("DateInput", () => {
     expect(segment("day")).toBe(screen.getByTestId("day"))
   })
 
+  test("under VoiceOver a read-only segment isn't adjustable, and one rendered after it starts mounts once", async () => {
+    await screenReader(async () => {
+      const views = new Set<unknown>()
+      await render(
+        <DateInput locale="en-US" defaultValue="2026-11-04" readOnly>
+          {({ segments }) =>
+            segments.map((item) => (
+              <DateInputSegment
+                key={item.key}
+                segment={item}
+                ref={(view) => {
+                  if (view && item.type === "day") {
+                    views.add(view)
+                  }
+                }}
+              />
+            ))
+          }
+        </DateInput>
+      )
+      expect(views.size).toBe(1)
+      if (Platform.OS === "android") {
+        return
+      }
+      const element = segment("day")
+      expect(element.type).toBe("View")
+      expect(element.props.accessibilityRole).toBeUndefined()
+      expect(element.props.onAccessibilityTap).toBeUndefined()
+    })
+  })
+
   test("a controller sets the value and focuses a segment", async () => {
     const controller = createDateInputController()
     await render(<DateInput locale="en-US" controller={controller} />)
