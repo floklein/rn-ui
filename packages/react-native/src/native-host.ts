@@ -37,27 +37,54 @@ const scrollAreas: Set<{
   ) => ("x" | "y")[]
 }> = new Set()
 
-// `onPress` doesn't say who pressed, so a press while a screen reader runs is
-// taken as the screen reader's.
-let screenReader = false
-const screenReaderChanges: Set<(on: boolean) => void> = new Set()
-const setScreenReader = (on: boolean) => {
-  if (on !== screenReader) {
-    screenReader = on
-    screenReaderChanges.forEach((change) => change(on))
+function watch(
+  read: () => Promise<boolean>,
+  event: "screenReaderChanged" | "reduceMotionChanged"
+) {
+  const setting = { on: false, changes: new Set<(on: boolean) => void>() }
+  const set = (on: boolean) => {
+    if (on !== setting.on) {
+      setting.on = on
+      setting.changes.forEach((change) => change(on))
+    }
+  }
+  let changed = false
+  read().then((on) => {
+    if (!changed) {
+      set(on)
+    }
+  })
+  AccessibilityInfo.addEventListener(event, (on) => {
+    changed = true
+    set(on)
+  })
+  return setting
+}
+
+function subscribeTo(setting: ReturnType<typeof watch>) {
+  return (change: (on: boolean) => void) => {
+    setting.changes.add(change)
+    change(setting.on)
+    return () => {
+      setting.changes.delete(change)
+    }
   }
 }
-let screenReaderChanged = false
-AccessibilityInfo.isScreenReaderEnabled().then((on) => {
-  if (!screenReaderChanged) {
-    setScreenReader(on)
-  }
-})
-AccessibilityInfo.addEventListener("screenReaderChanged", (on) => {
-  screenReaderChanged = true
-  setScreenReader(on)
-})
-const pressSource = () => nativePressSource(screenReader ? "virtual" : "touch")
+
+const screenReader = watch(
+  () => AccessibilityInfo.isScreenReaderEnabled(),
+  "screenReaderChanged"
+)
+const reduceMotion = watch(
+  () => AccessibilityInfo.isReduceMotionEnabled(),
+  "reduceMotionChanged"
+)
+const isReducedMotion = () => reduceMotion.on
+
+// `onPress` doesn't say who pressed, so a press while a screen reader runs is
+// taken as the screen reader's.
+const pressSource = () =>
+  nativePressSource(screenReader.on ? "virtual" : "touch")
 
 const following = 4
 
@@ -174,13 +201,8 @@ setNativeHost({
     }
     return scrolled
   },
-  screenReader(change) {
-    screenReaderChanges.add(change)
-    change(screenReader)
-    return () => {
-      screenReaderChanges.delete(change)
-    }
-  },
+  screenReader: subscribeTo(screenReader),
+  reducedMotion: subscribeTo(reduceMotion),
   seen: (part) => seen.get(part)?.(),
   // A Modal hears Android's back itself, through `onRequestClose`.
   listen(next) {
@@ -287,6 +309,7 @@ export {
   controlsById,
   fields,
   isFollowed,
+  isReducedMotion,
   layerInput,
   letGo,
   parts,
