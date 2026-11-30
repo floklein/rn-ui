@@ -1,5 +1,6 @@
 import { partOf } from "./native-element"
 import { nativeHost } from "./native-host"
+import { onProps } from "./part"
 import type * as Mirrored from "./order"
 import type * as Native from "./order.native"
 import type { Twin } from "./twin"
@@ -18,8 +19,11 @@ function inDocumentOrder<Entry extends { el: HTMLElement }>(entries: Entry[]) {
   return entries.sort((a, b) => documentOrder(a.el, b.el))
 }
 
-// Nothing reports a part that moves without leaving, so each read sorts again.
-function createOrder<Entry extends { key: string; el: HTMLElement }>() {
+// Nothing reports a part that moves without leaving, so each read sorts
+// again, and each render of an entry's part may be a move.
+function createOrder<Entry extends { key: string; el: HTMLElement }>(
+  moved?: () => void
+) {
   const entries = new Map<string, Entry>()
   return {
     list() {
@@ -27,7 +31,10 @@ function createOrder<Entry extends { key: string; el: HTMLElement }>() {
     },
     add(entry: Entry) {
       entries.set(entry.key, entry)
+      const part = partOf(entry.el)
+      const unwatch = moved && part ? onProps(part, moved) : undefined
       return () => {
+        unwatch?.()
         if (entries.get(entry.key) === entry) {
           entries.delete(entry.key)
         }

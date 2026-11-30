@@ -52,9 +52,12 @@ function inDocumentOrder<Entry extends { el: HTMLElement }>(entries: Entry[]) {
  * not the whole list. Only a move sorts again. Menus, roving groups, toggle
  * groups and listboxes share it, so a key press reads a cached list instead
  * of sorting every item. `elements()` sorts on every call instead, so
- * components without a collection don't ship this.
+ * components without a collection don't ship this. `moved` runs after a
+ * change that may have moved an entry without one joining or leaving.
  */
-function createOrder<Entry extends { key: string; el: HTMLElement }>() {
+function createOrder<Entry extends { key: string; el: HTMLElement }>(
+  moved?: () => void
+) {
   const entries = new Map<string, Entry>()
   let order: readonly Entry[] | undefined
   // Entries added since `order` was kept, and whether any left.
@@ -67,7 +70,10 @@ function createOrder<Entry extends { key: string; el: HTMLElement }>() {
   // Watches the parents of `added` up to where they meet the list, so a move
   // among them sorts again.
   function watch(added: readonly Entry[], list: readonly Entry[]) {
-    moves ??= new MutationObserver(() => (order = undefined))
+    moves ??= new MutationObserver(() => {
+      order = undefined
+      moved?.()
+    })
     const last = list[list.length - 1]?.el
     for (const { el } of added) {
       for (
@@ -137,6 +143,7 @@ function createOrder<Entry extends { key: string; el: HTMLElement }>() {
       // another observer handles first.
       if (moves?.takeRecords().length) {
         order = undefined
+        moved?.()
       }
       if (order && (joined.length || left)) {
         order = updated(order)
