@@ -42,12 +42,6 @@ type NativeDrag = {
   end: () => void
   /** The touch was cancelled or taken by another view, like a scroll view. */
   cancel: () => void
-  /**
-   * Whether touches on the view's children land on the view itself, so a
-   * drag outlives a child that unmounts under the finger, like an item
-   * moved to another list. The children take no touches of their own.
-   */
-  capture?: boolean
 }
 
 /**

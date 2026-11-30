@@ -18,8 +18,7 @@ const transferItems = new WeakMap<Transfer, Set<Part>>()
 function followTouches(
   part: Part,
   keyOf: (touch: NativeTouch | undefined) => string | undefined,
-  pickUp: (key: string) => TouchDrag | undefined,
-  capture = false
+  pickUp: (key: string) => TouchDrag | undefined
 ) {
   let pressed: { key: string; x: number; y: number } | undefined
   let drag: TouchDrag | undefined
@@ -52,7 +51,6 @@ function followTouches(
     },
     end: () => end(false),
     cancel: () => end(true),
-    capture,
   })
   return () => {
     stop?.()
@@ -76,7 +74,7 @@ function bindReorderItem(reorder: Reorder, part: Part) {
   }
 }
 
-// The item whose box holds the touch: the list's view takes its items' touches.
+// The item whose box holds the touch, which may start on a view inside it.
 function itemAt(transfer: Transfer, touch: NativeTouch | undefined) {
   for (const item of transferItems.get(transfer) ?? []) {
     const box = touch && nativeHost()?.box(item)
@@ -94,10 +92,10 @@ function itemAt(transfer: Transfer, touch: NativeTouch | undefined) {
 
 /**
  * Joins a list to a `createTransfer` on the native host and follows the
- * touch drags that start on its items. The list's view takes its items'
- * touches, since an item that moves to another list is rendered anew there
- * and the touch on its old view would end with no release. Return it from
- * the list slot's native behavior, and `bindTransferItem` from the item's.
+ * touch drags that start on its items. The item stays in its list until the
+ * finger lifts: one moved to another list is rendered anew there, and a
+ * touch whose view unmounts ends with no release. Return it from the list
+ * slot's native behavior, and `bindTransferItem` from the item's.
  * @experimental
  */
 function bindTransferList(transfer: Transfer, part: Part) {
@@ -108,8 +106,7 @@ function bindTransferList(transfer: Transfer, part: Part) {
   const stop = followTouches(
     part,
     (touch) => itemAt(transfer, touch),
-    transfer.drag,
-    true
+    (key) => transfer.drag(key, { leaveOnDrop: true })
   )
   return () => {
     stop()

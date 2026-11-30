@@ -22,7 +22,7 @@ import {
   ScrollAreaViewport,
 } from "@ui-sdk/react-native/scroll-area"
 import { useState } from "react"
-import { ScrollView, StyleSheet, Text, View } from "react-native"
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 
 type RankingState = { value: string[]; moving: ReorderDraft | null }
 
@@ -170,6 +170,7 @@ function Fixture() {
     closet: ["Jacket", "Boots", "Scarf"],
     bag: ["Passport", "Charger"],
   })
+  const [packed, setPacked] = useState<string[]>([])
   const [plain, setPlain] = useState(tasks)
   const [dragging, setDragging] = useState(false)
   const [plainTop, setPlainTop] = useState(0)
@@ -182,6 +183,9 @@ function Fixture() {
       </Text>
       <Text testID="lists-readout" style={styles.readout}>
         {`Closet ${lists.closet.join(" ")}; Bag ${lists.bag.join(" ")}`}
+      </Text>
+      <Text testID="packed-readout" style={styles.readout}>
+        {`Packed ${packed.join(" ")}`}
       </Text>
       <Text testID="plain-readout" style={styles.readout}>
         {`Plain ${plain.join(" ")}, scrolled ${plainTop}`}
@@ -219,6 +223,15 @@ function Fixture() {
                     style={itemStyle}
                   >
                     <Text>{item}</Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Pack ${item}`}
+                      testID={`pack-button-${item}`}
+                      onPress={() => setPacked((all) => [...all, item])}
+                      style={styles.pack}
+                    >
+                      <Text>+</Text>
+                    </Pressable>
                   </packingParts.Item>
                 ))}
               </packingParts.List>
@@ -278,13 +291,16 @@ const styles = StyleSheet.create({
   },
   item: {
     height: 32,
-    justifyContent: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 8,
     marginBottom: 4,
     borderRadius: 6,
     backgroundColor: "#f4f4f5",
   },
   dragging: { backgroundColor: "#bfdbfe" },
+  pack: { paddingHorizontal: 8, paddingVertical: 4 },
   beside: { paddingEnd: 24 },
   scroller: {
     flex: 1,
