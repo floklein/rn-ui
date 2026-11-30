@@ -29,9 +29,24 @@ Object.assign(globalThis, {
     states.push([tag, state]),
 })
 const active = 4
+const failed = 1
 
 afterEach(() => {
   states.length = 0
+})
+
+// Jest's views don't lay out: every view is the content, the screen's lower half.
+beforeAll(() => {
+  Object.assign(View.prototype, {
+    getBoundingClientRect: () => ({
+      left: 0,
+      top: 400,
+      right: 400,
+      bottom: 800,
+      width: 400,
+      height: 400,
+    }),
+  })
 })
 
 // The screen is the window; Jest's views share one measureInWindow mock.
@@ -88,7 +103,7 @@ const content = () =>
 // The screen is 800 tall and the content 400, as the views report on a device.
 async function layOut(height = 400) {
   const view = content()!
-  await fireEvent(view.parent!.parent!, "layout", {
+  await fireEvent(view.parent!, "layout", {
     nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
   })
   await fireEvent(view, "layout", {
@@ -96,7 +111,7 @@ async function layOut(height = 400) {
   })
 }
 
-const frame = () => content()!.parent!.parent!
+const frame = () => content()!.parent!
 const style = (node: { props: { style?: unknown } }) =>
   StyleSheet.flatten(node.props.style as never) as Record<string, any>
 const transform = (node: { props: { style?: unknown } }) =>
@@ -105,7 +120,7 @@ const transform = (node: { props: { style?: unknown } }) =>
 const settled = () => act(() => new Promise((done) => setTimeout(done, 700)))
 const advance = (ms: number) => act(async () => jest.advanceTimersByTime(ms))
 
-const detector = (view = content()!) => view.parent!
+const detector = (view = content()!) => view.parent!.parent!
 const tag = () => detector().props.handlerTags[0]
 
 function touch(eventType: number, y: number, view = content()!) {
@@ -148,6 +163,27 @@ describe("Drawer", () => {
     expect(screen.getByTestId("handle").props.accessibilityRole).toBe(
       "adjustable"
     )
+  })
+
+  test("the gesture detector wraps the drawer's frame, not its content", async () => {
+    await render(<Sheet defaultOpen />)
+    await layOut()
+    expect(detector().props.handlerTags).toHaveLength(1)
+    expect(detector().children).toEqual([frame()])
+  })
+
+  test("a drag that starts off the content leaves the drawer alone", async () => {
+    const onOpenChange = jest.fn()
+    await render(<Sheet defaultOpen onOpenChange={onOpenChange} />)
+    await layOut()
+    await settled()
+    await touch(1, 100)
+    for (const y of [110, 140, 200, 300]) {
+      await touch(2, y)
+    }
+    expect(states.some(([, state]) => state === active)).toBe(false)
+    expect(states.some(([, state]) => state === failed)).toBe(true)
+    expect(onOpenChange).not.toHaveBeenCalled()
   })
 
   test("a drag toward the edge claims the touch and dismisses with the swipe reason", async () => {
@@ -244,7 +280,7 @@ describe("Drawer", () => {
     const isRTL = jest.replaceProperty(I18nManager, "isRTL", true)
     await render(<Sheet defaultOpen side="start" />)
     await layOut()
-    const viewport = content()!.parent!.parent!
+    const viewport = content()!.parent!
     expect(StyleSheet.flatten(viewport.props.style)).toMatchObject({
       flexDirection: "row",
       justifyContent: "flex-start",
@@ -361,7 +397,7 @@ describe("Drawer", () => {
         screen.getByRole("button", { name: "Change password" })
       )
       const child = screen.getByTestId("child", { includeHiddenElements: true })
-      await fireEvent(child.parent!.parent!, "layout", {
+      await fireEvent(child.parent!, "layout", {
         nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
       })
       await fireEvent(child, "layout", {
@@ -409,7 +445,7 @@ describe("Drawer", () => {
         const child = screen.getByTestId("child", {
           includeHiddenElements: true,
         })
-        await fireEvent(child.parent!.parent!, "layout", {
+        await fireEvent(child.parent!, "layout", {
           nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
         })
         await fireEvent(child, "layout", {

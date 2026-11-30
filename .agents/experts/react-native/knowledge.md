@@ -2,7 +2,7 @@
 
 What the React Native expert knows. Part 1 is React Native itself, part 2 is how `@ui-sdk/react-native` is built, part 3 is the checklist a review walks. Pinned to the versions the repo installs: React Native 0.88.1 with the New Architecture, Expo SDK 58, React 19.3.0 in the playground (`packages/react-native` peers `react >=19`, `react-native >=0.88`). The research behind part 1 is `docs/research/rn-accessibility-focus-keyboards.md` on the `research/rn-accessibility-focus-keyboards` branch, read against React Native's source at `v0.88.1`. When React Native changes, update this file and the date.
 
-Last checked: 2026-11-29, against `packages/react-native` and `node_modules/react-native` 0.88.1.
+Last checked: 2026-11-30, against `packages/react-native`, `node_modules/react-native` 0.88.1 and `react-native-gesture-handler` 3.3.
 
 ## 1. React Native, as it behaves
 
@@ -58,6 +58,7 @@ Last checked: 2026-11-29, against `packages/react-native` and `node_modules/reac
 - Same rules of React as the web: pure render, effects only sync with the outside, StrictMode double-invokes initializers and effects. There is no server rendering and no `document`.
 - Metro resolves `.native.ts` over `.ts`, and the `react-native` export condition. Expo's resolver dedupes `react` and `react-native` to the app's copy.
 
+- **Gesture Handler 3.3 on Android records a box-none `GestureDetector`'s handlers for any touch inside its single child's bounds**, even when no view takes it (`GestureHandlerOrchestrator.kt`, the `BOX_NONE` branch). A detector around a full-screen view gets every touch on screen; iOS attaches the recognizer to the detector view and follows UIKit hit testing. On iOS its detector node throws `bad_optional_access` in `layout` (`previousLayoutMetrics_.value()`) when it wraps the drawer content directly (still in 3.5.0).
 - **`Image`'s `onLoad` size is the decoded bitmap.** iOS shrinks it to the view's pixel size (`RCTDecodeImageWithData`), Android to the view's size for local URIs under `resizeMethod="auto"`. `Image.getSize` returns the file's pixels, with EXIF orientation applied on iOS.
 
 ## 2. How `@ui-sdk/react-native` is built
