@@ -292,6 +292,11 @@ function listboxApiBody(
     store.set({ highlighted: key, stop: key })
   }
 
+  // Native focus left an option. Focus on the next one, if any, comes after.
+  function left() {
+    focusInside = false
+  }
+
   // The list itself got focus, like from a press on its padding, a Field
   // label, or an option that left the page. It hands focus to the tab stop.
   function focusStop() {
@@ -389,6 +394,7 @@ function listboxApiBody(
       focused,
       focusStop,
       blurred,
+      left,
       onKeyDown: keyboard.onKeyDown,
       press: keyboard.press,
       controlElement: rootElement,

@@ -1,7 +1,17 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native"
-import { Platform, Text, TextInput } from "react-native"
+import {
+  AccessibilityInfo,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+} from "react-native"
 import { Field, FieldDescription, FieldLabel, FieldSet } from "../src/field"
-import { createDateInputController, DateInput } from "../src/date-input"
+import {
+  createDateInputController,
+  DateInput,
+  DateInputSegment,
+} from "../src/date-input"
 import { TimeInput } from "../src/time-input"
 
 afterEach(() => {
@@ -16,6 +26,28 @@ const focused = () =>
     (TextInput as unknown as { prototype: { focus: jest.Mock } }).prototype
       .focus.mock.contexts as { props: { accessibilityLabel?: string } }[]
   ).map((input) => input.props.accessibilityLabel)
+
+// Read before afterEach clears the mock's calls.
+const screenReaderChanged = jest
+  .mocked(AccessibilityInfo.addEventListener)
+  .mock.calls.find(([event]) => event === "screenReaderChanged")![1] as (
+  on: boolean
+) => void
+
+async function screenReader(run: () => Promise<void>) {
+  await act(() => screenReaderChanged(true))
+  try {
+    await run()
+  } finally {
+    await act(() => screenReaderChanged(false))
+  }
+}
+
+const focusedFields = () =>
+  (
+    (TextInput as unknown as { prototype: { focus: jest.Mock } }).prototype
+      .focus.mock.contexts as { props: { testID?: string } }[]
+  ).map((input) => input.props.testID)
 
 describe("DateInput", () => {
   test("typing fills a segment and moves on once it's complete, reporting the date from the keyboard", async () => {
@@ -180,7 +212,7 @@ describe("DateInput", () => {
     expect(focused()).toEqual(["day"])
   })
 
-  test("a screen reader's increment and decrement step a segment, on Android only", async () => {
+  test("a screen reader's increment and decrement step a segment", async () => {
     const onValueChange = jest.fn()
     await render(
       <DateInput
@@ -189,22 +221,96 @@ describe("DateInput", () => {
         onValueChange={onValueChange}
       />
     )
-    if (Platform.OS === "ios") {
-      expect(segment("day").props.accessibilityActions).toBeUndefined()
-      return
-    }
-    await fireEvent(segment("day"), "accessibilityAction", {
-      nativeEvent: { actionName: "increment" },
+    await screenReader(async () => {
+      await fireEvent(segment("day"), "accessibilityAction", {
+        nativeEvent: { actionName: "increment" },
+      })
+      expect(screen.getByDisplayValue("05")).toBeTruthy()
+      expect(onValueChange).toHaveBeenCalledWith(
+        "2026-11-05",
+        expect.objectContaining({ reason: "step-key", source: "virtual" })
+      )
+      await fireEvent(segment("month"), "accessibilityAction", {
+        nativeEvent: { actionName: "decrement" },
+      })
+      expect(screen.getByDisplayValue("10")).toBeTruthy()
     })
-    expect(segment("day").props.value).toBe("05")
-    expect(onValueChange).toHaveBeenCalledWith(
-      "2026-11-05",
-      expect.objectContaining({ reason: "step-key", source: "virtual" })
+  })
+
+  test("under VoiceOver a segment is one adjustable element around its text field, laid out as the field was", async () => {
+    await render(
+      <DateInput locale="en-US" defaultValue="2026-11-04">
+        {({ segments }) =>
+          segments.map((item) => (
+            <DateInputSegment
+              key={item.key}
+              segment={item}
+              testID={item.type}
+              style={{ alignSelf: "stretch", minWidth: 44, fontSize: 16 }}
+            />
+          ))
+        }
+      </DateInput>
     )
-    await fireEvent(segment("month"), "accessibilityAction", {
-      nativeEvent: { actionName: "decrement" },
+    await screenReader(async () => {
+      const field = screen.getByTestId("day")
+      if (Platform.OS === "android") {
+        expect(segment("day")).toBe(field)
+        return
+      }
+      const element = segment("day")
+      expect(element.type).toBe("View")
+      expect(element.props.accessible).toBe(true)
+      expect(element.props.accessibilityRole).toBe("adjustable")
+      expect(element.props.accessibilityValue).toMatchObject({ text: "04" })
+      expect(element.props.accessibilityActions).toEqual([
+        { name: "increment" },
+        { name: "decrement" },
+      ])
+      expect(StyleSheet.flatten(element.props.style)).toEqual({
+        alignSelf: "stretch",
+        minWidth: 44,
+      })
+      expect(StyleSheet.flatten(field.props.style)).toMatchObject({
+        fontSize: 16,
+        flexGrow: 1,
+      })
+      expect(field.props.accessibilityLabel).toBeUndefined()
+      await fireEvent(element, "accessibilityTap")
+      expect(focusedFields().at(-1)).toBe(field.props.testID)
     })
-    expect(segment("month").props.value).toBe("10")
+    expect(segment("day")).toBe(screen.getByTestId("day"))
+  })
+
+  test("under VoiceOver a read-only segment isn't adjustable, and one rendered after it starts mounts once", async () => {
+    await screenReader(async () => {
+      const views = new Set<unknown>()
+      await render(
+        <DateInput locale="en-US" defaultValue="2026-11-04" readOnly>
+          {({ segments }) =>
+            segments.map((item) => (
+              <DateInputSegment
+                key={item.key}
+                segment={item}
+                ref={(view) => {
+                  if (view && item.type === "day") {
+                    views.add(view)
+                  }
+                }}
+              />
+            ))
+          }
+        </DateInput>
+      )
+      expect(views.size).toBe(1)
+      if (Platform.OS === "android") {
+        return
+      }
+      const element = segment("day")
+      expect(element.type).toBe("View")
+      expect(element.props.accessibilityRole).toBeUndefined()
+      expect(element.props.onAccessibilityTap).toBeUndefined()
+    })
   })
 
   test("a controller sets the value and focuses a segment", async () => {
