@@ -1,11 +1,36 @@
 import "@ui-sdk/react-native/sheet"
 import {
+  Autocomplete,
+  AutocompleteContent,
+  AutocompleteInput,
+  AutocompleteItem,
+  AutocompleteList,
+  AutocompleteTrigger,
+} from "@ui-sdk/react-native/autocomplete"
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxTrigger,
+} from "@ui-sdk/react-native/combobox"
+import {
   Dialog,
   DialogClose,
   DialogContent,
   DialogTitle,
   DialogTrigger,
 } from "@ui-sdk/react-native/dialog"
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuSub,
+  MenuSubContent,
+  MenuSubTrigger,
+  MenuTrigger,
+} from "@ui-sdk/react-native/menu"
 import {
   Popover,
   PopoverClose,
@@ -26,18 +51,28 @@ import { StyleSheet, Text, View } from "react-native"
 const reason = (open: boolean, details: { reason: string }) =>
   `${open ? "open" : "closed"} by ${details.reason}`
 
+const fruits = ["apple", "banana", "cherry"]
+
 function Fixture() {
   const [dialog, setDialog] = useState("closed")
   const [auto, setAuto] = useState("closed")
   const [popover, setPopover] = useState("closed")
   const [select, setSelect] = useState("closed")
   const [value, setValue] = useState<string | null>("apple")
+  const [menu, setMenu] = useState("closed")
+  const [action, setAction] = useState("none")
+  const [combobox, setCombobox] = useState("closed")
+  const [comboboxValue, setComboboxValue] = useState<string | null>(null)
+  const [autocomplete, setAutocomplete] = useState("closed")
   return (
     <View style={styles.screen}>
       <Text testID="dialog-readout">{dialog}</Text>
       <Text testID="auto-readout">{auto}</Text>
       <Text testID="popover-readout">{popover}</Text>
       <Text testID="select-readout">{`${select}, ${value}`}</Text>
+      <Text testID="menu-readout">{`${menu}, ${action}`}</Text>
+      <Text testID="combobox-readout">{`${combobox}, ${comboboxValue}`}</Text>
+      <Text testID="autocomplete-readout">{autocomplete}</Text>
       <Dialog
         presentation="sheet"
         onOpenChange={(open, details) => setDialog(reason(open, details))}
@@ -99,7 +134,7 @@ function Fixture() {
           <SelectValue />
         </SelectTrigger>
         <SelectContent testID="select" style={styles.sheet}>
-          {["apple", "banana", "cherry"].map((fruit) => (
+          {fruits.map((fruit) => (
             <SelectItem
               key={fruit}
               value={fruit}
@@ -111,12 +146,113 @@ function Fixture() {
           ))}
         </SelectContent>
       </Select>
+      <Menu
+        presentation="sheet"
+        onOpenChange={(open, details) => setMenu(reason(open, details))}
+        onAction={setAction}
+      >
+        <MenuTrigger testID="open-menu" style={styles.button}>
+          <Text>Options</Text>
+        </MenuTrigger>
+        <MenuContent testID="menu" style={styles.sheet}>
+          <MenuItem testID="menu-share" value="share" style={styles.option}>
+            <Text>Share</Text>
+          </MenuItem>
+          <MenuSub>
+            <MenuSubTrigger testID="menu-move" style={styles.option}>
+              <Text>Move to</Text>
+            </MenuSubTrigger>
+            <MenuSubContent testID="submenu" style={styles.sheet}>
+              <MenuItem
+                testID="menu-archive"
+                value="archive"
+                style={styles.option}
+              >
+                <Text>Archive</Text>
+              </MenuItem>
+            </MenuSubContent>
+          </MenuSub>
+        </MenuContent>
+      </Menu>
+      <Combobox<string>
+        presentation="sheet"
+        value={comboboxValue}
+        onValueChange={setComboboxValue}
+        onOpenChange={(open, details) => setCombobox(reason(open, details))}
+      >
+        <View style={styles.row}>
+          <ComboboxInput aria-label="Fruit" style={styles.input} />
+          <ComboboxTrigger
+            testID="open-combobox"
+            aria-label="Show fruit"
+            style={styles.button}
+          >
+            <Text>▾</Text>
+          </ComboboxTrigger>
+        </View>
+        <ComboboxContent testID="combobox" style={styles.sheet}>
+          <ComboboxList>
+            {fruits.map((fruit) => (
+              <ComboboxItem
+                key={fruit}
+                value={fruit}
+                testID={`combobox-${fruit}`}
+                style={styles.option}
+              >
+                <Text>{fruit}</Text>
+              </ComboboxItem>
+            ))}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
+      <Autocomplete
+        presentation="sheet"
+        onOpenChange={(open, details) => setAutocomplete(reason(open, details))}
+      >
+        <View style={styles.row}>
+          <AutocompleteInput
+            testID="autocomplete-input"
+            aria-label="Search fruit"
+            style={styles.input}
+          />
+          <AutocompleteTrigger
+            testID="open-autocomplete"
+            aria-label="Show suggestions"
+            style={styles.button}
+          >
+            <Text>▾</Text>
+          </AutocompleteTrigger>
+        </View>
+        <AutocompleteContent testID="autocomplete" style={styles.sheet}>
+          <AutocompleteList>
+            {fruits.map((fruit) => (
+              <AutocompleteItem
+                key={fruit}
+                value={fruit}
+                testID={`autocomplete-${fruit}`}
+                style={styles.option}
+              >
+                <Text>{fruit}</Text>
+              </AutocompleteItem>
+            ))}
+          </AutocompleteList>
+        </AutocompleteContent>
+      </Autocomplete>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
   screen: { gap: 12, padding: 16 },
+  row: { flexDirection: "row", alignItems: "center", gap: 4 },
+  input: {
+    width: 200,
+    minHeight: 44,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderRadius: 8,
+    borderColor: "#d4d4d8",
+  },
   button: {
     alignSelf: "flex-start",
     minHeight: 44,
