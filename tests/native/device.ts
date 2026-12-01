@@ -190,13 +190,18 @@ function parseTree(source: string) {
     const adjustable =
       platform === "ios" &&
       (attrs.traits ?? "").split(", ").includes("Adjustable")
+    // XCUITest types a text inside a tab bar as a button; its trait stays
+    // StaticText.
+    const staticText = platform === "ios" && attrs.traits === "StaticText"
     const role = checkbox
       ? "checkbox"
       : radio
         ? "radio"
         : adjustable
           ? "slider"
-          : (roles[type] ?? type)
+          : staticText
+            ? "text"
+            : (roles[type] ?? type)
     const node: Node = {
       role,
       label: (platform === "ios" ? attrs.label : attrs["content-desc"]) ?? "",
