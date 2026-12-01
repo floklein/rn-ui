@@ -478,6 +478,69 @@
     },
     {
       "kind": "edit",
+      "file": "tests/specs/csp.spec.ts",
+      "mirrors": ["tests/specs/csp.spec.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "A modal locks scroll and makes the page inert a paint after it opens (upstream f1e8aa6b), so the specs wait for it with expect.poll instead of reading it once as the popup shows, which failed under load on main too."
+    },
+    {
+      "kind": "edit",
+      "file": "tests/specs/dialog.enhancements.spec.ts",
+      "mirrors": ["tests/specs/dialog.enhancements.spec.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "A modal locks scroll and makes the page inert a paint after it opens (upstream f1e8aa6b), so the specs wait for it with expect.poll instead of reading it once as the popup shows, which failed under load on main too."
+    },
+    {
+      "kind": "edit",
+      "file": "tests/specs/dialog.patterns.spec.ts",
+      "mirrors": ["tests/specs/dialog.patterns.spec.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "A modal locks scroll and makes the page inert a paint after it opens (upstream f1e8aa6b), so the specs wait for it with expect.poll instead of reading it once as the popup shows, which failed under load on main too."
+    },
+    {
+      "kind": "edit",
+      "file": "tests/specs/dialog.spec.ts",
+      "mirrors": ["tests/specs/dialog.spec.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "A modal locks scroll and makes the page inert a paint after it opens (upstream f1e8aa6b), so the specs wait for it with expect.poll instead of reading it once as the popup shows, which failed under load on main too."
+    },
+    {
+      "kind": "edit",
+      "file": "tests/specs/menu.cases.spec.ts",
+      "mirrors": ["tests/specs/menu.cases.spec.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "A modal locks scroll and makes the page inert a paint after it opens (upstream f1e8aa6b), so the specs wait for it with expect.poll instead of reading it once as the popup shows, which failed under load on main too."
+    },
+    {
+      "kind": "edit",
+      "file": "tests/specs/menu.enhancements.spec.ts",
+      "mirrors": ["tests/specs/menu.enhancements.spec.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "A modal locks scroll and makes the page inert a paint after it opens (upstream f1e8aa6b), so the specs wait for it with expect.poll instead of reading it once as the popup shows, which failed under load on main too."
+    },
+    {
+      "kind": "edit",
+      "file": "tests/specs/popover.enhancements.spec.ts",
+      "mirrors": ["tests/specs/popover.enhancements.spec.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "A modal locks scroll and makes the page inert a paint after it opens (upstream f1e8aa6b), so the specs wait for it with expect.poll instead of reading it once as the popup shows, which failed under load on main too."
+    },
+    {
+      "kind": "edit",
+      "file": "tests/specs/presentation.spec.ts",
+      "mirrors": ["tests/specs/presentation.spec.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "A modal locks scroll and makes the page inert a paint after it opens (upstream f1e8aa6b), so the specs wait for it with expect.poll instead of reading it once as the popup shows, which failed under load on main too."
+    },
+    {
+      "kind": "edit",
+      "file": "tests/specs/web-menu.spec.ts",
+      "mirrors": ["tests/specs/web-menu.spec.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "A modal locks scroll and makes the page inert a paint after it opens (upstream f1e8aa6b), so the specs wait for it with expect.poll instead of reading it once as the popup shows, which failed under load on main too."
+    },
+    {
+      "kind": "edit",
       "file": ".agents/skills/ui-sdk-expert-review/SKILL.md",
       "mirrors": [".agents/skills/ui-sdk-expert-review/SKILL.md"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
