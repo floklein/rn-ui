@@ -17,9 +17,13 @@ async function closeKeyboard() {
   }
 }
 
+// The iOS keyboard stays up over the focus button, where a press would type
+// a letter.
 async function startEditing() {
-  await device.press("focus-to")
-  await device.driver.waitUntil(() => device.driver.isKeyboardShown())
+  if (!(await device.driver.isKeyboardShown())) {
+    await device.press("focus-to")
+    await device.driver.waitUntil(() => device.driver.isKeyboardShown())
+  }
   await device.driver.waitUntil(async () => (await device.focused()) === "to", {
     timeoutMsg: "focus isn't on the field",
   })
