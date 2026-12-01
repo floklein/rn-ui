@@ -46,7 +46,7 @@ function Fixture() {
     <View style={styles.fixture}>
       <Text testID="changes">{changes.join(" ") || "none"}</Text>
       <Text testID="picked">{picked}</Text>
-      <Text testID="layouts">{layouts.join(" ")}</Text>
+      <Text testID="layouts">{layouts.join(" ") || "none"}</Text>
       <Pressable
         accessibilityRole="button"
         testID="under"
@@ -152,7 +152,7 @@ function Fixture() {
 }
 
 const styles = StyleSheet.create({
-  fixture: { alignSelf: "stretch", paddingHorizontal: 16, gap: 8 },
+  fixture: { flex: 1, alignSelf: "stretch", paddingHorizontal: 16, gap: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 4 },
   label: { minHeight: 44, textAlignVertical: "center" },
   action: {

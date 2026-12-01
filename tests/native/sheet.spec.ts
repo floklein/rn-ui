@@ -22,6 +22,20 @@ afterEach(async () => {
     await device.press("option-apple")
     await device.expectTree((next) => assert.equal(next.has("select"), false))
   }
+  for (const [sheet, item] of [
+    ["submenu", "menu-archive"],
+    ["menu", "menu-share"],
+    ["combobox", "combobox-apple"],
+    ["autocomplete", "autocomplete-apple"],
+  ]) {
+    if ((await device.tree()).has(item)) {
+      await device.press(item)
+      await device.expectTree((next) => assert.equal(next.has(sheet), false))
+    }
+  }
+  if (await device.driver.isKeyboardShown()) {
+    await device.driver.hideKeyboard().catch(() => {})
+  }
 })
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
@@ -104,4 +118,55 @@ test("a select presented as a sheet lists its options at the bottom, and choosin
   await device.press("option-cherry")
   await device.expectTree((tree) => assert.equal(tree.has("select"), false))
   await expectText("select-readout", /^closed by item-press, cherry$/)
+})
+
+test("a menu presented as a sheet rests at the bottom, and its item runs and closes it", async () => {
+  await device.press("open-menu")
+  await expectResting("menu")
+  await device.press("menu-share")
+  await device.expectTree((tree) => assert.equal(tree.has("menu"), false))
+  await expectText("menu-readout", /^closed by item-press, share$/)
+})
+
+test("dragging a menu's sheet down dismisses it with the swipe reason", async () => {
+  await device.press("open-menu")
+  await expectResting("menu")
+  const item = await device.rect("menu-share")
+  const x = item.x + 40
+  const y = item.y + item.height / 2
+  await device.drag({ x, y }, { x, y: y + points(400) }, 300, 50)
+  await device.expectTree((tree) => assert.equal(tree.has("menu"), false))
+  await expectText("menu-readout", /^closed by swipe, none$/)
+})
+
+test("a submenu in a menu sheet rises as its own sheet, and its item closes the whole menu", async () => {
+  await device.press("open-menu")
+  await expectResting("menu")
+  await device.press("menu-move")
+  await expectResting("submenu")
+  await device.press("menu-archive")
+  await device.expectTree((tree) => {
+    assert.equal(tree.has("submenu"), false)
+    assert.equal(tree.has("menu"), false)
+  })
+  await expectText("menu-readout", /^closed by item-press, archive$/)
+})
+
+test("a combobox presented as a sheet lists its options at the bottom, and choosing one closes it with that value", async () => {
+  await device.press("open-combobox")
+  await expectResting("combobox")
+  await device.press("combobox-cherry")
+  await device.expectTree((tree) => assert.equal(tree.has("combobox"), false))
+  await expectText("combobox-readout", /^closed by item-press, cherry$/)
+})
+
+test("an autocomplete presented as a sheet lists its suggestions at the bottom, and choosing one fills the field in", async () => {
+  await device.press("open-autocomplete")
+  await expectResting("autocomplete")
+  await device.press("autocomplete-cherry")
+  await device.expectTree((tree) => {
+    assert.equal(tree.has("autocomplete"), false)
+    assert.equal(tree.get("autocomplete-input")?.value, "cherry")
+  })
+  await expectText("autocomplete-readout", /^closed by item-press$/)
 })

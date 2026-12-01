@@ -64,14 +64,20 @@ function Fixture() {
         <TriggerMenuContent testID="content" style={styles.content}>
           <TriggerMenuList>
             {(state) =>
-              (state.items as { value: string; label?: string }[]).map(
-                (item) => (
+              (
+                state.items as (
+                  string | { value: string; label?: string; disabled?: boolean }
+                )[]
+              ).map((entry) => {
+                const item =
+                  typeof entry === "string" ? { value: entry } : entry
+                return (
                   <TriggerMenuItem
                     key={item.value}
                     testID={`item-${item.value}`}
                     value={item.value}
                     label={item.label}
-                    disabled={"disabled" in item && !!item.disabled}
+                    disabled={item.disabled}
                     style={(itemState) => [
                       styles.item,
                       itemState.highlighted && styles.highlighted,
@@ -81,7 +87,7 @@ function Fixture() {
                     <Text>{item.label ?? item.value}</Text>
                   </TriggerMenuItem>
                 )
-              )
+              })
             }
           </TriggerMenuList>
           <TriggerMenuEmpty testID="empty">
