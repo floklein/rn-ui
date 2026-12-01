@@ -76,7 +76,12 @@ function Example() {
             {(state) =>
               (state.items as TriggerMenuData).map((entry, index) => {
                 if (typeof entry !== "string" && "type" in entry) {
-                  return <TriggerMenuItems key={index} items={[entry]} />
+                  return (
+                    <TriggerMenuItems
+                      key={`${entry.type}-${index}`}
+                      items={[entry]}
+                    />
+                  )
                 }
                 const item =
                   typeof entry === "string"

@@ -83,7 +83,7 @@ Give each trigger a `char` and its `items`. Items can be strings, objects, group
   caption="Type @ for people, / at the start for commands, or # to load channels."
 />
 
-`TriggerMenuList` renders the items too when it has no children. To render them yourself, pass a `children` snippet: it gets them as `state.items`, filtered and in the shape you gave them, so plain strings, groups and separators come through as well as objects. A command's argument suggestions are often plain strings. Pass them to `<TriggerMenuItems items={state.items} />`, or handle every kind.
+Without children, `TriggerMenuList` renders the items the same way. To render them yourself, pass a `children` snippet: it gets them as `state.items`, filtered and in the shape you gave them, so plain strings, groups and separators come through as well as objects. A command's argument suggestions are often plain strings. Pass them to `<TriggerMenuItems items={state.items} />`, or handle every kind.
 
 ## Commands with Arguments
 
