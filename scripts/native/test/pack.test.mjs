@@ -94,6 +94,33 @@ test("no module, declaration, source map or manifest imports an @ui-sdk/ package
   assert.deepEqual(named, [])
 })
 
+test("each manifest points at the fork's repository", () => {
+  for (const manifest of manifests()) {
+    assert.equal(
+      manifest.repository.url,
+      "git+https://github.com/floklein/rn-ui.git"
+    )
+    assert.equal(manifest.bugs, "https://github.com/floklein/rn-ui/issues")
+    assert.equal(manifest.homepage, "https://github.com/floklein/rn-ui#readme")
+  }
+})
+
+test("each tarball carries the fork's changelog", () => {
+  const changelog = readFileSync(
+    path.join(root, "scripts/native/CHANGELOG.md"),
+    "utf8"
+  )
+  for (const tarball of tarballs) {
+    assert.equal(
+      readFileSync(
+        path.join(unpacked, tarball, "package/CHANGELOG.md"),
+        "utf8"
+      ),
+      changelog
+    )
+  }
+})
+
 test("core publishes the native build behind the react-native condition", () => {
   const core = manifests().find(({ name }) => name === "@rn-ui-sdk/core")
   assert.equal(

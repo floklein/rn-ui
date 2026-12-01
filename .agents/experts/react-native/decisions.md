@@ -2,7 +2,7 @@
 
 What's already decided about `@ui-sdk/react-native`, and what's known and open. The expert never re-raises a **Settled** item as a finding. Seeded from the planning map's resolutions (issues #6 to #37 and #119 on `floklein/rn-ui`), gathered in `docs/specs/react-native.md`, and from `docs/adr/0001-host-seam.md`. The spec's "Rules for the build" are settled too.
 
-Last reviewed: the ticket 152 branch (2026-12-01, Android hardware Backspace through `onKeyDown` behind the app's `enableKeyEvents` flag; finding fixed: key events never reach a field in a `Modal`, now documented; core method renamed `keyEvent` after the web experts' near-duplicate of `internal.keydown`).
+Last reviewed: the ticket 74 branch (2026-11-30, the fork's release: `scripts/native/release.mjs`, the native release workflow, packed manifests pointing at the fork with its changelog, the packed app taking every playground dependency; findings fixed: no CHANGELOG in the tarballs, publish not limited to main, changelog wording, nested changesets unchecked; the rest under Known and open). Before it: the ticket 152 branch (2026-12-01, Android hardware Backspace through `onKeyDown` behind the app's `enableKeyEvents` flag; finding fixed: key events never reach a field in a `Modal`, now documented; core method renamed `keyEvent` after the web experts' near-duplicate of `internal.keydown`).
 
 ## Settled
 
@@ -61,6 +61,7 @@ Last reviewed: the ticket 152 branch (2026-12-01, Android hardware Backspace thr
 
 ## Known and open (don't report again, check whether fixed)
 
+- **Published tarballs** (ticket 74): no tarball has a README, so the npm pages are blank; the react-native tarball's `docs/core.md` imports `@rn-ui-sdk/react/preferences`, which native users don't install, and the adapter has no `./preferences` entry the spec names; the packed app installs `@rn-ui-sdk/react` too, so an adapter import of it would pass the packed check; `release.mjs check` stack-traces instead of listing a shared package removed upstream.
 - A reorder of memoized items (`React.memo` rows whose props don't change) renders none of them, so the native order twin hears no move and `onItemsChange` work (carousel indicators without `page`) stays stale until something renders them. React Native reports no view moves; give such indicators `page`, or let rows re-render (#141).
 - **Render-time writes left behind line disables** (ticket 138): `drawer.tsx` sets `motion.modal` and `usePresence` sets `current`/`exit` refs during render, so a render React throws away could leave uncommitted values. Low risk, not reproduced.
 - **`RootHost` insets set in a parent layout effect** (ticket 138): a popup open on mount may place once with zero insets before the next frame corrects it. Not reproduced.

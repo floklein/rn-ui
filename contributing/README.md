@@ -14,6 +14,7 @@ Everything you need to work on ui-sdk, for people and agents alike. Start with t
 | [releasing.md](releasing.md)                   | Changesets, the version pull request and publishing to npm                                          |
 | [upstream.md](upstream.md)                     | How the fork merges upstream, and the native registry that keeps the native host in step            |
 | [native-manual-pass.md](native-manual-pass.md) | The manual VoiceOver, TalkBack and hardware-keyboard pass each React Native component gets          |
+| [native-releasing.md](native-releasing.md)     | How the fork releases `@rn-ui-sdk/*` on demand, at a version of its own                             |
 | [../tests/README.md](../tests/README.md)       | Every kind of test, where it runs and the exact command                                             |
 
 ## The repo
