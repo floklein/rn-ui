@@ -93,6 +93,8 @@ Give each trigger a `char` and its `items`. Items can be strings, objects, group
   caption="Type @ for people, / at the start for commands, or # to load channels."
 />
 
+`TriggerMenuList` renders the items too when it has no children, with no look of their own. To style them, pass it a function: it gets them as `state.items`, filtered and in the shape you gave them, so plain strings, groups and separators come through as well as objects. A command's argument suggestions are often plain strings. Handle every kind, as the demo does: a plain string is both the value and the label, and `<TriggerMenuItems items={[entry]} />` renders a group or a separator.
+
 ## Commands with Arguments
 
 A trigger with `boundary: "start"` matches only at the start of the text, so a leading space escapes it. An item with `arguments` asks for each one in order: tapping a suggestion accepts it, the return key accepts the highlighted one or the typed text and finishes once only optional arguments remain, and Backspace past an argument's start goes back. An argument without `items` is free text. `after: "submit"` runs `TriggerMenuInput`'s `onSubmit` once the item is inserted.

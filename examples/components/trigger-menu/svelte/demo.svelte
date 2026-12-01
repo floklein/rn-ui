@@ -1,12 +1,10 @@
 <script lang="ts">
   import { Field, FieldControl, FieldLabel } from "@ui-sdk/svelte/field"
   import {
-    type TriggerMenuDataItem,
     TriggerMenu,
     TriggerMenuContent,
     TriggerMenuEmpty,
     TriggerMenuInput,
-    TriggerMenuItem,
     TriggerMenuList,
     TriggerMenuStatus,
   } from "@ui-sdk/svelte/trigger-menu"
@@ -34,14 +32,6 @@
   </div>
   <TriggerMenuContent>
     <TriggerMenuEmpty>No one found</TriggerMenuEmpty>
-    <TriggerMenuList>
-      {#snippet children(state)}
-        {#each state.items as TriggerMenuDataItem[] as item (item.value)}
-          <TriggerMenuItem value={item.value} label={item.label}>
-            {item.label}
-          </TriggerMenuItem>
-        {/each}
-      {/snippet}
-    </TriggerMenuList>
+    <TriggerMenuList />
   </TriggerMenuContent>
 </TriggerMenu>

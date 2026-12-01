@@ -6,10 +6,8 @@ import {
   TokenInputTokenRemove,
 } from "@ui-sdk/react/token-input"
 import {
-  type TriggerMenuDataItem,
   TriggerMenu,
   TriggerMenuContent,
-  TriggerMenuItem,
   TriggerMenuList,
 } from "@ui-sdk/react/trigger-menu"
 import { XIcon } from "lucide-react"
@@ -39,19 +37,7 @@ function Example() {
         <TokenInputEditor placeholder="Type @ to mention someone…" />
         <TriggerMenu triggers={[{ char: "@", type: "mention", items: people }]}>
           <TriggerMenuContent>
-            <TriggerMenuList>
-              {(state) =>
-                (state.items as TriggerMenuDataItem[]).map((item) => (
-                  <TriggerMenuItem
-                    key={item.value}
-                    value={item.value}
-                    label={item.label}
-                  >
-                    {item.label}
-                  </TriggerMenuItem>
-                ))
-              }
-            </TriggerMenuList>
+            <TriggerMenuList />
           </TriggerMenuContent>
         </TriggerMenu>
       </TokenInput>

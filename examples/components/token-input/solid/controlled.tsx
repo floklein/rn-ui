@@ -6,13 +6,11 @@ import {
   type TokenInputValue,
 } from "@ui-sdk/solid/token-input"
 import {
-  type TriggerMenuDataItem,
   TriggerMenu,
   TriggerMenuContent,
-  TriggerMenuItem,
   TriggerMenuList,
 } from "@ui-sdk/solid/trigger-menu"
-import { createSignal, For } from "solid-js"
+import { createSignal } from "solid-js"
 import { useLog } from "../../../shared/solid/log"
 
 const files = [
@@ -53,17 +51,7 @@ function Example() {
         <TokenInputEditor />
         <TriggerMenu triggers={[{ char: "@", type: "file", items: files }]}>
           <TriggerMenuContent>
-            <TriggerMenuList>
-              {(state) => (
-                <For each={state.items as TriggerMenuDataItem[]}>
-                  {(item) => (
-                    <TriggerMenuItem value={item.value} label={item.label}>
-                      {item.label}
-                    </TriggerMenuItem>
-                  )}
-                </For>
-              )}
-            </TriggerMenuList>
+            <TriggerMenuList />
           </TriggerMenuContent>
         </TriggerMenu>
       </TokenInput>
