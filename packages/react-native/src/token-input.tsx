@@ -14,6 +14,7 @@ import {
   Pressable,
   Text,
   TextInput,
+  type KeyDownEvent,
   type TextInputKeyPressEvent,
   type TextInputSelectionChangeEvent,
   View,
@@ -121,6 +122,10 @@ function TokenInputEditor({
         onChangeText: field.type,
         onKeyPress: ({ nativeEvent }: TextInputKeyPressEvent) =>
           field.pressKey(nativeEvent.key),
+        onKeyDown:
+          platform === "android"
+            ? ({ nativeEvent }: KeyDownEvent) => field.keyEvent(nativeEvent.key)
+            : undefined,
         onSelectionChange: ({ nativeEvent }: TextInputSelectionChangeEvent) =>
           field.select(nativeEvent.selection),
         onFocus: () => field.focus(true),

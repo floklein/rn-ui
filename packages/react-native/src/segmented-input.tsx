@@ -15,6 +15,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  type KeyDownEvent,
   type TextInputKeyPressEvent,
   type TextInputSelectionChangeEvent,
   type TextStyle,
@@ -237,6 +238,13 @@ function useSegment(
           withSource("keyboard", () =>
             internal.pressKey(type, nativeEvent.key)
           ),
+        onKeyDown:
+          Platform.OS === "android"
+            ? ({ nativeEvent }: KeyDownEvent) =>
+                withSource("keyboard", () =>
+                  internal.keyEvent(type, nativeEvent.key)
+                )
+            : undefined,
         onSelectionChange: ({ nativeEvent }: TextInputSelectionChangeEvent) =>
           internal.selectText(type, nativeEvent.selection),
         onBlur: () => withSource("keyboard", () => internal.leaveText(type)),
