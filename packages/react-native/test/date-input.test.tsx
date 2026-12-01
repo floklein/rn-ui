@@ -127,6 +127,56 @@ describe("DateInput", () => {
     expect(focused()).toEqual(["month"])
   })
 
+  test("on Android with key events on, a hardware Backspace in an empty segment goes back", async () => {
+    await render(<DateInput locale="en-US" defaultValue="2026-11-04" />)
+    if (Platform.OS !== "android") {
+      expect(segment("day").props.onKeyDown).toBeUndefined()
+      return
+    }
+    const keyDown = (key: string) =>
+      fireEvent(segment("day"), "keyDown", { nativeEvent: { key } })
+    await keyDown("Backspace")
+    await fireEvent.changeText(segment("day"), "0")
+    expect(segment("day").props.value).toBe("")
+    await keyDown("a")
+    expect(focused()).toEqual([])
+    await keyDown("Backspace")
+    expect(focused()).toEqual(["month"])
+  })
+
+  test("on Android, a Backspace the on-screen keyboard reports and then sends as a key goes back once", async () => {
+    if (Platform.OS !== "android") {
+      return
+    }
+    await render(<DateInput locale="en-US" defaultValue="2026-11-04" />)
+    await fireEvent(segment("day"), "keyPress", {
+      nativeEvent: { key: "Backspace" },
+    })
+    await fireEvent.changeText(segment("day"), "")
+    await fireEvent(segment("day"), "keyPress", {
+      nativeEvent: { key: "Backspace" },
+    })
+    await fireEvent(segment("day"), "keyDown", {
+      nativeEvent: { key: "Backspace" },
+    })
+    expect(focused()).toEqual(["month"])
+  })
+
+  test("on Android, a hardware Backspace's deletion leaves the next reported Backspace to go back", async () => {
+    if (Platform.OS !== "android") {
+      return
+    }
+    await render(<DateInput locale="en-US" defaultValue="2026-11-04" />)
+    await fireEvent(segment("day"), "keyDown", {
+      nativeEvent: { key: "Backspace" },
+    })
+    await fireEvent.changeText(segment("day"), "0")
+    await fireEvent(segment("day"), "keyPress", {
+      nativeEvent: { key: "Backspace" },
+    })
+    expect(focused()).toEqual(["month"])
+  })
+
   test("leaving a segment keeps the digits typed so far", async () => {
     const onValueChange = jest.fn()
     await render(

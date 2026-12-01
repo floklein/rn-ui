@@ -62,9 +62,19 @@ function nativeField({
   // unpaired Backspace in an empty segment goes back.
   let keyFirst = false
   let deletionFirst = false
+  // An on-screen keyboard's Backspace sent as a key event comes as a key
+  // press, then again as a key event once the app turns on key events.
+  let reported = false
   const textOf = (type: EditableType) =>
     segmentFor(store.get(), type)?.text ?? ""
   const editable = () => !isDisabled(store.get()) && !store.get().readOnly
+  const backspace = (type: EditableType, el: HTMLElement) => {
+    if (textOf(type)) {
+      keyFirst = true
+    } else {
+      remove(type, el, true)
+    }
+  }
 
   return {
     typeText(type: EditableType, text: string) {
@@ -72,6 +82,7 @@ function nativeField({
       if (!el || !editable()) {
         return
       }
+      reported = false
       const previous = textOf(type)
       let typed = false
       const selection = editsOf(type).edit(previous, text, (next) => {
@@ -107,10 +118,17 @@ function nativeField({
       }
       if (deletionFirst) {
         deletionFirst = false
-      } else if (textOf(type)) {
-        keyFirst = true
-      } else {
-        remove(type, el, true)
+        return
+      }
+      reported = true
+      backspace(type, el)
+    },
+    keyDown(type: EditableType, key: string) {
+      const el = segmentElement(type)
+      const pressed = reported
+      reported = false
+      if (key === "Backspace" && !pressed && el && editable()) {
+        backspace(type, el)
       }
     },
     selectText(type: EditableType, selection: { start: number; end: number }) {
