@@ -260,7 +260,7 @@ describe("ToastRegion", () => {
     expect(screen.queryByText("Saved")).toBeNull()
   })
 
-  test("while a screen reader runs, a toast with an action or a close button waits and a plain one still times out", async () => {
+  test("while a screen reader runs, a toast waits until it's dismissed and one nothing can dismiss still times out", async () => {
     const [, screenReader] = jest
       .mocked(AccessibilityInfo.addEventListener)
       .mock.calls.find(([event]) => event === "screenReaderChanged")!
@@ -281,22 +281,57 @@ describe("ToastRegion", () => {
         title: "Archived",
         duration: 1000,
         cancel: { label: "Dismiss" },
+        dismissible: false,
       })
+      toast({ title: "Syncing", duration: 1000, dismissible: false })
     })
     await act(async () => {
       jest.advanceTimersByTime(5000)
     })
     await settle()
-    expect(screen.queryByText("Saved")).toBeNull()
+    expect(screen.getByText("Saved")).toBeOnTheScreen()
     expect(screen.getByText("Deleted")).toBeOnTheScreen()
     expect(screen.getByText("Archived")).toBeOnTheScreen()
+    expect(screen.queryByText("Syncing")).toBeNull()
     await act(async () => {
       screenReader(false)
       jest.advanceTimersByTime(1000)
     })
     await settle()
+    expect(screen.queryByText("Saved")).toBeNull()
     expect(screen.queryByText("Deleted")).toBeNull()
     expect(screen.queryByText("Archived")).toBeNull()
+  })
+
+  test("a held toast updated so nothing can dismiss it times out", async () => {
+    const [, screenReader] = jest
+      .mocked(AccessibilityInfo.addEventListener)
+      .mock.calls.find(([event]) => event === "screenReaderChanged")!
+    await render(
+      <OverlayHost>
+        <Text>App</Text>
+      </OverlayHost>
+    )
+    let id = ""
+    await act(async () => {
+      screenReader(true)
+      id = toast({ title: "Saved", duration: 1000 })
+    })
+    await act(async () => {
+      jest.advanceTimersByTime(5000)
+    })
+    expect(screen.getByText("Saved")).toBeOnTheScreen()
+    await act(async () => {
+      toast.update(id, { dismissible: false })
+    })
+    await act(async () => {
+      jest.advanceTimersByTime(1000)
+    })
+    await settle()
+    expect(screen.queryByText("Saved")).toBeNull()
+    await act(async () => {
+      screenReader(false)
+    })
   })
 
   test("a screen reader dismisses a held toast that has only an action, by the escape gesture or the Dismiss action", async () => {
