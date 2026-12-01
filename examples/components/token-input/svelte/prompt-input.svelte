@@ -17,12 +17,10 @@
     type TokenInputValue,
   } from "@ui-sdk/svelte/token-input"
   import {
-    type TriggerMenuDataItem,
     TriggerMenu,
     TriggerMenuContent,
     TriggerMenuEmpty,
     TriggerMenuHint,
-    TriggerMenuItem,
     TriggerMenuList,
   } from "@ui-sdk/svelte/trigger-menu"
   import { onDestroy } from "svelte"
@@ -152,19 +150,7 @@
     <TriggerMenuHint />
     <TriggerMenuContent>
       <TriggerMenuEmpty>No matches</TriggerMenuEmpty>
-      <TriggerMenuList>
-        {#snippet children(state)}
-          {#each state.items as TriggerMenuDataItem[] as item (item.value)}
-            <TriggerMenuItem
-              value={item.value}
-              label={item.label}
-              disabled={item.disabled}
-            >
-              {item.label}
-            </TriggerMenuItem>
-          {/each}
-        {/snippet}
-      </TriggerMenuList>
+      <TriggerMenuList />
     </TriggerMenuContent>
   </TriggerMenu>
 </TokenInput>

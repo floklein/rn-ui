@@ -2,10 +2,8 @@
 import { Field, FieldControl, FieldLabel } from "@ui-sdk/vue/field"
 import {
   type TextEditorAdapter,
-  type TriggerMenuDataItem,
   TriggerMenu,
   TriggerMenuContent,
-  TriggerMenuItem,
   TriggerMenuList,
   textFieldAdapter,
 } from "@ui-sdk/vue/trigger-menu"
@@ -40,16 +38,7 @@ const vEditor: Directive<HTMLTextAreaElement> = {
       </FieldControl>
     </Field>
     <TriggerMenuContent>
-      <TriggerMenuList v-slot="{ state }">
-        <TriggerMenuItem
-          v-for="item in state.items as TriggerMenuDataItem[]"
-          :key="item.value"
-          :value="item.value"
-          :label="item.label"
-        >
-          {{ item.label }}
-        </TriggerMenuItem>
-      </TriggerMenuList>
+      <TriggerMenuList />
     </TriggerMenuContent>
   </TriggerMenu>
 </template>

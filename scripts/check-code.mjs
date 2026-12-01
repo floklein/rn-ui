@@ -149,7 +149,6 @@ const undocumentedExports = new Set([
   "MenuItems",
   "SelectItems",
   "TreeItems",
-  "TriggerMenuItems",
   "createOverlays",
   "defaultCodec",
   "ratingItemValues",

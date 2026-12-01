@@ -1,11 +1,12 @@
 import { Field, FieldLabel } from "@ui-sdk/react-native/field"
 import {
   createTriggerMenuController,
-  type TriggerMenuDataItem,
+  type TriggerMenuData,
   TriggerMenu,
   TriggerMenuContent,
   TriggerMenuInput,
   TriggerMenuItem,
+  TriggerMenuItems,
   type TriggerMenuItemState,
   TriggerMenuList,
   type TriggerMenuPlacementState,
@@ -63,16 +64,30 @@ function Example() {
           <ScrollView keyboardShouldPersistTaps="handled">
             <TriggerMenuList>
               {(state) =>
-                (state.items as TriggerMenuDataItem[]).map((item) => (
-                  <TriggerMenuItem
-                    key={item.value}
-                    value={item.value}
-                    label={item.label}
-                    style={itemStyle}
-                  >
-                    <Text style={styles.itemText}>{item.label}</Text>
-                  </TriggerMenuItem>
-                ))
+                (state.items as TriggerMenuData).map((entry, index) => {
+                  if (typeof entry !== "string" && "type" in entry) {
+                    return (
+                      <TriggerMenuItems
+                        key={`${entry.type}-${index}`}
+                        items={[entry]}
+                      />
+                    )
+                  }
+                  const item =
+                    typeof entry === "string"
+                      ? { value: entry, label: entry }
+                      : entry
+                  return (
+                    <TriggerMenuItem
+                      key={item.value}
+                      value={item.value}
+                      label={item.label}
+                      style={itemStyle}
+                    >
+                      <Text style={styles.itemText}>{item.label}</Text>
+                    </TriggerMenuItem>
+                  )
+                })
               }
             </TriggerMenuList>
           </ScrollView>

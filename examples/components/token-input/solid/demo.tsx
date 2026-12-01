@@ -6,13 +6,10 @@ import {
   TokenInputTokenRemove,
 } from "@ui-sdk/solid/token-input"
 import {
-  type TriggerMenuDataItem,
   TriggerMenu,
   TriggerMenuContent,
-  TriggerMenuItem,
   TriggerMenuList,
 } from "@ui-sdk/solid/trigger-menu"
-import { For } from "solid-js"
 
 const people = [
   { value: "hollis", label: "Hollis Grant" },
@@ -50,17 +47,7 @@ function Example() {
         <TokenInputEditor placeholder="Type @ to mention someone…" />
         <TriggerMenu triggers={[{ char: "@", type: "mention", items: people }]}>
           <TriggerMenuContent>
-            <TriggerMenuList>
-              {(state) => (
-                <For each={state.items as TriggerMenuDataItem[]}>
-                  {(item) => (
-                    <TriggerMenuItem value={item.value} label={item.label}>
-                      {item.label}
-                    </TriggerMenuItem>
-                  )}
-                </For>
-              )}
-            </TriggerMenuList>
+            <TriggerMenuList />
           </TriggerMenuContent>
         </TriggerMenu>
       </TokenInput>

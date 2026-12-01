@@ -2,12 +2,10 @@
 
 import { Field, FieldControl, FieldLabel } from "@ui-sdk/react/field"
 import {
-  type TriggerMenuDataItem,
   TriggerMenu,
   TriggerMenuContent,
   TriggerMenuEmpty,
   TriggerMenuInput,
-  TriggerMenuItem,
   TriggerMenuList,
   TriggerMenuStatus,
 } from "@ui-sdk/react/trigger-menu"
@@ -68,19 +66,7 @@ function Example() {
               : null
           }
         </TriggerMenuEmpty>
-        <TriggerMenuList>
-          {(state) =>
-            (state.items as TriggerMenuDataItem[]).map((item) => (
-              <TriggerMenuItem
-                key={item.value}
-                value={item.value}
-                label={item.label}
-              >
-                {item.label}
-              </TriggerMenuItem>
-            ))
-          }
-        </TriggerMenuList>
+        <TriggerMenuList />
       </TriggerMenuContent>
     </TriggerMenu>
   )

@@ -17,13 +17,11 @@ import {
   type TokenInputValue,
 } from "@ui-sdk/vue/token-input"
 import {
-  type TriggerMenuDataItem,
   type TriggerMenuSelectDetails,
   TriggerMenu,
   TriggerMenuContent,
   TriggerMenuEmpty,
   TriggerMenuHint,
-  TriggerMenuItem,
   TriggerMenuList,
 } from "@ui-sdk/vue/trigger-menu"
 import { onBeforeUnmount, ref } from "vue"
@@ -133,17 +131,7 @@ function attachReadme() {
       <TriggerMenuHint />
       <TriggerMenuContent>
         <TriggerMenuEmpty>No matches</TriggerMenuEmpty>
-        <TriggerMenuList v-slot="{ state }">
-          <TriggerMenuItem
-            v-for="item in state.items as TriggerMenuDataItem[]"
-            :key="item.value"
-            :value="item.value"
-            :label="item.label"
-            :disabled="item.disabled"
-          >
-            {{ item.label }}
-          </TriggerMenuItem>
-        </TriggerMenuList>
+        <TriggerMenuList />
       </TriggerMenuContent>
     </TriggerMenu>
     <template #token="{ token }">
