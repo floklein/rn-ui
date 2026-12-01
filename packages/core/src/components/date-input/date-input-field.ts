@@ -25,7 +25,7 @@ type NativeField = {
   /** Takes the key a segment reports: Backspace in an empty segment goes back. */
   pressKey: (type: EditableType, key: string) => void
   /** Takes a key event a segment reports, which Android sends only once the app turns on key events: a hardware Backspace in an empty segment goes back. */
-  keyDown: (type: EditableType, key: string) => void
+  keyEvent: (type: EditableType, key: string) => void
   /** Takes the selection a segment reports. */
   selectText: (type: EditableType, selection: TextSelection) => void
   /** Takes a segment losing focus, which keeps the digits typed so far. */

@@ -124,7 +124,7 @@ function TokenInputEditor({
           field.pressKey(nativeEvent.key),
         onKeyDown:
           platform === "android"
-            ? ({ nativeEvent }: KeyDownEvent) => field.keyDown(nativeEvent.key)
+            ? ({ nativeEvent }: KeyDownEvent) => field.keyEvent(nativeEvent.key)
             : undefined,
         onSelectionChange: ({ nativeEvent }: TextInputSelectionChangeEvent) =>
           field.select(nativeEvent.selection),

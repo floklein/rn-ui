@@ -123,7 +123,7 @@ function nativeField({
       reported = true
       backspace(type, el)
     },
-    keyDown(type: EditableType, key: string) {
+    keyEvent(type: EditableType, key: string) {
       const el = segmentElement(type)
       const pressed = reported
       reported = false

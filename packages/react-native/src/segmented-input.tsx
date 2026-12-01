@@ -242,7 +242,7 @@ function useSegment(
           Platform.OS === "android"
             ? ({ nativeEvent }: KeyDownEvent) =>
                 withSource("keyboard", () =>
-                  internal.keyDown(type, nativeEvent.key)
+                  internal.keyEvent(type, nativeEvent.key)
                 )
             : undefined,
         onSelectionChange: ({ nativeEvent }: TextInputSelectionChangeEvent) =>

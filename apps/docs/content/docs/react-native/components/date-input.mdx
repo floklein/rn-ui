@@ -235,4 +235,4 @@ With a hardware keyboard, with iOS Full Keyboard Access or on Android:
 | A / P           | Choose AM or PM, in a time with a 12-hour clock               |
 | Tab / Shift+Tab | Move through the segments, then out of the input              |
 
-There's no stepping with the arrow keys, Page Up, Page Down, Home or End, and no Delete, since `TextInput` doesn't report those keys. On Android, Backspace in an empty segment moves back from a hardware keyboard only once your app turns on key events, as [Forms](/docs/react-native/forms#hardware-keyboards-on-android) shows. Without them it stays there.
+There's no stepping with the arrow keys, Page Up, Page Down, Home or End, and no Delete, since `TextInput` doesn't report those keys. On Android, Backspace in an empty segment moves back from a hardware keyboard only once your app turns on key events, as [Forms](/docs/react-native/forms#hardware-keyboards-on-android) shows, and not inside a `Modal`. Otherwise it stays there.

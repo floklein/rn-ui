@@ -114,7 +114,7 @@ function createField(api: TokenInputApi, platform: "ios" | "android") {
      * Takes a key event, which Android sends only once the app turns on key
      * events: a hardware Backspace in the empty field reaches the last token.
      */
-    keyDown(key: string) {
+    keyEvent(key: string) {
       const pressed = reported
       reported = false
       if (key === "Backspace" && !pressed && internal.editable()) {

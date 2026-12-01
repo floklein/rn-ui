@@ -237,4 +237,4 @@ With a hardware keyboard, with iOS Full Keyboard Access or on Android:
 | Enter     | Submits, unless the field is `multiline`                            |
 | Tab       | Moves to the field, which starts editing it; tokens aren't stops    |
 
-There's no moving the caret past a token, no Delete on a token, and no undo or redo key, since the tokens aren't in the field and `TextInput` doesn't report those keys. On Android, Backspace in the empty field removes a token from a hardware keyboard only once your app turns on key events, as [Forms](/docs/react-native/forms#hardware-keyboards-on-android) shows. Without them it removes none.
+There's no moving the caret past a token, no Delete on a token, and no undo or redo key, since the tokens aren't in the field and `TextInput` doesn't report those keys. On Android, Backspace in the empty field removes a token from a hardware keyboard only once your app turns on key events, as [Forms](/docs/react-native/forms#hardware-keyboards-on-android) shows, and not inside a `Modal`. Otherwise it removes none.
