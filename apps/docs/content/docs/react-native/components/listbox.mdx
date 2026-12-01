@@ -269,7 +269,7 @@ Props and callbacks are the same as below, as React Native props. Each part also
 
 ### Controller
 
-Create one with `createListboxController()` and pass it as `controller`. Its `focus()` moves the screen reader to the option that would hold the list's tab stop: the one focused last, the first selected, or the first enabled.
+Create one with `createListboxController()` and pass it as `controller`. Its `focus()` moves the screen reader to the option that would hold the list's tab stop: the one focused last, the first selected, or the first enabled. A value set from outside after focus left the list moves the stop to the new selection.
 
 <ControllerTable
   path="../../packages/core/src/components/listbox/listbox-root.ts"

@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
-import { after, before } from "node:test"
+import { after, before, beforeEach } from "node:test"
 import { remote } from "webdriverio"
 
 type Platform = "ios" | "android"
@@ -75,6 +75,10 @@ const capabilities =
         }),
       }
 
+const appId = "dev.uisdk.nativeplayground"
+
+const runningInForeground = 4
+
 const roles: Record<string, string> = {
   XCUIElementTypeSwitch: "switch",
   XCUIElementTypeButton: "button",
@@ -98,9 +102,10 @@ const roles: Record<string, string> = {
   "android.widget.SeekBar": "slider",
 }
 
-const pressedValues: Record<string, boolean> = {
+const pressedValues: Record<string, boolean | "mixed"> = {
   checked: true,
   unchecked: false,
+  mixed: "mixed",
 }
 
 const byId = (id: string) =>
@@ -212,7 +217,8 @@ function parseTree(source: string) {
       }
     }
     // React Native gives iOS no toggle trait: a toggle button is a button
-    // whose value starts with "checked" or "unchecked" (English simulators).
+    // whose value starts with "checked", "unchecked" or "mixed" (English
+    // simulators).
     const pressed = attrs.value?.split(", ")[0] ?? ""
     if (platform === "ios" && role === "button" && pressed in pressedValues) {
       node.checked = pressedValues[pressed]
@@ -417,7 +423,11 @@ function useDevice(name: string) {
     },
     /** Types into the element the OS's input focus is on. */
     async type(text: string) {
-      await driver.keys(text.split(""))
+      // `keys` presses every key before releasing any, and WebDriverAgent
+      // refuses a key pressed twice before its release.
+      for (const key of text) {
+        await driver.keys(key)
+      }
     },
     async open(screen: string) {
       if (await driver.$(byId("back")).isExisting()) {
@@ -473,6 +483,13 @@ function useDevice(name: string) {
       connectionRetryCount: 0,
       capabilities,
     })
+  })
+
+  // A crash closes the app, and the session doesn't reopen it.
+  beforeEach(async () => {
+    if ((await driver.queryAppState(appId)) !== runningInForeground) {
+      await driver.activateApp(appId)
+    }
   })
 
   after(async () => {

@@ -70,6 +70,29 @@ Enter submits nothing. An `Input` reports it through `onSubmitEditing`, React Na
 
 A `Textarea` keeps Enter as a new line, and has no submit shortcut: save from a button.
 
+## Hardware Keyboards on Android
+
+On Android, `TextInput` reports Backspace only from the on-screen keyboard. A hardware keyboard's Backspace in an empty field reaches no JavaScript, so it can't move back from an empty [Date Input](/docs/react-native/components/date-input#keyboard) or [Time Input](/docs/react-native/components/time-input#accessibility) segment, or remove the last token of a [Token Input](/docs/react-native/components/token-input#keyboard).
+
+React Native sends every key as a key event once the app turns on its `enableKeyEvents` flag, which is off by default. It's a native flag: set it in your `MainApplication`, after React Native loads. In an Expo app that generates its native folders, a config plugin makes this change.
+
+```kotlin title="MainApplication.kt"
+import com.facebook.react.internal.featureflags.ReactNativeFeatureFlags
+import com.facebook.react.internal.featureflags.ReactNativeNewArchitectureFeatureFlagsDefaults
+
+override fun onCreate() {
+  super.onCreate()
+  loadReactNative(this)
+  ReactNativeFeatureFlags.dangerouslyForceOverride(
+    object : ReactNativeNewArchitectureFeatureFlagsDefaults() {
+      override fun enableKeyEvents() = true
+    }
+  )
+}
+```
+
+This keeps the stable release level's other flags. Those fields then read Backspace from the key event too, and take an on-screen keyboard's Backspace, which comes both ways, once. A field inside a React Native `Modal`, like one in a modal [Dialog](/docs/react-native/components/dialog), Alert Dialog, Drawer or Popover, gets no key events: the `Modal`'s window doesn't send them. iOS has no key events, and its hardware Backspace already works.
+
 ## Label and Validate a Field
 
 `Field` connects a control to its label, description and error message:

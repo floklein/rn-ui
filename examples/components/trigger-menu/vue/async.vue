@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { Field, FieldControl, FieldLabel } from "@ui-sdk/vue/field"
 import {
-  type TriggerMenuDataItem,
   TriggerMenu,
   TriggerMenuContent,
   TriggerMenuEmpty,
   TriggerMenuInput,
-  TriggerMenuItem,
   TriggerMenuList,
   TriggerMenuStatus,
 } from "@ui-sdk/vue/trigger-menu"
@@ -70,16 +68,7 @@ function searchChannels(query: string, { signal }: { signal: AbortSignal }) {
           >No channels match “{{ state.query }}”</template
         >
       </TriggerMenuEmpty>
-      <TriggerMenuList v-slot="{ state }">
-        <TriggerMenuItem
-          v-for="item in state.items as TriggerMenuDataItem[]"
-          :key="item.value"
-          :value="item.value"
-          :label="item.label"
-        >
-          {{ item.label }}
-        </TriggerMenuItem>
-      </TriggerMenuList>
+      <TriggerMenuList />
     </TriggerMenuContent>
   </TriggerMenu>
 </template>

@@ -36,8 +36,11 @@ function focusListboxItem(part: Part<any, ListboxApi>, focused: boolean) {
   if (focused) {
     api.internal.focused(key)
     api.internal.listbox.highlight(key, { focus: false })
-  } else if (store.get().highlighted === key) {
-    store.set({ highlighted: null })
+  } else {
+    api.internal.left()
+    if (store.get().highlighted === key) {
+      store.set({ highlighted: null })
+    }
   }
 }
 

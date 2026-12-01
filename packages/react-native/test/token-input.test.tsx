@@ -28,6 +28,9 @@ const editor = () => screen.getByLabelText("To")
 const backspace = () =>
   fireEvent(editor(), "keyPress", { nativeEvent: { key: "Backspace" } })
 
+const keyDown = (key: string) =>
+  fireEvent(editor(), "keyDown", { nativeEvent: { key } })
+
 const labels = (value: TokenInputValue) =>
   value.map((segment) =>
     typeof segment === "string" ? segment : `[${segment.label}]`
@@ -139,6 +142,49 @@ describe("TokenInput", () => {
     await fireEvent.changeText(editor(), "")
     await backspace()
     expect(lastValue(onValueChange)).toEqual(["[Ada]"])
+  })
+
+  test("on Android with key events on, a hardware Backspace in the empty field removes the last token", async () => {
+    if (Platform.OS !== "android") {
+      return
+    }
+    const onValueChange = jest.fn()
+    await render(
+      <Recipients
+        defaultValue={[ada, lin, "x"]}
+        onValueChange={onValueChange}
+      />
+    )
+    await keyDown("Backspace")
+    await fireEvent.changeText(editor(), "")
+    expect(lastValue(onValueChange)).toEqual(["[Ada]", "[Lin]"])
+    await keyDown("a")
+    await keyDown("Backspace")
+    expect(lastValue(onValueChange)).toEqual(["[Ada]"])
+    await backspace()
+    expect(lastValue(onValueChange)).toEqual([])
+  })
+
+  test("on Android, a Backspace the on-screen keyboard reports and then sends as a key removes one token", async () => {
+    if (Platform.OS !== "android") {
+      return
+    }
+    const onValueChange = jest.fn()
+    await render(
+      <Recipients defaultValue={[ada, lin]} onValueChange={onValueChange} />
+    )
+    await backspace()
+    await keyDown("Backspace")
+    expect(lastValue(onValueChange)).toEqual(["[Ada]"])
+    await keyDown("Backspace")
+    expect(lastValue(onValueChange)).toEqual([])
+  })
+
+  test("on iOS the field takes no key events", async () => {
+    await render(<Recipients defaultValue={[ada]} />)
+    if (Platform.OS === "ios") {
+      expect(editor().props.onKeyDown).toBeUndefined()
+    }
   })
 
   test('tokenDeletion "select" selects the last token first', async () => {

@@ -406,7 +406,7 @@ type TriggerMenuContentState = {
   argument: string | null
   /** Whether items are loading or failed. */
   status: AsyncOptionsStatus
-  /** The visible data items, for rendering them yourself. */
+  /** The items to show, filtered and in the shape they were given: plain strings, objects, groups and separators. An argument's suggestions are often plain strings. */
   items: TriggerMenuData<unknown>
 }
 /**

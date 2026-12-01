@@ -1,14 +1,12 @@
 import { Field, FieldControl, FieldLabel } from "@ui-sdk/solid/field"
 import {
   type TextEditorAdapter,
-  type TriggerMenuDataItem,
   TriggerMenu,
   TriggerMenuContent,
-  TriggerMenuItem,
   TriggerMenuList,
   textFieldAdapter,
 } from "@ui-sdk/solid/trigger-menu"
-import { createSignal, For } from "solid-js"
+import { createSignal } from "solid-js"
 
 const people = [
   { value: "hollis", label: "Hollis Grant" },
@@ -33,17 +31,7 @@ function Example() {
         />
       </Field>
       <TriggerMenuContent>
-        <TriggerMenuList>
-          {(state) => (
-            <For each={state.items as TriggerMenuDataItem[]}>
-              {(item) => (
-                <TriggerMenuItem value={item.value} label={item.label}>
-                  {item.label}
-                </TriggerMenuItem>
-              )}
-            </For>
-          )}
-        </TriggerMenuList>
+        <TriggerMenuList />
       </TriggerMenuContent>
     </TriggerMenu>
   )

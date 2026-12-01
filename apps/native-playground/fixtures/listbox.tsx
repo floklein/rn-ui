@@ -90,6 +90,22 @@ function Fixture() {
       >
         <Text>Select all</Text>
       </Pressable>
+      <Pressable
+        testID="set-apple"
+        accessibilityRole="button"
+        onPress={() => controller.setValue(["apple"])}
+        style={styles.button}
+      >
+        <Text>Set Apple</Text>
+      </Pressable>
+      <Pressable
+        testID="focus-toppings"
+        accessibilityRole="button"
+        onPress={() => controller.focus()}
+        style={styles.button}
+      >
+        <Text>Focus Toppings</Text>
+      </Pressable>
       {changes.length > 0 && <Text testID="changes">{changes.join(" ")}</Text>}
     </View>
   )

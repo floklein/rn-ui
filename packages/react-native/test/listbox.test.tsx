@@ -215,6 +215,43 @@ test("a press on its Field's label focuses the selected option", async () => {
   }
 })
 
+test("once focus has left the list, a value set from outside takes the tab stop", async () => {
+  const host = nativeHost()!
+  const focus = jest.fn()
+  setNativeHost({ ...host, focus })
+  try {
+    const controller = createListboxController()
+    await render(<Fruit controller={controller} />)
+    await fireEvent(option("Cherry"), "focus")
+    await fireEvent(option("Cherry"), "blur")
+    await act(() => controller.setValue("apple"))
+    await act(() => controller.focus())
+    expect(focus).toHaveBeenLastCalledWith(
+      expect.objectContaining({ slot: "item", key: "apple" })
+    )
+  } finally {
+    setNativeHost(host)
+  }
+})
+
+test("a value set from outside while an option has focus leaves the tab stop there", async () => {
+  const host = nativeHost()!
+  const focus = jest.fn()
+  setNativeHost({ ...host, focus })
+  try {
+    const controller = createListboxController()
+    await render(<Fruit controller={controller} />)
+    await fireEvent(option("Cherry"), "focus")
+    await act(() => controller.setValue("apple"))
+    await act(() => controller.focus())
+    expect(focus).toHaveBeenLastCalledWith(
+      expect.objectContaining({ slot: "item", key: "cherry" })
+    )
+  } finally {
+    setNativeHost(host)
+  }
+})
+
 test("passes the listbox pattern", async () => {
   await render(<Fruit />)
   await expect(

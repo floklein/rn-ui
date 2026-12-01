@@ -25,6 +25,9 @@ function createField(api: TokenInputApi, platform: "ios" | "android") {
   // unpaired Backspace in an empty field reaches the tokens.
   let keyFirst = false
   let deletionFirst = false
+  // An on-screen keyboard's Backspace sent as a key event comes as a key
+  // press, then again as a key event once the app turns on key events.
+  let reported = false
   // The token a first Backspace selected, for `tokenDeletion: "select"`.
   let armed: string | null = null
 
@@ -32,6 +35,14 @@ function createField(api: TokenInputApi, platform: "ios" | "android") {
     if (armed) {
       armed = null
       internal.setSelection(null)
+    }
+  }
+
+  function backspace() {
+    if (textOf(internal.latest())) {
+      keyFirst = true
+    } else {
+      withSource("keyboard", removeLastToken)
     }
   }
 
@@ -71,6 +82,7 @@ function createField(api: TokenInputApi, platform: "ios" | "android") {
       if (!internal.editable()) {
         return
       }
+      reported = false
       const value = internal.latest()
       const previous = textOf(value)
       const deleted = text.length < previous.length
@@ -93,10 +105,20 @@ function createField(api: TokenInputApi, platform: "ios" | "android") {
       }
       if (deletionFirst) {
         deletionFirst = false
-      } else if (textOf(internal.latest())) {
-        keyFirst = true
-      } else {
-        withSource("keyboard", removeLastToken)
+        return
+      }
+      reported = true
+      backspace()
+    },
+    /**
+     * Takes a key event, which Android sends only once the app turns on key
+     * events: a hardware Backspace in the empty field reaches the last token.
+     */
+    keyEvent(key: string) {
+      const pressed = reported
+      reported = false
+      if (key === "Backspace" && !pressed && internal.editable()) {
+        backspace()
       }
     },
     /** Takes the selection the field reports, counted in its text. */
@@ -135,8 +157,8 @@ const fields = new WeakMap<TokenInputApi, ReturnType<typeof createField>>()
 
 /**
  * What a native token input's `TextInput` reports, for the token input's
- * api: its text, keys, selection, focus and return key, and a token's
- * remove action. `platform` says when Backspace is reported: before its
+ * api: its text, keys, key events, selection, focus and return key, and a
+ * token's remove action. `platform` says when Backspace is reported: before its
  * deletion on iOS, either side of it on Android. The same object for an api
  * each time.
  * @experimental

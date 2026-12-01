@@ -5,15 +5,20 @@ import type {
   DateInputSegmentType,
   DateInputState,
 } from "@ui-sdk/core/date-input"
+import { nativeHost } from "@ui-sdk/core/native"
 import { withSource } from "@ui-sdk/core/renderer"
 import * as React from "react"
 import {
   type GestureResponderEvent,
   Platform,
+  type StyleProp,
+  StyleSheet,
   Text,
   TextInput,
+  type KeyDownEvent,
   type TextInputKeyPressEvent,
   type TextInputSelectionChangeEvent,
+  type TextStyle,
   View,
 } from "react-native"
 import { carry } from "./carried-context"
@@ -100,6 +105,82 @@ function useSegmentedRoot(
   return <NamesContext value={names}>{part}</NamesContext>
 }
 
+function useScreenReader() {
+  const [on, setOn] = React.useState(() => {
+    let running = false
+    nativeHost()?.screenReader((value) => (running = value))()
+    return running
+  })
+  React.useEffect(() => nativeHost()?.screenReader(setOn), [])
+  return on
+}
+
+const textKeys = new Set([
+  "color",
+  "fontFamily",
+  "fontSize",
+  "fontStyle",
+  "fontVariant",
+  "fontWeight",
+  "includeFontPadding",
+  "letterSpacing",
+  "lineHeight",
+  "textAlign",
+  "textAlignVertical",
+  "textDecorationColor",
+  "textDecorationLine",
+  "textDecorationStyle",
+  "textShadowColor",
+  "textShadowOffset",
+  "textShadowRadius",
+  "textTransform",
+  "verticalAlign",
+  "writingDirection",
+])
+
+function splitStyle(style: StyleProp<TextStyle>) {
+  const box: Record<string, unknown> = {}
+  const text: Record<string, unknown> = { flexGrow: 1, alignSelf: "stretch" }
+  for (const [key, value] of Object.entries(StyleSheet.flatten(style) ?? {})) {
+    ;(textKeys.has(key) ? text : box)[key] = value
+  }
+  return { box, text }
+}
+
+// An iOS TextInput's accessibility element is its UITextField, which takes no
+// adjust actions, so under VoiceOver an adjustable view holds the segment.
+function adjustableSegment(
+  {
+    style,
+    accessibilityRole,
+    accessibilityLabel,
+    accessibilityHint,
+    accessibilityValue,
+    accessibilityState,
+    accessibilityActions,
+    onAccessibilityAction,
+    ...field
+  }: Record<string, any>,
+  focus: (() => void) | undefined
+) {
+  const { box, text } = splitStyle(style)
+  return {
+    box: {
+      accessible: true,
+      accessibilityRole: focus ? ("adjustable" as const) : undefined,
+      accessibilityLabel,
+      accessibilityHint,
+      accessibilityValue,
+      accessibilityState,
+      accessibilityActions,
+      onAccessibilityAction,
+      onAccessibilityTap: focus,
+      style: box,
+    },
+    field: { ...field, style: text },
+  }
+}
+
 function useSegment(
   primitive: Segmented,
   { segment, render, children, ...props }: SegmentProps
@@ -114,6 +195,7 @@ function useSegment(
     handle.instance.subscribe,
     () => handle.instance.get().selection
   )
+  const voiceOver = useScreenReader() && Platform.OS === "ios"
   if (!segment.editable) {
     // eslint-disable-next-line react-hooks/rules-of-hooks -- Both branches call usePart once, so the hooks stay in order.
     return usePart(
@@ -156,14 +238,19 @@ function useSegment(
           withSource("keyboard", () =>
             internal.pressKey(type, nativeEvent.key)
           ),
+        onKeyDown:
+          Platform.OS === "android"
+            ? ({ nativeEvent }: KeyDownEvent) =>
+                withSource("keyboard", () =>
+                  internal.keyEvent(type, nativeEvent.key)
+                )
+            : undefined,
         onSelectionChange: ({ nativeEvent }: TextInputSelectionChangeEvent) =>
           internal.selectText(type, nativeEvent.selection),
         onBlur: () => withSource("keyboard", () => internal.leaveText(type)),
         onSubmitEditing: () => withSource("keyboard", internal.blur),
-        // An iOS TextInput's accessibility element is its UITextField, which
-        // VoiceOver's adjust never reaches.
         accessibilityActions:
-          editable && Platform.OS === "android"
+          editable && (Platform.OS === "android" || voiceOver)
             ? [{ name: "increment" }, { name: "decrement" }]
             : undefined,
         // Android enables a read-only TextInput, which then takes typing,
@@ -176,14 +263,32 @@ function useSegment(
           given: Record<string, unknown>,
           state: DateInputSegmentState,
           interaction: Interaction
-        ) =>
-          renderElement(
-            TextInput,
-            { ...given, value: state.text },
-            render,
-            state,
-            interaction
-          ),
+        ) => {
+          if (!voiceOver) {
+            return renderElement(
+              TextInput,
+              { ...given, value: state.text },
+              render,
+              state,
+              interaction
+            )
+          }
+          const { box, field } = adjustableSegment(
+            given,
+            editable ? () => handle.api.focus(type) : undefined
+          )
+          return (
+            <View {...box}>
+              {renderElement(
+                TextInput,
+                { ...field, value: state.text },
+                render,
+                state,
+                interaction
+              )}
+            </View>
+          )
+        },
       }
     ),
     TextInput

@@ -8,15 +8,13 @@ import {
   type TokenInputValue,
 } from "@ui-sdk/solid/token-input"
 import {
-  type TriggerMenuDataItem,
   TriggerMenu,
   TriggerMenuContent,
   TriggerMenuEmpty,
   TriggerMenuHint,
-  TriggerMenuItem,
   TriggerMenuList,
 } from "@ui-sdk/solid/trigger-menu"
-import { createSignal, For, onCleanup, Show } from "solid-js"
+import { createSignal, onCleanup, Show } from "solid-js"
 import { useLog } from "../../../shared/solid/log"
 
 const files = [
@@ -230,21 +228,7 @@ function Example() {
         <TriggerMenuHint />
         <TriggerMenuContent>
           <TriggerMenuEmpty>No matches</TriggerMenuEmpty>
-          <TriggerMenuList>
-            {(state) => (
-              <For each={state.items as TriggerMenuDataItem[]}>
-                {(item) => (
-                  <TriggerMenuItem
-                    value={item.value}
-                    label={item.label}
-                    disabled={item.disabled}
-                  >
-                    {item.label}
-                  </TriggerMenuItem>
-                )}
-              </For>
-            )}
-          </TriggerMenuList>
+          <TriggerMenuList />
         </TriggerMenuContent>
       </TriggerMenu>
     </TokenInput>

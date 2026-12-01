@@ -62,6 +62,13 @@
     },
     {
       "kind": "edit",
+      "file": "packages/core/src/components/listbox/listbox-root-api.ts",
+      "mirrors": ["packages/core/src/components/listbox/listbox-root-api.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "Additive internal.left, which focusListboxItem calls when an option's view loses focus (#147). Only the web's blurred cleared focusInside, so after Android keyboard focus left the list a value set from outside kept the tab stop on the option focused last. The web doesn't call it."
+    },
+    {
+      "kind": "edit",
       "file": "packages/core/src/foundation/kernel/order.ts",
       "mirrors": ["packages/core/src/foundation/kernel/order.ts"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
@@ -1602,6 +1609,337 @@
       ],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
       "why": "normalizeValue returns arrangeTokens(result) from token-input-layout.ts, which is the value as it is on the web and the tokens before the text on native."
+    },
+    {
+      "kind": "edit",
+      "file": "apps/docs/content/docs/react/components/trigger-menu.mdx",
+      "mirrors": ["apps/docs/content/docs/react/components/trigger-menu.mdx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "Triggers as Data says what state.items holds (plain strings, objects, groups and separators) and points to TriggerMenuItems (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "apps/docs/content/docs/solid/components/trigger-menu.mdx",
+      "mirrors": ["apps/docs/content/docs/solid/components/trigger-menu.mdx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "Triggers as Data says what state.items holds (plain strings, objects, groups and separators) and points to TriggerMenuItems (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "apps/docs/content/docs/svelte/components/trigger-menu.mdx",
+      "mirrors": ["apps/docs/content/docs/svelte/components/trigger-menu.mdx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "Triggers as Data says what state.items holds (plain strings, objects, groups and separators) and points to TriggerMenuItems (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "apps/docs/content/docs/vue/components/trigger-menu.mdx",
+      "mirrors": ["apps/docs/content/docs/vue/components/trigger-menu.mdx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "Triggers as Data says what state.items holds (plain strings, objects, groups and separators) and points to TriggerMenuItems (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "apps/docs/content/docs/web-components/components/trigger-menu.mdx",
+      "mirrors": [
+        "apps/docs/content/docs/web-components/components/trigger-menu.mdx"
+      ],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "Triggers as Data says what state.items holds (plain strings, objects, groups and separators) and points to TriggerMenuItems (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/token-input/react/controlled.tsx",
+      "mirrors": ["examples/components/token-input/react/controlled.tsx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The trigger menu's list renders its own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/token-input/react/deletion.tsx",
+      "mirrors": ["examples/components/token-input/react/deletion.tsx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The trigger menu's list renders its own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/token-input/react/demo.tsx",
+      "mirrors": ["examples/components/token-input/react/demo.tsx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The trigger menu's list renders its own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/token-input/react/prompt-input.tsx",
+      "mirrors": ["examples/components/token-input/react/prompt-input.tsx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The trigger menu's list renders its own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/token-input/solid/controlled.tsx",
+      "mirrors": ["examples/components/token-input/solid/controlled.tsx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The trigger menu's list renders its own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/token-input/solid/deletion.tsx",
+      "mirrors": ["examples/components/token-input/solid/deletion.tsx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The trigger menu's list renders its own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/token-input/solid/demo.tsx",
+      "mirrors": ["examples/components/token-input/solid/demo.tsx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The trigger menu's list renders its own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/token-input/solid/prompt-input.tsx",
+      "mirrors": ["examples/components/token-input/solid/prompt-input.tsx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The trigger menu's list renders its own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/token-input/svelte/controlled.svelte",
+      "mirrors": ["examples/components/token-input/svelte/controlled.svelte"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The trigger menu's list renders its own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/token-input/svelte/deletion.svelte",
+      "mirrors": ["examples/components/token-input/svelte/deletion.svelte"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The trigger menu's list renders its own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/token-input/svelte/demo.svelte",
+      "mirrors": ["examples/components/token-input/svelte/demo.svelte"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The trigger menu's list renders its own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/token-input/svelte/prompt-input.svelte",
+      "mirrors": ["examples/components/token-input/svelte/prompt-input.svelte"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The trigger menu's list renders its own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/token-input/vue/controlled.vue",
+      "mirrors": ["examples/components/token-input/vue/controlled.vue"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The trigger menu's list renders its own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/token-input/vue/deletion.vue",
+      "mirrors": ["examples/components/token-input/vue/deletion.vue"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The trigger menu's list renders its own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/token-input/vue/demo.vue",
+      "mirrors": ["examples/components/token-input/vue/demo.vue"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The trigger menu's list renders its own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/token-input/vue/prompt-input.vue",
+      "mirrors": ["examples/components/token-input/vue/prompt-input.vue"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The trigger menu's list renders its own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/react/async.tsx",
+      "mirrors": ["examples/components/trigger-menu/react/async.tsx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/react/controller.tsx",
+      "mirrors": ["examples/components/trigger-menu/react/controller.tsx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/react/demo.tsx",
+      "mirrors": ["examples/components/trigger-menu/react/demo.tsx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/react/editor.tsx",
+      "mirrors": ["examples/components/trigger-menu/react/editor.tsx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/react/input.tsx",
+      "mirrors": ["examples/components/trigger-menu/react/input.tsx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/react/positioning.tsx",
+      "mirrors": ["examples/components/trigger-menu/react/positioning.tsx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/solid/async.tsx",
+      "mirrors": ["examples/components/trigger-menu/solid/async.tsx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/solid/controller.tsx",
+      "mirrors": ["examples/components/trigger-menu/solid/controller.tsx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/solid/demo.tsx",
+      "mirrors": ["examples/components/trigger-menu/solid/demo.tsx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/solid/editor.tsx",
+      "mirrors": ["examples/components/trigger-menu/solid/editor.tsx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/solid/input.tsx",
+      "mirrors": ["examples/components/trigger-menu/solid/input.tsx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/solid/positioning.tsx",
+      "mirrors": ["examples/components/trigger-menu/solid/positioning.tsx"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/svelte/async.svelte",
+      "mirrors": ["examples/components/trigger-menu/svelte/async.svelte"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/svelte/controller.svelte",
+      "mirrors": ["examples/components/trigger-menu/svelte/controller.svelte"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/svelte/demo.svelte",
+      "mirrors": ["examples/components/trigger-menu/svelte/demo.svelte"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/svelte/editor.svelte",
+      "mirrors": ["examples/components/trigger-menu/svelte/editor.svelte"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/svelte/input.svelte",
+      "mirrors": ["examples/components/trigger-menu/svelte/input.svelte"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/svelte/positioning.svelte",
+      "mirrors": ["examples/components/trigger-menu/svelte/positioning.svelte"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/vue/async.vue",
+      "mirrors": ["examples/components/trigger-menu/vue/async.vue"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/vue/controller.vue",
+      "mirrors": ["examples/components/trigger-menu/vue/controller.vue"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/vue/demo.vue",
+      "mirrors": ["examples/components/trigger-menu/vue/demo.vue"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/vue/editor.vue",
+      "mirrors": ["examples/components/trigger-menu/vue/editor.vue"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/vue/input.vue",
+      "mirrors": ["examples/components/trigger-menu/vue/input.vue"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "examples/components/trigger-menu/vue/positioning.vue",
+      "mirrors": ["examples/components/trigger-menu/vue/positioning.vue"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The list renders the menu's own items with an empty TriggerMenuList instead of casting state.items to objects, which left plain-string suggestions blank (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "packages/core/src/components/trigger-menu/trigger-menu.ts",
+      "mirrors": ["packages/core/src/components/trigger-menu/trigger-menu.ts"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "TriggerMenuContentState.items says it holds plain strings, groups and separators as well as objects (#151)."
+    },
+    {
+      "kind": "edit",
+      "file": "scripts/check-code.mjs",
+      "mirrors": ["scripts/check-code.mjs"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "TriggerMenuItems leaves undocumentedExports: the trigger-menu pages name it (#151)."
     }
   ],
   "components": {

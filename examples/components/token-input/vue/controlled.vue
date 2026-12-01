@@ -9,10 +9,8 @@ import {
   type TokenInputValueChangeDetails,
 } from "@ui-sdk/vue/token-input"
 import {
-  type TriggerMenuDataItem,
   TriggerMenu,
   TriggerMenuContent,
-  TriggerMenuItem,
   TriggerMenuList,
 } from "@ui-sdk/vue/trigger-menu"
 import { ref } from "vue"
@@ -60,16 +58,7 @@ function onValueChange(
       <TokenInputEditor />
       <TriggerMenu :triggers="[{ char: '@', type: 'file', items: files }]">
         <TriggerMenuContent>
-          <TriggerMenuList v-slot="{ state }">
-            <TriggerMenuItem
-              v-for="item in state.items as TriggerMenuDataItem[]"
-              :key="item.value"
-              :value="item.value"
-              :label="item.label"
-            >
-              {{ item.label }}
-            </TriggerMenuItem>
-          </TriggerMenuList>
+          <TriggerMenuList />
         </TriggerMenuContent>
       </TriggerMenu>
     </TokenInput>

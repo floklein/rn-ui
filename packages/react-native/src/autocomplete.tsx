@@ -251,11 +251,12 @@ function AutocompleteInput(
           const reported = event.nativeEvent.selection
           const typing = written.current
           written.current = undefined
-          // iOS never reports a selection set from JS, only the caret of the
-          // keystroke before it, which leaves the completion selected.
-          if (!typing || reported.end !== typing.start) {
-            caret.current = reported
+          // iOS reports the keystroke's caret, not the completion's selection,
+          // in the same batch as the change: clearing the prop then loses it.
+          if (typing && reported.end === typing.start) {
+            return
           }
+          caret.current = reported
           setSelection(undefined)
         },
         onSubmitEditing: () => submitAutocomplete(handle.api),
