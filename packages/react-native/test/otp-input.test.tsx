@@ -241,6 +241,16 @@ describe("OTPInput", () => {
     expect(drawn()).toBe("1|9|3*|")
   })
 
+  test("on iOS, which echoes no selection, a finger caret past the tapped slot doesn't move typing on twice", async () => {
+    await render(<Code defaultValue="123" />)
+    await fireEvent(field(), "focus")
+    await tap(1)
+    await select(2)
+    await fireEvent.changeText(field(), "193")
+    await select(2)
+    expect(drawn()).toBe("1|9|3*|")
+  })
+
   test("a press that leaves the field before it ends selects nothing", async () => {
     const focus = await renderWithFocus(<Code defaultValue="123" />)
     const event = { nativeEvent: { locationX: 24, locationY: 24 } }

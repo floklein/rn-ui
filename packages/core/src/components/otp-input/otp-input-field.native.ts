@@ -31,8 +31,9 @@ function nativeField({
   let focusCaret: Selection | undefined
   // After a tap, the caret put under the finger loses to the slot pressed;
   // Android echoes the slot's selection first. Android reports typing's caret
-  // before its text, so the edit takes back a held caret if it's the one left.
+  // before its text, so after the echo the edit takes back the caret it left.
   let tapped = false
+  let echoed = false
   let held: Selection | undefined
 
   function follow(current: Selection) {
@@ -103,7 +104,8 @@ function nativeField({
         const { selection } = store.get()
         tapped =
           current.start === selection.start && current.end === selection.end
-        held = tapped ? undefined : current
+        held = !tapped && echoed ? current : undefined
+        echoed = tapped
         return
       }
       follow(current)
@@ -136,6 +138,7 @@ function nativeField({
         return
       }
       tapped = true
+      echoed = false
       const selection = pressSelection(index, value.length, maxLength)
       if (focused) {
         store.set({ selection })
