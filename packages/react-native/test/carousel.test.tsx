@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from "react-native"
+import { Button } from "../src/button"
 import {
   Carousel,
   CarouselContent,
@@ -301,6 +302,39 @@ describe("Carousel", () => {
     }
     expect(forest.props.pointerEvents).toBe("none")
     expect(lake.props.pointerEvents).toBeUndefined()
+  })
+
+  test("on Android, Tab skips the library's parts in a slide out of view", async () => {
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] })
+    await render(
+      <Carousel aria-label="Photos">
+        <CarouselViewport testID="viewport">
+          <CarouselContent testID="content">
+            {slides.map((name) => (
+              <CarouselItem key={name} testID={name}>
+                <Button testID={`open-${name}`}>
+                  <Text>Open</Text>
+                </Button>
+                <Pressable testID={`app-${name}`} />
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+        </CarouselViewport>
+        <CarouselNext aria-label="Next slide" />
+      </Carousel>
+    )
+    await layOut()
+    const focusable = (name: string) =>
+      screen.getByTestId(`open-${name}`, hidden).props.focusable
+    const skipped = os === "ios"
+    expect(focusable("Lake")).toBe(true)
+    expect(focusable("Forest")).toBe(skipped)
+    expect(screen.getByTestId("app-Forest", hidden).props.focusable).toBe(true)
+    await fireEvent.press(screen.getByLabelText("Next slide"))
+    await settle()
+    expect(focusable("Lake")).toBe(skipped)
+    expect(focusable("Forest")).toBe(true)
+    jest.useRealTimers()
   })
 
   test("on iOS, a slide coming into view is announced unless it rotates", async () => {

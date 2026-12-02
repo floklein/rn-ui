@@ -140,6 +140,11 @@ const ScrollHoldContext = carry(
   React.createContext<(() => () => void) | null>(null)
 )
 
+// Android's Tab reaches a focusable view whatever its ancestors say, so the
+// parts inside inert content leave Tab's order themselves. Not carried: a
+// popup's `Modal` isn't inside it.
+const InertContext = React.createContext(false)
+
 /**
  * What `usePrimitive` returns, and what a component's context holds: one object for the instance's life.
  * @experimental
@@ -616,6 +621,7 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
   // What a fieldset watcher in `bind` writes on the web.
   const disabling = React.useContext(DisabledContext)
   const hold = React.useContext(ScrollHoldContext)
+  const inert = React.useContext(InertContext)
   React.useLayoutEffect(() => () => letGo(part), [part])
   // The native behavior runs as the view mounts, after this render.
   const follows = isFollowed(part)
@@ -821,6 +827,7 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
         disabled ? { disabled } : {},
         container,
         own,
+        inert ? { focusable: false } : {},
         { ref: viewRef(part, behaviors.get(owner.instance)) },
         host === TextInput ? { ref: textInputRef } : {},
         { ref },
@@ -858,6 +865,13 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
   // Always provided: a part that starts exiting hides, and a provider added
   // only then would remount its view mid-exit.
   element = <AgentContext value={marked}>{element}</AgentContext>
+  if (Platform.OS === "android") {
+    element = (
+      <InertContext value={inert || merged.inert !== undefined}>
+        {element}
+      </InertContext>
+    )
+  }
   if (provided === scope) {
     return element
   }

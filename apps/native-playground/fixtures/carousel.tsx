@@ -1,3 +1,4 @@
+import { Button } from "@ui-sdk/react-native/button"
 import {
   Carousel,
   CarouselContent,
@@ -10,7 +11,7 @@ import {
   CarouselViewport,
 } from "@ui-sdk/react-native/carousel"
 import { useState } from "react"
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
+import { ScrollView, StyleSheet, Text, View } from "react-native"
 
 const slides = ["Dunes", "Forest", "Glacier", "Canyon"]
 
@@ -32,14 +33,14 @@ function Slides({
           <View style={styles.tile}>
             <Text>{name}</Text>
             {open && (
-              <Pressable
+              <Button
                 testID={`open-${name}`}
                 aria-label={`Open ${name}`}
                 onPress={() => open(name)}
                 style={styles.open}
               >
                 <Text>Open</Text>
-              </Pressable>
+              </Button>
             )}
           </View>
         </CarouselItem>

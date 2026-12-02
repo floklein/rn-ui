@@ -42,6 +42,8 @@ Carousel
 
 The carousel reads the slides' sizes from their layout, so it knows its pages once the views have laid out.
 
+A slide out of view is hidden from screen readers and touches, and on Android the carousel takes ui-sdk's parts inside it out of the keyboard's Tab order, but your own `Pressable`s there stay reachable: set their `focusable` from the slide's `inView` state.
+
 ## Usage
 
 Import the parts and put them together. Give the slides their size with styles:
