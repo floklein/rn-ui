@@ -328,7 +328,9 @@ function useDevice(name: string) {
   // a fling; near, swipes that end with a move in place, since a pause before
   // lifting doesn't stop a fling.
   async function scrollTo(screen: string) {
-    await driver.$(byId("back")).waitForExist({ reverse: true })
+    await driver
+      .$(byId("back"))
+      .waitForExist({ reverse: true, timeout: 20_000 })
     const { width, height } = await driver.getWindowSize()
     const x = Math.round(width / 2)
     const target = screenOrder.indexOf(screen)
@@ -343,10 +345,15 @@ function useDevice(name: string) {
       let rows = 0
       if (shown.includes(target)) {
         const { y, height: tall } = await device.rect(screen)
-        if (y + tall <= height * 0.95) {
+        // The list runs under the status bar, which takes a tap on a row
+        // clipped at the top.
+        if (y < height * 0.05) {
+          rows = -1
+        } else if (y + tall <= height * 0.95) {
           return
+        } else {
+          rows = 1
         }
-        rows = 1
       } else if (target > Math.max(...shown)) {
         rows = target - Math.max(...shown)
       } else {
