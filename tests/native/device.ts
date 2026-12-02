@@ -533,6 +533,11 @@ function useDevice(name: string) {
     },
     async open(screen: string) {
       if (await driver.$(byId("back")).isExisting()) {
+        // A field left focused keeps the keyboard over the list. Back hides
+        // it while the screen is still up, where it can't leave the app.
+        if (platform === "android" && (await driver.isKeyboardShown())) {
+          await driver.pressKeyCode(4)
+        }
         await driver.$(byId("back")).click()
       }
       const item = driver.$(byId(screen))
@@ -541,6 +546,16 @@ function useDevice(name: string) {
       }
       await item.waitForExist({ timeout: 20_000 })
       await item.click()
+      // The first tap can land while the list still coasts, and only stop it.
+      if (
+        !(await driver.$(byId("back")).isExisting()) &&
+        platform === "android"
+      ) {
+        await driver.pause(1000)
+        if (await item.isExisting()) {
+          await item.click()
+        }
+      }
       await driver.$(byId("back")).waitForExist({ timeout: 5000 })
     },
     async saveTree(state: string) {
