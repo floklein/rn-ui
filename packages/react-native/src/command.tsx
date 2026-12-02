@@ -3,6 +3,7 @@ import {
   commandNative,
   escapeCommand,
   focusCommand,
+  keyCommand,
   submitCommand,
   typeCommand,
 } from "@ui-sdk/core/native"
@@ -23,6 +24,7 @@ import {
 import type { ListData, ListGroup } from "@ui-sdk/core/listbox"
 import * as React from "react"
 import {
+  type KeyDownEvent,
   Platform,
   Pressable,
   Text,
@@ -266,6 +268,11 @@ function CommandInput({
             backCommand(handle.api)
           }
         },
+        onKeyDown:
+          Platform.OS === "android"
+            ? ({ nativeEvent }: KeyDownEvent) =>
+                keyCommand(handle.api, nativeEvent.key)
+            : undefined,
         onAccessibilityEscape:
           query || pages.length ? () => escapeCommand(handle.api) : undefined,
         onFocus: () => focusCommand(handle.instance.part("input", {}, true)),

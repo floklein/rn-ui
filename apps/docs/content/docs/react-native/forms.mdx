@@ -72,7 +72,7 @@ A `Textarea` keeps Enter as a new line, and has no submit shortcut: save from a 
 
 ## Hardware Keyboards on Android
 
-On Android, `TextInput` reports Backspace only from the on-screen keyboard. A hardware keyboard's Backspace in an empty field reaches no JavaScript, so it can't move back from an empty [Date Input](/docs/react-native/components/date-input#keyboard) or [Time Input](/docs/react-native/components/time-input#accessibility) segment, or remove the last token of a [Token Input](/docs/react-native/components/token-input#keyboard).
+On Android, `TextInput` reports Backspace only from the on-screen keyboard. A hardware keyboard's Backspace in an empty field reaches no JavaScript, so it can't move back from an empty [Date Input](/docs/react-native/components/date-input#keyboard) or [Time Input](/docs/react-native/components/time-input#accessibility) segment or an empty [Command](/docs/react-native/components/command#keyboard) search, or remove the last token of a [Token Input](/docs/react-native/components/token-input#keyboard).
 
 React Native sends every key as a key event once the app turns on its `enableKeyEvents` flag, which is off by default. It's a native flag: set it in your `MainApplication`, after React Native loads. In an Expo app that generates its native folders, a config plugin makes this change.
 

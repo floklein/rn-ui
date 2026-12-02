@@ -1,6 +1,10 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native"
 import { createRef } from "react"
-import { AccessibilityInfo, type TextInputInstance } from "react-native"
+import {
+  AccessibilityInfo,
+  Platform,
+  type TextInputInstance,
+} from "react-native"
 import { Checkbox } from "../src/checkbox"
 import { Field, FieldLabel } from "../src/field"
 import { Input } from "../src/input"
@@ -150,6 +154,26 @@ describe("Label", () => {
     await tick()
     await fireEvent.press(screen.getByText("News"))
     expect(onCheckedChange).toHaveBeenCalledTimes(1)
+  })
+
+  test("a label is no keyboard Tab stop on Android, as on the web, since Enter can't press a Text there", async () => {
+    await render(
+      <>
+        <Switch id="alerts" />
+        <Label htmlFor="alerts">Weekly alerts</Label>
+        <Field>
+          <FieldLabel>Email</FieldLabel>
+          <Input />
+        </Field>
+        <Label htmlFor="alerts" accessible>
+          Kept
+        </Label>
+      </>
+    )
+    const accessible = Platform.OS === "android" ? false : undefined
+    expect(screen.getByText("Weekly alerts").props.accessible).toBe(accessible)
+    expect(screen.getByText("Email").props.accessible).toBe(accessible)
+    expect(screen.getByText("Kept").props.accessible).toBe(true)
   })
 
   test("a label for no control is plain text a press does nothing on", async () => {

@@ -14,6 +14,7 @@ import type { CommandApi } from "./command-api"
  * @experimental
  */
 function typeCommand(api: CommandApi, text: string) {
+  reported.delete(api)
   withSource("keyboard", () => api.setQuery(text, { reason: "input-change" }))
 }
 
@@ -41,14 +42,35 @@ function escapeCommand(api: CommandApi) {
   )
 }
 
+// An on-screen keyboard's Backspace sent as a key event comes as a key
+// press, then again as a key event once the app turns on key events.
+const reported = new WeakSet<CommandApi>()
+
+function back(api: CommandApi) {
+  if (!api.getQuery()) {
+    withSource("keyboard", () => api.pop({ reason: "back" }))
+  }
+}
+
 /**
- * Backspace in the empty field from the native host goes back a page, and
- * puts back the text typed there.
+ * Backspace the field reports from the native host: in the empty field it
+ * goes back a page, and puts back the text typed there.
  * @experimental
  */
 function backCommand(api: CommandApi) {
-  if (!api.getQuery()) {
-    withSource("keyboard", () => api.pop({ reason: "back" }))
+  reported.add(api)
+  back(api)
+}
+
+/**
+ * A key event, which Android sends only once the app turns on key events: a
+ * hardware Backspace in the empty field goes back a page.
+ * @experimental
+ */
+function keyCommand(api: CommandApi, key: string) {
+  const pressed = reported.delete(api)
+  if (key === "Backspace" && !pressed) {
+    back(api)
   }
 }
 
@@ -112,6 +134,7 @@ export {
   commandNative,
   escapeCommand,
   focusCommand,
+  keyCommand,
   submitCommand,
   typeCommand,
 }

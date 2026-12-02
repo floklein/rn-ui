@@ -9,6 +9,7 @@ import {
   commandNative,
   escapeCommand,
   focusCommand,
+  keyCommand,
   submitCommand,
   typeCommand,
 } from "../src/components/command/command-native"
@@ -162,6 +163,26 @@ test("Backspace goes back only from an empty field", async () => {
   typeCommand(instance.api, "d")
   backCommand(instance.api)
   expect(instance.api.getPages()).toEqual(["Theme"])
+})
+
+test("a key event's Backspace goes back from an empty field, unless the field just reported it", async () => {
+  const { instance } = await mount({ defaultPages: ["Theme", "Theme"] })
+  backCommand(instance.api)
+  keyCommand(instance.api, "Backspace")
+  expect(instance.api.getPages()).toEqual(["Theme"])
+  keyCommand(instance.api, "a")
+  expect(instance.api.getPages()).toEqual(["Theme"])
+  keyCommand(instance.api, "Backspace")
+  expect(instance.api.getPages()).toEqual([])
+})
+
+test("typing clears a reported Backspace, so the next key event's goes back", async () => {
+  const { instance } = await mount({ defaultPages: ["Theme"] })
+  typeCommand(instance.api, "d")
+  backCommand(instance.api)
+  typeCommand(instance.api, "")
+  keyCommand(instance.api, "Backspace")
+  expect(instance.api.getPages()).toEqual([])
 })
 
 test("the highlighted command is announced once the user types, not as the list mounts", async () => {

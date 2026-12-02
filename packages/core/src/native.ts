@@ -37,6 +37,7 @@ export {
   commandNative,
   escapeCommand,
   focusCommand,
+  keyCommand,
   submitCommand,
   typeCommand,
 } from "./components/command/command-native"
