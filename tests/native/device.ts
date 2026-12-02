@@ -396,6 +396,16 @@ function useDevice(name: string) {
     async size(id: string) {
       return driver.$(byId(id)).getSize()
     },
+    /** Scrolls the scroll view `scroll` until `id` shows, on Android, where UiAutomator only lists what's on screen. */
+    async reveal(id: string, scroll: string) {
+      if (platform === "android") {
+        await driver
+          .$(
+            `android=new UiScrollable(new UiSelector().resourceId("${scroll}")).scrollIntoView(new UiSelector().resourceId("${id}"))`
+          )
+          .waitForExist()
+      }
+    },
     /** The element's box on screen, in the driver's units: points on iOS, pixels on Android. */
     async rect(id: string) {
       const element = driver.$(byId(id))

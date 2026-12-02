@@ -29,11 +29,15 @@ test("each event's state has its place and status, and the first and last are ma
   await device.expectTree((tree) => {
     assert.equal(tree.get("event-1-place")?.text, "Place 0, first")
     assert.equal(tree.get("event-4-place")?.text, "Place 3")
-    assert.equal(tree.get("release-place")?.text, "Status current")
   })
+  await device.reveal("release-place", "timeline-scroll")
+  await device.expectTree((tree) =>
+    assert.equal(tree.get("release-place")?.text, "Status current")
+  )
 })
 
 test("a control inside an event is pressed on its own", async () => {
+  await device.reveal("release-trigger", "timeline-scroll")
   await device.press("release-trigger")
   await device.expectTree((tree) =>
     assert.equal(tree.get("release-notes")?.text, "Faster search.")
