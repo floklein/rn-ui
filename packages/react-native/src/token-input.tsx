@@ -210,7 +210,10 @@ function TokenInputTokenRemove(props: PartProps<typeof Pressable>) {
     tokenInput,
     "token-remove",
     { id, token: id },
-    mergeProps({ focusable: false }, props as Record<string, unknown>),
+    mergeProps(
+      { accessible: false, focusable: false },
+      props as Record<string, unknown>
+    ),
     Pressable
   )
 }

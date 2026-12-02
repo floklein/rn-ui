@@ -245,7 +245,11 @@ describe("TokenInput", () => {
     const removeAda = screen.getByTestId("remove Ada", {
       includeHiddenElements: true,
     })
-    expect(removeAda.props.focusable).toBe(false)
+    // Android keeps an accessible view a Tab stop whatever `focusable` says.
+    expect(removeAda.props).toMatchObject({
+      accessible: false,
+      focusable: false,
+    })
     expect(screen.getByLabelText("Ada, mention").props.focusable).toBe(false)
     await fireEvent.press(removeAda)
     expect(lastValue(onValueChange)).toEqual(["[Lin]"])
