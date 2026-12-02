@@ -10,8 +10,14 @@ test("the platform tree at first", async () => {
   await device.saveTree("first")
   const tree = await device.tree()
   assert.ok(tree.get("list"), "the viewport is in the tree")
-  assert.equal(tree.get("list-scrollbar"), undefined)
-  assert.equal(tree.get("list-thumb"), undefined)
+  // UiAutomator lists every view, so Android shows the scrollbar hidden.
+  for (const id of ["list-scrollbar", "list-thumb"]) {
+    if (device.platform === "ios") {
+      assert.equal(tree.get(id), undefined)
+    } else {
+      assert.equal((await device.attributes(id))["a11y-important"], "false")
+    }
+  }
   const labels = [...tree.values()].map((node) => node.label)
   assert.ok(labels.includes("Row 1"), "the content is read")
   assert.ok(labels.includes("Latest"), "the scroll-to-end button is read")

@@ -91,8 +91,9 @@ test("beside the slider, the same swipe scrolls the viewport", async () => {
   const control = await device.rect("balance-control")
   const y = view.y + view.height / 2
   const start = control.x + control.width + view.width * 0.3
+  // Clear of the screen's edge, where Android's back gesture starts.
   await device.drag(
-    { x: Math.min(start, view.x + view.width - 10), y },
+    { x: Math.min(start, view.x + view.width * 0.85), y },
     { x: view.x + 10, y }
   )
   await device.expectTree((tree) => {
