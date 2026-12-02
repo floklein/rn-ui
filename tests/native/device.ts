@@ -188,6 +188,9 @@ function parseTree(source: string) {
     // XCUITest types a text inside a tab bar as a button; its trait stays
     // StaticText.
     const staticText = platform === "ios" && attrs.traits === "StaticText"
+    // A field with the combobox role isn't an EditText on Android; TalkBack
+    // still reads an editable node as an edit box.
+    const editable = platform === "android" && !!attrs["input-type"]
     const role = checkbox
       ? "checkbox"
       : radio
@@ -196,7 +199,9 @@ function parseTree(source: string) {
           ? "slider"
           : staticText
             ? "text"
-            : (roles[type] ?? type)
+            : editable
+              ? "textbox"
+              : (roles[type] ?? type)
     const node: Node = {
       role,
       label: (platform === "ios" ? attrs.label : attrs["content-desc"]) ?? "",
