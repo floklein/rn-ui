@@ -324,12 +324,13 @@ describe("Carousel", () => {
       </Carousel>
     )
     await layOut()
+    // Android's focusability follows `accessible`, whatever `focusable` says.
     const focusable = (name: string) =>
-      screen.getByTestId(`open-${name}`, hidden).props.focusable
+      screen.getByTestId(`open-${name}`, hidden).props.accessible
     const skipped = os === "ios"
     expect(focusable("Lake")).toBe(true)
     expect(focusable("Forest")).toBe(skipped)
-    expect(screen.getByTestId("app-Forest", hidden).props.focusable).toBe(true)
+    expect(screen.getByTestId("app-Forest", hidden).props.accessible).toBe(true)
     await fireEvent.press(screen.getByLabelText("Next slide"))
     await settle()
     expect(focusable("Lake")).toBe(skipped)

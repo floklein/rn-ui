@@ -140,9 +140,9 @@ const ScrollHoldContext = carry(
   React.createContext<(() => () => void) | null>(null)
 )
 
-// Android's Tab reaches a focusable view whatever its ancestors say, so the
-// parts inside inert content leave Tab's order themselves. Not carried: a
-// popup's `Modal` isn't inside it.
+// Android's Tab reaches a focusable view whatever its ancestors say, so parts
+// inside inert content leave it themselves: `accessible` sets focusability,
+// `focusable={false}` alone doesn't. Not carried: a popup isn't inside it.
 const InertContext = React.createContext(false)
 
 /**
@@ -827,7 +827,7 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
         disabled ? { disabled } : {},
         container,
         own,
-        inert ? { focusable: false } : {},
+        inert ? { accessible: false, focusable: false } : {},
         { ref: viewRef(part, behaviors.get(owner.instance)) },
         host === TextInput ? { ref: textInputRef } : {},
         { ref },
