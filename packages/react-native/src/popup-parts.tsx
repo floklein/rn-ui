@@ -182,7 +182,9 @@ function PopupLayer({
     handle.instance.subscribe,
     () => handle.state.mounted
   )
-  const Sheet = sheet ? sheetPresentation.Sheet! : undefined
+  // A closed sheet's transparent chrome would still take touches on Android,
+  // which doesn't skip invisible views when it hit-tests.
+  const Sheet = sheet && mounted ? sheetPresentation.Sheet! : undefined
   const shown = Sheet ? (
     <Sheet handle={handle} backdrop={backdrop}>
       {content}
