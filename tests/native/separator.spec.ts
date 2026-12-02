@@ -51,13 +51,10 @@ test("each example opens", async () => {
   )
   for (const file of readdirSync(folder)) {
     await device.open(`screen-separator-${path.basename(file, ".tsx")}`)
-    await device.expectTree((tree) =>
-      assert.ok(
-        [...tree.values()].some(
-          (node) =>
-            shown.includes(node.text ?? "") || shown.includes(node.label)
-        )
-      )
-    )
+    // Android reports a link's text on a plain view, which the tree leaves out.
+    await device.driver.waitUntil(async () => {
+      const source = await device.driver.getPageSource()
+      return shown.some((text) => source.includes(`"${text}"`))
+    })
   }
 })

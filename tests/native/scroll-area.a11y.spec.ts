@@ -18,7 +18,7 @@ test("the platform tree at first", async () => {
       assert.equal((await device.attributes(id))["a11y-important"], "false")
     }
   }
-  const labels = [...tree.values()].map((node) => node.label)
+  const labels = [...tree.values()].map((node) => node.label || node.text)
   assert.ok(labels.includes("Row 1"), "the content is read")
   assert.ok(labels.includes("Latest"), "the scroll-to-end button is read")
 })
@@ -27,11 +27,20 @@ test("the scroll-to-end button leaves the tree at the end", async () => {
   await device.pressNamed("Latest")
   await device.expectTree((tree) => {
     assert.match(tree.get("list-readout")?.text ?? "", /^List at end,/)
-    assert.ok(
-      ![...tree.values()].some((node) => node.label === "Latest"),
-      "Latest is gone"
-    )
+    if (device.platform === "ios") {
+      assert.ok(
+        ![...tree.values()].some((node) => node.label === "Latest"),
+        "Latest is gone"
+      )
+    }
   })
+  // UiAutomator lists every view, so Android shows the button hidden.
+  if (device.platform === "android") {
+    const source = await device.driver.getPageSource()
+    for (const [tag] of source.matchAll(/<[^>]*"Latest"[^>]*>/g)) {
+      assert.ok(tag.includes('a11y-important="false"'), "Latest is gone")
+    }
+  }
   await device.saveTree("at-end")
 })
 
