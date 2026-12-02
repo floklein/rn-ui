@@ -297,6 +297,7 @@ describe("Drawer", () => {
       paddingBottom: 300,
       transform: [{ translateY: 300 }],
     })
+    await settled()
     await keyboard(0)
     expect(style(frame())).toMatchObject({
       paddingBottom: 0,

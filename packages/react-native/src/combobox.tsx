@@ -82,7 +82,10 @@ import {
   PopupLayer,
   presentsAsSheet,
   sheetExit,
+  SheetHeader,
+  SheetInput,
   useOutlet,
+  useSheetInput,
 } from "./popup-parts"
 import { mergeProps, withState } from "./render-element"
 import {
@@ -358,7 +361,8 @@ function ComboboxInput(
     handle.api.focus()
   )
   chipsLayoutOf(handle.api).reserve = styleNumber(user.style, "minWidth")
-  return usePart(
+  const sheet = useSheetInput(handle)
+  const input = usePart(
     handle,
     "input",
     {},
@@ -399,10 +403,12 @@ function ComboboxInput(
         },
         onFocus: () => handle.api.internal.store.set({ focusInList: false }),
       },
+      sheet.props,
       user
     ),
     TextInput
   )
+  return <SheetInput inHeader={sheet.inHeader}>{input}</SheetInput>
 }
 
 /**
@@ -486,10 +492,14 @@ function PlacedContent({
   const body = (
     state: ComboboxContentState & PresenceState & ComboboxPlacementState,
     interaction: never
-  ) =>
-    typeof children === "function"
-      ? children(state, interaction)
-      : (children ?? (state.items && handle.state.items && <ComboboxList />))
+  ) => (
+    <>
+      <SheetHeader handle={handle} />
+      {typeof children === "function"
+        ? children(state, interaction)
+        : (children ?? (state.items && handle.state.items && <ComboboxList />))}
+    </>
+  )
   return usePart(
     combobox,
     "content",
