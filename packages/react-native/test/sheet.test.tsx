@@ -10,6 +10,7 @@ import {
   Text,
   View,
   type HostInstance,
+  type TextInputInstance,
 } from "react-native"
 import "../src/sheet"
 import {
@@ -103,6 +104,21 @@ async function layOut(height = 400) {
   await fireEvent(sheet, "layout", {
     nativeEvent: { layout: { x: 0, y: 800 - height, width: 400, height } },
   })
+}
+
+type Node = { props: any; parent: Node | null; children: unknown[] }
+
+function within(node: Node | null, testID: string): boolean {
+  return !!node && (node.props.testID === testID || within(node.parent, testID))
+}
+
+// The view right under the content that holds the node.
+function headerOf(node: Node) {
+  let at = node
+  while (at.parent && at.parent.props.testID !== "content") {
+    at = at.parent
+  }
+  return at.parent ? at : null
 }
 
 const sheetView = () => content()!.parent!
@@ -454,6 +470,61 @@ describe("with the sheet entry", () => {
     )
   })
 
+  test("a keyboard heard before the sheet first lays out lifts it once it does", async () => {
+    await render(<Edit presentation="sheet" defaultOpen />)
+    await act(() =>
+      DeviceEventEmitter.emit(
+        Platform.OS === "ios" ? "keyboardWillChangeFrame" : "keyboardDidShow",
+        {
+          duration: 250,
+          easing: "keyboard",
+          endCoordinates: { screenX: 0, screenY: 500, width: 400, height: 300 },
+        }
+      )
+    )
+    await layOut(200)
+    const frame = sheetView().parent!
+    expect(StyleSheet.flatten(frame.props.style).paddingBottom).toBe(300)
+    await act(() =>
+      DeviceEventEmitter.emit("keyboardDidHide", {
+        duration: 0,
+        easing: "keyboard",
+        endCoordinates: { screenX: 0, screenY: 800, width: 400, height: 0 },
+      })
+    )
+  })
+
+  test("a keyboard that hides and shows again at once leaves the sheet above it, though the frame is still sliding", async () => {
+    const keyboard = (screenY: number) => ({
+      duration: 250,
+      easing: "keyboard",
+      endCoordinates: { screenX: 0, screenY, width: 400, height: 300 },
+    })
+    const [shown, hidden] =
+      Platform.OS === "ios"
+        ? ["keyboardWillChangeFrame", "keyboardWillChangeFrame"]
+        : ["keyboardDidShow", "keyboardDidHide"]
+    await render(<Edit presentation="sheet" defaultOpen />)
+    await layOut(200)
+    await act(() => DeviceEventEmitter.emit(shown, keyboard(500)))
+    const frame = sheetView().parent!
+    expect(StyleSheet.flatten(frame.props.style).paddingBottom).toBe(300)
+    await act(() => DeviceEventEmitter.emit(hidden, keyboard(800)))
+    expect(StyleSheet.flatten(frame.props.style).paddingBottom).toBe(0)
+    measureInWindow!.mockImplementation((onSuccess) =>
+      onSuccess(0, -300, 400, 800)
+    )
+    await act(() => DeviceEventEmitter.emit(shown, keyboard(500)))
+    expect(StyleSheet.flatten(frame.props.style).paddingBottom).toBe(300)
+    await act(() =>
+      DeviceEventEmitter.emit("keyboardDidHide", {
+        duration: 0,
+        easing: "keyboard",
+        endCoordinates: { screenX: 0, screenY: 800, width: 400, height: 0 },
+      })
+    )
+  })
+
   test("an autocomplete presented as a sheet shows its suggestions in the sheet, unplaced, and slides out once one is chosen", async () => {
     await render(
       <OverlayHost>
@@ -484,6 +555,119 @@ describe("with the sheet entry", () => {
     expect(content()).not.toBeNull()
     await settled()
     expect(content()).toBeNull()
+  })
+
+  test("an autocomplete's field moves into the sheet's header with its text and focus, and back once the sheet closes", async () => {
+    const field = createRef<TextInputInstance>()
+    await render(
+      <OverlayHost>
+        <Autocomplete presentation="sheet">
+          <AutocompleteInput ref={field} testID="input" aria-label="Fruit" />
+          <AutocompleteContent testID="content">
+            <AutocompleteItem value="Cherry">
+              <Text>Cherry</Text>
+            </AutocompleteItem>
+          </AutocompleteContent>
+        </Autocomplete>
+      </OverlayHost>
+    )
+    expect(within(screen.getByTestId("input"), "content")).toBe(false)
+    await fireEvent(screen.getByTestId("input"), "focus")
+    const focus = field.current!.focus as jest.Mock
+    focus.mockClear()
+    await fireEvent.changeText(screen.getByTestId("input"), "ch")
+    await layOut(200)
+    expect(screen.getAllByTestId("input")).toHaveLength(1)
+    expect(headerOf(screen.getByTestId("input"))).toBe(content()!.children[0])
+    expect(screen.getByTestId("input").props.value).toBe("ch")
+    expect(focus).toHaveBeenCalledTimes(1)
+    focus.mockClear()
+    await fireEvent.press(
+      screen.getByRole("button", {
+        name: "Cherry",
+        includeHiddenElements: true,
+      })
+    )
+    expect(within(screen.getByTestId("input"), "content")).toBe(false)
+    expect(screen.getByTestId("input").props.value).toBe("Cherry")
+    expect(focus).toHaveBeenCalledTimes(1)
+  })
+
+  test("an autocomplete that opens on focus stays closed when its field takes focus back after the sheet", async () => {
+    const field = createRef<TextInputInstance>()
+    await render(
+      <OverlayHost>
+        <Autocomplete presentation="sheet" openOnFocus>
+          <AutocompleteInput ref={field} testID="input" aria-label="Fruit" />
+          <AutocompleteContent testID="content">
+            <AutocompleteItem value="Cherry">
+              <Text>Cherry</Text>
+            </AutocompleteItem>
+          </AutocompleteContent>
+        </Autocomplete>
+      </OverlayHost>
+    )
+    const focus = field.current!.focus as jest.Mock
+    focus.mockImplementation(() =>
+      screen.getByTestId("input").props.onFocus?.({ nativeEvent: {} })
+    )
+    try {
+      await fireEvent(screen.getByTestId("input"), "focus")
+      await layOut(200)
+      expect(within(screen.getByTestId("input"), "content")).toBe(true)
+      await fireEvent.press(
+        screen.getByRole("button", {
+          name: "Cherry",
+          includeHiddenElements: true,
+        })
+      )
+      expect(within(screen.getByTestId("input"), "content")).toBe(false)
+    } finally {
+      focus.mockReset()
+    }
+  })
+
+  test("a combobox's input moves into the sheet's header without taking focus when the trigger opens it", async () => {
+    const field = createRef<TextInputInstance>()
+    await render(
+      <OverlayHost>
+        <Combobox presentation="sheet">
+          <ComboboxInput ref={field} testID="input" aria-label="Fruit" />
+          <ComboboxTrigger testID="trigger" aria-label="Show fruit" />
+          <ComboboxContent testID="content">
+            <ComboboxItem value="Apple">
+              <Text>Apple</Text>
+            </ComboboxItem>
+          </ComboboxContent>
+        </Combobox>
+      </OverlayHost>
+    )
+    const focus = field.current!.focus as jest.Mock
+    focus.mockClear()
+    await fireEvent.press(screen.getByTestId("trigger"))
+    await layOut(200)
+    expect(screen.getAllByTestId("input")).toHaveLength(1)
+    expect(headerOf(screen.getByTestId("input"))).toBe(content()!.children[0])
+    expect(focus).not.toHaveBeenCalled()
+  })
+
+  test("a combobox presented as a popover keeps its input where it is", async () => {
+    await render(
+      <OverlayHost>
+        <Combobox presentation="popover">
+          <ComboboxInput testID="input" aria-label="Fruit" />
+          <ComboboxTrigger testID="trigger" aria-label="Show fruit" />
+          <ComboboxContent testID="content">
+            <ComboboxItem value="Apple">
+              <Text>Apple</Text>
+            </ComboboxItem>
+          </ComboboxContent>
+        </Combobox>
+      </OverlayHost>
+    )
+    await fireEvent.press(screen.getByTestId("trigger"))
+    expect(content()).not.toBeNull()
+    expect(within(screen.getByTestId("input"), "content")).toBe(false)
   })
 
   test("a menu presented as a sheet shows its items in the sheet, unplaced, and slides out once one runs", async () => {

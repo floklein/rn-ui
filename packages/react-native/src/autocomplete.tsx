@@ -54,7 +54,10 @@ import {
   PopupLayer,
   presentsAsSheet,
   sheetExit,
+  SheetHeader,
+  SheetInput,
   useOutlet,
+  useSheetInput,
 } from "./popup-parts"
 import { mergeProps, withState } from "./render-element"
 import {
@@ -225,7 +228,8 @@ function AutocompleteInput(
   const user = useFieldControl(props as Record<string, unknown>, () =>
     handle.api.focus()
   )
-  return usePart(
+  const sheet = useSheetInput(handle)
+  const input = usePart(
     handle,
     "input",
     {},
@@ -275,7 +279,11 @@ function AutocompleteInput(
         },
         onFocus() {
           handle.api.internal.store.set({ focusInList: false })
-          if (handle.api.internal.options().openOnFocus && !handle.state.open) {
+          if (
+            !sheet.restored() &&
+            handle.api.internal.options().openOnFocus &&
+            !handle.state.open
+          ) {
             handle.api.internal.show({
               by: "keyboard",
               reason: "trigger-focus",
@@ -283,10 +291,12 @@ function AutocompleteInput(
           }
         },
       },
+      sheet.props,
       user
     ),
     TextInput
   )
+  return <SheetInput inHeader={sheet.inHeader}>{input}</SheetInput>
 }
 
 /**
@@ -369,11 +379,15 @@ function PlacedContent({
       PresenceState &
       AutocompletePlacementState,
     interaction: never
-  ) =>
-    typeof children === "function"
-      ? children(state, interaction)
-      : (children ??
-        (state.items && handle.state.items && <AutocompleteList />))
+  ) => (
+    <>
+      <SheetHeader handle={handle} />
+      {typeof children === "function"
+        ? children(state, interaction)
+        : (children ??
+          (state.items && handle.state.items && <AutocompleteList />))}
+    </>
+  )
   return usePart(
     autocomplete,
     "content",

@@ -290,7 +290,7 @@ The content opens on `side` of the input, or of `ComboboxChips` around it, `"bot
 
 ## Presentation
 
-`presentation="sheet"` presents the list as a sheet that rises from the bottom of the screen instead of under the input. It stays out of a `Modal`, so the input keeps the keyboard and typing still filters the sheet's options. `"auto"` picks the sheet on a phone. Both need your app to import `@ui-sdk/react-native/sheet` once; [Present as a Sheet](../sheet) covers it.
+`presentation="sheet"` presents the list as a sheet that rises from the bottom of the screen instead of under the input. While it's open, the input moves into a header at the top of the sheet, so the sheet never covers it; it keeps its text, and the keyboard if it had it. The sheet stays out of a `Modal`, so typing still filters its options. With `presentation="sheet"`, style the input for the header through its state's `open`. `"auto"` picks the sheet on a phone. Both need your app to import `@ui-sdk/react-native/sheet` once; [Present as a Sheet](../sheet) covers it.
 
 <ComponentExample
   name="combobox/presentation"

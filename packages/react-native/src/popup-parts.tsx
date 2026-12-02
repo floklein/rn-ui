@@ -11,6 +11,7 @@ import {
   type PrimitiveHandle,
   useHandle,
   useNearest,
+  usePart,
   usePressedPart,
 } from "./use-primitive"
 
@@ -43,10 +44,12 @@ function sheetExit(
 }
 
 // The backdrop and content, which the root renders together in a host, or in
-// one `Modal` when modal, so the backdrop sits under the content.
+// one `Modal` when modal, so the backdrop sits under the content. The header
+// is the input a list presented as a sheet moves into its content.
+type Slot = "backdrop" | "content" | "header"
 type Outlet = {
-  get: () => { backdrop?: React.ReactNode; content?: React.ReactNode }
-  set: (slot: "backdrop" | "content", element: React.ReactNode) => void
+  get: () => { [S in Slot]?: React.ReactNode }
+  set: (slot: Slot, element: React.ReactNode) => void
   subscribe: (listener: () => void) => () => void
 }
 
@@ -74,7 +77,7 @@ function createOutlet() {
 
 const OutletContext = carry("Outlet", React.createContext<Outlet | null>(null))
 
-function useOutlet(slot: "backdrop" | "content", element: React.ReactNode) {
+function useOutlet(slot: Slot, element: React.ReactNode) {
   const outlet = React.useContext(OutletContext)!
   const values = useCarried()
   React.useLayoutEffect(() => {
@@ -85,6 +88,70 @@ function useOutlet(slot: "backdrop" | "content", element: React.ReactNode) {
   })
   React.useLayoutEffect(() => () => outlet.set(slot, null), [outlet, slot])
   return null
+}
+
+// While a list presents as a sheet, its input renders in the header at the
+// top of the content, as on the web. Moving mounts a new `TextInput`, so an
+// input that held focus takes it back where it lands.
+function useSheetInput(handle: PopupHandle) {
+  const inHeader = React.useSyncExternalStore(
+    handle.instance.subscribe,
+    () => presentsAsSheet(handle) && !!handle.state.open
+  )
+  const [focus] = React.useState(() => ({
+    held: false,
+    restoring: false,
+    view: null as { focus: () => void } | null,
+  }))
+  const at = React.useRef(inHeader)
+  React.useLayoutEffect(() => {
+    if (at.current !== inHeader) {
+      at.current = inHeader
+      // The header renders the moved input in a commit after this one.
+      if (focus.held) {
+        queueMicrotask(() => {
+          focus.restoring = !!focus.view
+          focus.view?.focus()
+        })
+      }
+    }
+  })
+  const [props] = React.useState(() => ({
+    ref(view: { focus: () => void } | null) {
+      focus.view = view
+      return () => {
+        if (focus.view === view) {
+          focus.view = null
+        }
+      }
+    },
+    onFocus: () => void (focus.held = true),
+    onBlur: () => void (focus.held = false),
+  }))
+  // Focus coming back after the move isn't a person focusing the input.
+  const restored = () => {
+    const was = focus.restoring
+    focus.restoring = false
+    return was
+  }
+  return { inHeader, props, restored }
+}
+
+function SheetInput({
+  inHeader,
+  children,
+}: {
+  inHeader: boolean
+  children: React.ReactNode
+}) {
+  useOutlet("header", inHeader ? children : null)
+  return inHeader ? null : children
+}
+
+function SheetHeader({ handle }: { handle: PopupHandle }) {
+  const outlet = React.useContext(OutletContext)!
+  const { header } = React.useSyncExternalStore(outlet.subscribe, outlet.get)
+  return usePart(handle, "header", {}, { children: header })
 }
 
 // A modal popup's layer is a `Modal` carrying a host of its own.
@@ -233,6 +300,9 @@ export {
   popupTrigger,
   presentsAsSheet,
   sheetExit,
+  SheetHeader,
+  SheetInput,
   sheetPresentation,
   useOutlet,
+  useSheetInput,
 }

@@ -457,6 +457,17 @@ const keyboardEvents =
 // UIKit's keyboard curve, as the web's sheet rides it.
 const keyboardCurve = Easing.bezier(0.38, 0.7, 0.125, 1)
 
+type Slide = { from: number; start: number; duration: number; bottom: number }
+
+// Where a slide has the frame now, as the native driver plays it.
+function slidOf(run: Slide | null) {
+  if (!run || !run.duration) {
+    return 0
+  }
+  const progress = Math.min(1, (performance.now() - run.start) / run.duration)
+  return run.from * (1 - keyboardCurve(progress))
+}
+
 // The frame takes its new place at once and slides there from where it was
 // drawn. A drawer taller than the room keeps its height and lets the keyboard
 // cover its bottom, as iOS does.
@@ -469,10 +480,20 @@ function useKeyboardInset(
   const [inset, setInset] = React.useState(0)
   const [slide] = React.useState(() => new Animated.Value(0))
   const shown = React.useRef(0)
+  // Measuring the frame while it slides counts the slide, so a keyboard that
+  // hides and shows again at once, as when an input remounts, keeps the
+  // bottom measured before the slide.
+  const sliding = React.useRef<Slide | null>(null)
+  // Heard before the frame laid out, when it has no room to make yet.
+  const early = React.useRef<KeyboardMetrics | null>(null)
   const follow = React.useCallback(
-    (keyboard: KeyboardMetrics, duration?: number) =>
-      frame.current?.measureInWindow((_x, y, _width, height) => {
-        const covered = Math.max(0, y + height - keyboard.screenY)
+    (keyboard: KeyboardMetrics, duration?: number) => {
+      if (!size.current.height) {
+        early.current = keyboard
+        return
+      }
+      const place = (bottom: number) => {
+        const covered = Math.max(0, bottom - keyboard.screenY)
         const room = vertical(side)
           ? Math.max(0, size.current.height - motion.get().content)
           : covered
@@ -486,14 +507,34 @@ function useKeyboardInset(
         if (duration === undefined) {
           return
         }
-        slide.setValue(side === "bottom" && !isReducedMotion() ? shift : 0)
+        const moves = side === "bottom" && !isReducedMotion()
+        const run: Slide = {
+          from: moves ? slidOf(sliding.current) + shift : 0,
+          start: performance.now(),
+          duration: isReducedMotion() ? 0 : duration || 250,
+          bottom,
+        }
+        sliding.current = run
+        slide.setValue(run.from)
         Animated.timing(slide, {
           toValue: 0,
-          duration: isReducedMotion() ? 0 : duration || 250,
+          duration: run.duration,
           easing: keyboardCurve,
           useNativeDriver: true,
-        }).start()
-      }),
+        }).start(() => {
+          if (sliding.current === run) {
+            sliding.current = null
+          }
+        })
+      }
+      if (sliding.current) {
+        place(sliding.current.bottom)
+      } else {
+        frame.current?.measureInWindow((_x, y, _width, height) =>
+          place(y + height)
+        )
+      }
+    },
     [frame, motion, size, side, slide]
   )
   React.useEffect(() => {
@@ -515,9 +556,11 @@ function useKeyboardInset(
     )
     return () => subscriptions.forEach((subscription) => subscription.remove())
   }, [follow])
-  // A list whose input holds the keyboard opens with it already shown.
+  // A list whose input holds the keyboard opens with it already shown. iOS
+  // sets `isVisible` only once the keyboard has shown, after its frame change.
   const covering = () => {
-    const keyboard = Keyboard.isVisible() && Keyboard.metrics()
+    const keyboard =
+      early.current ?? (Keyboard.isVisible() && Keyboard.metrics())
     if (keyboard) {
       follow(keyboard)
     }
