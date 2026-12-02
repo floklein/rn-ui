@@ -805,7 +805,8 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
       Platform.OS === "android" &&
       host === Text &&
       (pressable || own.onPress) &&
-      !own.accessibilityRole
+      !own.accessibilityRole &&
+      !own.role
         ? { accessible: false }
         : {}
     const { role } = merged
