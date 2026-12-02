@@ -799,15 +799,17 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
     // Core keeps an aria-disabled part focusable and refuses its press, but
     // Pressability reads only `disabled`: without it the part shows feedback.
     const disabled = pressable && own.accessibilityState?.disabled === true
-    // Android makes a pressed `Text` a Tab stop that Enter can't press, so a
-    // label is left out of Tab order, as on the web.
-    const skipsTab =
-      Platform.OS === "android" &&
+    // React Native gives a pressed `Text` with no role the link role, and
+    // Android makes it a Tab stop Enter can't press: a label is neither.
+    const label =
       host === Text &&
       (pressable || own.onPress) &&
       !own.accessibilityRole &&
       !own.role
-        ? { accessible: false }
+        ? {
+            accessibilityRole: "none" as const,
+            ...(Platform.OS === "android" ? { accessible: false } : {}),
+          }
         : {}
     const { role } = merged
     // Fabric flattens a view with only a role or a label, and Android then
@@ -836,7 +838,7 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
         actions,
         disabled ? { disabled } : {},
         container,
-        skipsTab,
+        label,
         own,
         inert ? { accessible: false, focusable: false } : {},
         { ref: viewRef(part, behaviors.get(owner.instance)) },
