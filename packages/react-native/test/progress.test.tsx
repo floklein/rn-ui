@@ -153,4 +153,12 @@ describe("Progress", () => {
       ).toEqual([])
     }
   })
+  test("a label the app presses keeps the role React Native gives it", async () => {
+    await render(
+      <Progress value={60}>
+        <ProgressLabel onPress={() => {}}>Docs</ProgressLabel>
+      </Progress>
+    )
+    expect(screen.getByText("Docs").props.accessibilityRole).toBeUndefined()
+  })
 })

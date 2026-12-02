@@ -802,13 +802,12 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
     // React Native gives a pressed `Text` with no role the link role, and
     // Android makes it a Tab stop Enter can't press: a label is neither.
     const label =
-      host === Text &&
-      (pressable || own.onPress) &&
-      !own.accessibilityRole &&
-      !own.role
+      host === Text && !own.accessibilityRole && !own.role
         ? {
-            accessibilityRole: "none" as const,
-            ...(Platform.OS === "android" ? { accessible: false } : {}),
+            ...(activate ? { accessibilityRole: "none" as const } : {}),
+            ...(Platform.OS === "android" && (pressable || own.onPress)
+              ? { accessible: false }
+              : {}),
           }
         : {}
     const { role } = merged
