@@ -95,6 +95,7 @@ function dialogParts(
       mergeProps(
         {
           accessible: false,
+          focusable: false,
           onPress: () => layerInput()?.outsidePress(),
         },
         props as Record<string, unknown>
