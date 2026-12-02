@@ -84,4 +84,4 @@ Props are the same as below, as React Native props, along with `htmlFor`, the `i
 
 The control takes the label's text as its name, `accessibilityLabel`, unless it has an `aria-label` or an `aria-labelledby` of its own, or a Field's label names it, which win. The name follows the label's text as it changes, and reaches the control a frame after both mount. A press on a disabled control's label does nothing.
 
-On Android, a label is its own stop for TalkBack and for Tab on a hardware keyboard, since a `Text` you can press is focusable there.
+On Android, a label is its own stop for TalkBack. It isn't a stop for Tab on a hardware keyboard, as on the web: Android can't press a `Text` from the keyboard, so Tab goes straight to the control.

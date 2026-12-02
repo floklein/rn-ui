@@ -54,6 +54,11 @@ const copies = [
     files: /^build-app\.sh$/,
   },
   {
+    from: path.join(playground, "plugins"),
+    into: path.join(app, "plugins"),
+    files: /^[\w-]+\.js$/,
+  },
+  {
     from: path.join(playground, "fixtures"),
     into: path.join(app, "fixtures"),
     files: /^[\w-]+\.tsx$/,

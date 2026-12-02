@@ -108,7 +108,7 @@ Data commands are sorted by score. Commands written directly as parts keep their
 
 Set an item's `page` to the value of a `CommandPage` to open it. An unnamed page holds the first set of commands. The `pages` array records the stack of pages that have been opened.
 
-Backspace in an empty search goes back and restores the previous page's query, from the on-screen keyboard or an iOS hardware keyboard; Android doesn't report a hardware keyboard's Backspace from a `TextInput`. VoiceOver's escape gesture, a two-finger Z, clears the query first, then goes back. A Go back command can call `pop()` on a controller.
+Backspace in an empty search goes back and restores the previous page's query, from the on-screen keyboard or an iOS hardware keyboard. An Android hardware keyboard's Backspace goes back only once the app [turns on key events](/docs/react-native/forms#hardware-keyboards-on-android), and not in a modal Dialog, whose `Modal` window sends none. VoiceOver's escape gesture, a two-finger Z, clears the query first, then goes back. A Go back command can call `pop()` on a controller.
 
 <ComponentExample
   name="command/pages"
@@ -383,8 +383,8 @@ With a hardware keyboard, with iOS Full Keyboard Access or on Android:
 | --------- | ----------------------------------------------------------------------------------------- |
 | Typing    | Filters the commands and highlights the best match                                        |
 | Return    | In the field, runs the highlighted command                                                |
-| Backspace | In an empty search on iOS, goes back a page and restores its query                        |
+| Backspace | In an empty search, goes back a page and restores its query                               |
 | Tab       | Moves from the field to the commands and the other controls; Android skips a disabled one |
 | Space     | Runs a command that has focus                                                             |
 
-Arrow keys don't move the highlight from the field, Escape doesn't clear it and, on Android, Backspace doesn't go back: React Native doesn't report them from a `TextInput`. Keyboard shortcuts don't exist on native.
+Arrow keys don't move the highlight from the field and Escape doesn't clear it: React Native doesn't report them from a `TextInput`. On Android, Backspace goes back only once the app [turns on key events](/docs/react-native/forms#hardware-keyboards-on-android), outside a modal Dialog. Keyboard shortcuts don't exist on native.

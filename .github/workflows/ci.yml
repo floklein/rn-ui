@@ -93,7 +93,7 @@ jobs:
       # One at a time: the native build test adds an example that the pack
       # test's clean-repo check would see.
       - name: Native node tests
-        run: node --test --test-concurrency=1 apps/native-playground/test/screens.test.mjs scripts/native/test/native-build.test.mjs scripts/native/test/pack.test.mjs scripts/native/test/release.test.mjs
+        run: node --test --test-concurrency=1 apps/native-playground/test/screens.test.mjs apps/native-playground/test/feature-flags.test.mjs scripts/native/test/native-build.test.mjs scripts/native/test/pack.test.mjs scripts/native/test/release.test.mjs
 
   packages:
     name: Build and size

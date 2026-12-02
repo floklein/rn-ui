@@ -141,6 +141,36 @@ test("a command with a page opens it, and Backspace in the empty field goes back
   expect(option("Calendar")).toBeTruthy()
 })
 
+test("on Android with key events on, a hardware Backspace in the empty field goes back", async () => {
+  await render(<Palette defaultPages={["theme"]} />)
+  if (os !== "android") {
+    expect(input().props.onKeyDown).toBeUndefined()
+    return
+  }
+  const keyDown = (key: string) =>
+    fireEvent(input(), "keyDown", { nativeEvent: { key } })
+  await fireEvent.changeText(input(), "d")
+  await keyDown("Backspace")
+  await fireEvent.changeText(input(), "")
+  expect(option("Dark")).toBeTruthy()
+  await keyDown("a")
+  expect(option("Dark")).toBeTruthy()
+  await keyDown("Backspace")
+  expect(option("Calendar")).toBeTruthy()
+})
+
+test("on Android, a Backspace the on-screen keyboard reports and then sends as a key goes back once", async () => {
+  if (os !== "android") {
+    return
+  }
+  await render(<Palette defaultPages={["theme", "theme"]} />)
+  await fireEvent(input(), "keyPress", { nativeEvent: { key: "Backspace" } })
+  await fireEvent(input(), "keyDown", { nativeEvent: { key: "Backspace" } })
+  expect(option("Dark")).toBeTruthy()
+  await fireEvent(input(), "keyDown", { nativeEvent: { key: "Backspace" } })
+  expect(option("Calendar")).toBeTruthy()
+})
+
 test("VoiceOver's escape gesture empties the field, then goes back a page, then is left alone", async () => {
   await render(<Palette defaultPages={["theme"]} />)
   await fireEvent.changeText(input(), "da")
