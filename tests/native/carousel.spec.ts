@@ -62,12 +62,18 @@ test("beside the carousel, a swipe on the same ScrollView still scrolls it", asy
   assert.ok(view.width > 0)
 })
 
-test("a swipe across the carousel's axis scrolls the screen and pages nowhere", async () => {
-  const view = await device.rect("cross")
-  const x = view.x + view.width / 2
-  await device.drag(
-    { x, y: view.y + view.height * 0.9 },
-    { x, y: view.y - view.height }
-  )
-  await expectReadout("scroll-readout", /upright 1, lifted [1-9]\d*$/)
-})
+// Android settles at the drag's start whether outer scroll views may take the
+// touch; letting them would break a same-axis drag that drifts (#156).
+test(
+  "a swipe across the carousel's axis scrolls the screen and pages nowhere",
+  { skip: device.platform === "android" },
+  async () => {
+    const view = await device.rect("cross")
+    const x = view.x + view.width / 2
+    await device.drag(
+      { x, y: view.y + view.height * 0.9 },
+      { x, y: view.y - view.height }
+    )
+    await expectReadout("scroll-readout", /upright 1, lifted [1-9]\d*$/)
+  }
+)
