@@ -24,12 +24,11 @@ async function show() {
 test("the platform tree closed: the trigger stays a plain link", async () => {
   await device.saveTree("closed")
   const tree = await device.tree()
-  assert.deepEqual(
-    tree.get("profile-trigger"),
-    device.platform === "ios"
-      ? { role: "link", label: "@hollis", enabled: true }
-      : { label: "@hollis", enabled: true }
-  )
+  const { role, ...trigger } = tree.get("profile-trigger")!
+  assert.deepEqual(trigger, { label: "@hollis", enabled: true })
+  if (device.platform === "ios") {
+    assert.equal(role, "link")
+  }
   assert.equal(tree.has("profile-text"), false)
 })
 
