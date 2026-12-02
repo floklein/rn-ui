@@ -4,6 +4,7 @@ import {
   ComboboxContent,
   ComboboxEmpty,
   ComboboxInput,
+  type ComboboxInputState,
   ComboboxItem,
   ComboboxItemIndicator,
   type ComboboxItemState,
@@ -29,10 +30,7 @@ function Example() {
       <View style={styles.field}>
         <ComboboxLabel style={styles.label}>Framework</ComboboxLabel>
         <View style={styles.row}>
-          <ComboboxInput
-            placeholder="Select a framework"
-            style={styles.input}
-          />
+          <ComboboxInput placeholder="Select a framework" style={inputStyle} />
           <ComboboxTrigger aria-label="Show frameworks" style={styles.trigger}>
             <Text aria-hidden style={styles.chevron}>
               ▾
@@ -66,6 +64,11 @@ function Example() {
   )
 }
 
+const inputStyle = (state: ComboboxInputState) => [
+  styles.input,
+  state.open && styles.sheetInput,
+]
+
 const itemStyle = (
   state: ComboboxItemState,
   { pressed }: { pressed: boolean }
@@ -98,7 +101,13 @@ const styles = StyleSheet.create({
   empty: { padding: 10, fontSize: 14, color: "#71717a" },
   field: { width: 260, gap: 6 },
   highlighted: { backgroundColor: "#f4f4f5" },
-  input: { flex: 1, paddingVertical: 10, fontSize: 16, color: "#18181b" },
+  input: {
+    flexGrow: 1,
+    flexShrink: 1,
+    paddingVertical: 10,
+    fontSize: 16,
+    color: "#18181b",
+  },
   item: {
     flexDirection: "row",
     alignItems: "center",
@@ -110,6 +119,13 @@ const styles = StyleSheet.create({
   },
   itemText: { fontSize: 16 },
   label: { fontSize: 14, fontWeight: "500" },
+  sheetInput: {
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderRadius: 8,
+    borderColor: "#d4d4d8",
+  },
   row: {
     flexDirection: "row",
     alignItems: "center",
