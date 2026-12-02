@@ -39,7 +39,15 @@ test("closing keeps the panel through onExit, hidden, until done, at the size it
     "true:trigger-press:touch false:trigger-press:touch"
   )
   const tree = await device.tree()
-  assert.equal(tree.has("panel-text"), false)
+  // UiAutomator lists every view, so Android shows the exiting text hidden.
+  if (device.platform === "ios") {
+    assert.equal(tree.has("panel-text"), false)
+  } else {
+    assert.equal(
+      (await device.attributes("panel-text"))["a11y-important"],
+      "false"
+    )
+  }
   assert.equal(tree.get("panel-size")?.text, open)
   assert.equal(tree.get("collapsible-completes")?.text, "true")
   await device.press("finish-exit")

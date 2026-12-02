@@ -21,10 +21,14 @@ test("the platform tree at first", async () => {
     assert.equal(tree.get(id)?.enabled, true, id)
   }
   assert.equal(tree.get("locked-day")?.enabled, false)
-  assert.ok(
-    ![...tree.values()].some((node) => node.text === "/"),
-    "the text between segments is hidden"
-  )
+  // UiAutomator lists every view, so Android shows the text hidden.
+  const hidden =
+    device.platform === "ios"
+      ? ![...tree.values()].some((node) => node.text === "/")
+      : [...(await device.driver.getPageSource()).matchAll(/<[^>]*"\/"[^>]*>/g)]
+          .map(([tag]) => tag)
+          .every((tag) => tag.includes('a11y-important="false"'))
+  assert.ok(hidden, "the text between segments is hidden")
 })
 
 test("the platform tree once a controller sets the value", async () => {

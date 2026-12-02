@@ -40,12 +40,12 @@ test("the platform tree open: the trigger is expanded, its links readable and th
     enabled: true,
     ...(device.platform === "ios" && { expanded: true }),
   })
-  assert.deepEqual(
-    tree.get("link-Introduction"),
-    device.platform === "ios"
-      ? { role: "link", label: "Introduction", enabled: true }
-      : { label: "Introduction", enabled: true }
-  )
+  // Android gives a link no class of its own, so its role is read on iOS only.
+  const { role, ...link } = tree.get("link-Introduction")!
+  assert.deepEqual(link, { label: "Introduction", enabled: true })
+  if (device.platform === "ios") {
+    assert.equal(role, "link")
+  }
   assert.equal(tree.has("under"), true)
 })
 

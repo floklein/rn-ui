@@ -42,12 +42,13 @@ test("focus() starts editing the textarea, where Enter adds a line", async () =>
   await device.press("focus-notes")
   // XCUITest reports no active element for a text view, so typing proves it.
   await device.driver.waitUntil(() => device.driver.isKeyboardShown())
-  await device.type("a\nb")
+  // Digits, since Android's keyboard capitalizes a first letter.
+  await device.type("1\n2")
   await closeKeyboard()
   await device.expectTree((tree) =>
     assert.match(tree.get("changes")?.text ?? "", /notes:input-change/)
   )
-  assert.equal((await device.node("textarea-notes")).value, "a\nb")
+  assert.equal((await device.node("textarea-notes")).value, "1\n2")
 })
 
 test("a group's Clear empties its field with clear-press, and editing starts", async () => {

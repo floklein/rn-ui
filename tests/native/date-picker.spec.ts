@@ -103,7 +103,10 @@ test("Clear empties it, a typed date is read on submit, and text that isn't one 
   await device.press("input")
   await typeKeys("soon\n")
   await closeKeyboard()
-  await expectValue("soon")
+  // Android's keyboard capitalizes the first letter.
+  await device.expectTree((tree) =>
+    assert.match(tree.get("input")?.value ?? "", /^soon$/i)
+  )
   await expectText("value-readout", "null:clear-press:touch")
 })
 

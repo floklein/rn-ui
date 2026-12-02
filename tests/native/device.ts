@@ -1,3 +1,4 @@
+import { existsSync, readdirSync } from "node:fs"
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { after, before, beforeEach } from "node:test"
@@ -75,6 +76,33 @@ const capabilities =
         }),
       }
 
+// The playground lists its fixtures, then every example, in path order.
+const playground = path.join(
+  import.meta.dirname,
+  "../../apps/native-playground"
+)
+const examples = path.join(import.meta.dirname, "../../examples/components")
+const screenOrder = [
+  ...readdirSync(path.join(playground, "fixtures"))
+    .filter((file) => file.endsWith(".tsx"))
+    .sort()
+    .map((file) => `fixture-${file.slice(0, -4)}`),
+  ...readdirSync(examples)
+    .filter((component) =>
+      existsSync(path.join(examples, component, "react-native"))
+    )
+    .flatMap((component) =>
+      readdirSync(path.join(examples, component, "react-native"))
+        .filter((file) => file.endsWith(".tsx"))
+        .map((file) => `./${component}/react-native/${file}`)
+    )
+    .sort()
+    .map((key) => {
+      const [, component, , file] = key.split("/")
+      return `screen-${component}-${file.slice(0, -4)}`
+    }),
+]
+
 const appId = "dev.uisdk.nativeplayground"
 
 const runningInForeground = 4
@@ -100,6 +128,7 @@ const roles: Record<string, string> = {
   "android.widget.EditText": "textbox",
   "android.view.ViewGroup": "group",
   "android.widget.SeekBar": "slider",
+  "android.widget.SpinButton": "spinbutton",
 }
 
 const pressedValues: Record<string, boolean | "mixed"> = {
@@ -117,11 +146,6 @@ const named = (label: string) =>
   platform === "ios"
     ? `~${label}`
     : `android=new UiSelector().descriptionMatches("\\Q${label}\\E(, .*)?")`
-
-// UiAutomator only finds what's on screen, so a screen low in the list is
-// scrolled to first.
-const scrolledTo = (id: string) =>
-  `android=new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(new UiSelector().resourceId("${id}"))`
 
 function attributes(tag: string) {
   return Object.fromEntries(
@@ -193,6 +217,9 @@ function parseTree(source: string) {
     // XCUITest types a text inside a tab bar as a button; its trait stays
     // StaticText.
     const staticText = platform === "ios" && attrs.traits === "StaticText"
+    // A field with the combobox role isn't an EditText on Android; TalkBack
+    // still reads an editable node as an edit box.
+    const editable = type === "android.view.View" && !!attrs["input-type"]
     const role = checkbox
       ? "checkbox"
       : radio
@@ -201,7 +228,9 @@ function parseTree(source: string) {
           ? "slider"
           : staticText
             ? "text"
-            : (roles[type] ?? type)
+            : editable
+              ? "textbox"
+              : (roles[type] ?? type)
     const node: Node = {
       role,
       label: (platform === "ios" ? attrs.label : attrs["content-desc"]) ?? "",
@@ -215,7 +244,13 @@ function parseTree(source: string) {
       node.checked =
         platform === "ios" ? attrs.value === "1" : attrs.checked === "true"
     }
-    if (role === "checkbox") {
+    // A checkable tree item is a checkable button on Android.
+    const checkable =
+      platform === "android" &&
+      role === "button" &&
+      (attrs.checkable === "true" ||
+        attrs["content-desc"]?.endsWith(androidMixed))
+    if (role === "checkbox" || checkable) {
       node.checked = checkedOf(checkbox ?? androidChecked(attrs))
       if (node.checked === "mixed" && platform === "android") {
         node.label = node.label.slice(0, -androidMixed.length)
@@ -239,6 +274,14 @@ function parseTree(source: string) {
         node.label = label
         node.value = value.join(", ")
       }
+    }
+    // UiAutomator gives a spin button's range as its text, like "11.0", or its
+    // placeholder; the value's text follows the name in the description.
+    if (role === "spinbutton") {
+      const at = node.label.lastIndexOf(", ")
+      node.value =
+        attrs["showing-hint"] === "true" ? "" : node.label.slice(at + 2)
+      node.label = node.label.slice(0, at)
     }
     if (role === "textbox") {
       node.value = (platform === "ios" ? attrs.value : attrs.text) ?? ""
@@ -281,6 +324,53 @@ function parseTree(source: string) {
  */
 function useDevice(name: string) {
   let driver: WebdriverIO.Browser
+  // UiScrollable gives up after 30 swipes, short of later screens. Far away
+  // a fling; near, swipes that end with a move in place, since a pause before
+  // lifting doesn't stop a fling.
+  async function scrollTo(screen: string) {
+    await driver.$(byId("back")).waitForExist({ reverse: true })
+    const { width, height } = await driver.getWindowSize()
+    const x = Math.round(width / 2)
+    const target = screenOrder.indexOf(screen)
+    if (target === -1) {
+      throw new Error(`${screen} isn't in the playground's screen list.`)
+    }
+    for (let swipe = 0; swipe < 80; swipe++) {
+      const source = await driver.getPageSource()
+      const shown = [...source.matchAll(/resource-id="([^"]+)"/g)]
+        .map(([, id]) => screenOrder.indexOf(id))
+        .filter((index) => index >= 0)
+      let rows = 0
+      if (shown.includes(target)) {
+        const { y, height: tall } = await device.rect(screen)
+        if (y + tall <= height * 0.95) {
+          return
+        }
+        rows = 1
+      } else if (target > Math.max(...shown)) {
+        rows = target - Math.max(...shown)
+      } else {
+        rows = target - Math.min(...shown)
+      }
+      const fling = Math.abs(rows) > 40
+      const distance = height * 0.6 * Math.sign(rows)
+      const from = Math.round(height / 2 + distance / 2)
+      const to = Math.round(height / 2 - distance / 2)
+      const finger = driver
+        .action("pointer", { parameters: { pointerType: "touch" } })
+        .move({ x, y: from })
+        .down()
+        .move({ duration: fling ? 100 : 800, x, y: to })
+      if (!fling) {
+        finger.move({ duration: 300, x, y: to })
+      }
+      await finger.up().perform()
+      if (fling) {
+        // A tap on a list still coasting only stops it.
+        await new Promise((done) => setTimeout(done, 1500))
+      }
+    }
+  }
   const device = {
     platform,
     get driver() {
@@ -314,6 +404,16 @@ function useDevice(name: string) {
     /** The element's size on screen, for a part whose state only shows in its style. */
     async size(id: string) {
       return driver.$(byId(id)).getSize()
+    },
+    /** Scrolls the scroll view `scroll` until `id` shows, on Android, where UiAutomator only lists what's on screen. */
+    async reveal(id: string, scroll: string) {
+      if (platform === "android") {
+        await driver
+          .$(
+            `android=new UiScrollable(new UiSelector().resourceId("${scroll}")).scrollIntoView(new UiSelector().resourceId("${id}"))`
+          )
+          .waitForExist()
+      }
     },
     /** The element's box on screen, in the driver's units: points on iOS, pixels on Android. */
     async rect(id: string) {
@@ -436,13 +536,29 @@ function useDevice(name: string) {
     },
     async open(screen: string) {
       if (await driver.$(byId("back")).isExisting()) {
+        // A field left focused keeps the keyboard over the list. Back hides
+        // it while the screen is still up, where it can't leave the app.
+        if (platform === "android" && (await driver.isKeyboardShown())) {
+          await driver.pressKeyCode(4)
+        }
         await driver.$(byId("back")).click()
       }
-      const item = driver.$(
-        platform === "ios" ? byId(screen) : scrolledTo(screen)
-      )
+      const item = driver.$(byId(screen))
+      if (platform === "android") {
+        await scrollTo(screen)
+      }
       await item.waitForExist({ timeout: 20_000 })
       await item.click()
+      // The first tap can land while the list still coasts, and only stop it.
+      if (
+        !(await driver.$(byId("back")).isExisting()) &&
+        platform === "android"
+      ) {
+        await driver.pause(1000)
+        if (await item.isExisting()) {
+          await item.click()
+        }
+      }
       await driver.$(byId("back")).waitForExist({ timeout: 5000 })
     },
     async saveTree(state: string) {

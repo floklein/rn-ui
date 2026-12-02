@@ -15,8 +15,11 @@ test("the platform tree: an accessible event is one element named by its title, 
       assert.match(event.label, new RegExp(`^Event ${index}\\b`))
     }
     assert.equal(tree.get("event-1-place")?.text, "Place 0, first")
-    assert.equal(tree.get("release-trigger")?.role, "button")
   })
+  await device.reveal("release-trigger", "timeline-scroll")
+  await device.expectTree((tree) =>
+    assert.equal(tree.get("release-trigger")?.role, "button")
+  )
 })
 
 test("no audit issues", async () => {

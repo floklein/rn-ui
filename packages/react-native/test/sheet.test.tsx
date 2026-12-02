@@ -377,6 +377,66 @@ describe("with the sheet entry", () => {
     expect(content()).toBeNull()
   })
 
+  test("a closed combobox or autocomplete sheet leaves no layer over the screen to take a touch", async () => {
+    type Rendered = { props: any; children: unknown } | string
+    const takesTouches = (node: Rendered): boolean =>
+      typeof node !== "string" &&
+      ((StyleSheet.flatten(node.props.style)?.position === "absolute" &&
+        !["box-none", "none"].includes(node.props.pointerEvents)) ||
+        ((node.children ?? []) as Rendered[]).some(takesTouches))
+    const covering = () => takesTouches(screen.toJSON() as Rendered)
+    await render(
+      <OverlayHost>
+        <Combobox presentation="sheet">
+          <ComboboxInput aria-label="Fruit" />
+          <ComboboxTrigger testID="trigger" aria-label="Show fruit" />
+          <ComboboxContent testID="content">
+            <ComboboxItem value="Apple">
+              <Text>Apple</Text>
+            </ComboboxItem>
+          </ComboboxContent>
+        </Combobox>
+        <Autocomplete presentation="sheet">
+          <AutocompleteInput aria-label="Search" />
+          <AutocompleteContent>
+            <AutocompleteItem value="Apple">
+              <Text>Apple</Text>
+            </AutocompleteItem>
+          </AutocompleteContent>
+        </Autocomplete>
+      </OverlayHost>
+    )
+    expect(covering()).toBe(false)
+    await fireEvent.press(screen.getByTestId("trigger"))
+    await layOut(200)
+    expect(covering()).toBe(true)
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Apple", includeHiddenElements: true })
+    )
+    await settled()
+    expect(covering()).toBe(false)
+  })
+
+  test("a closed non-modal popup keeps its keepMounted content", async () => {
+    await render(
+      <OverlayHost>
+        <Popover modal={false}>
+          <PopoverTrigger testID="trigger">
+            <Text>Details</Text>
+          </PopoverTrigger>
+          <PopoverContent testID="content" keepMounted>
+            <PopoverTitle>Details</PopoverTitle>
+          </PopoverContent>
+        </Popover>
+      </OverlayHost>
+    )
+    expect(content()).not.toBeNull()
+    await fireEvent.press(screen.getByTestId("trigger"))
+    await fireEvent.press(screen.getByTestId("trigger"))
+    await settled()
+    expect(content()).not.toBeNull()
+  })
+
   test("a sheet that opens over a keyboard already shown rises above it", async () => {
     const metrics = jest
       .spyOn(Keyboard, "metrics")
