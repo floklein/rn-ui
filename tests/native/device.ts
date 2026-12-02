@@ -332,6 +332,9 @@ function useDevice(name: string) {
     const { width, height } = await driver.getWindowSize()
     const x = Math.round(width / 2)
     const target = screenOrder.indexOf(screen)
+    if (target === -1) {
+      throw new Error(`${screen} isn't in the playground's screen list.`)
+    }
     for (let swipe = 0; swipe < 80; swipe++) {
       const source = await driver.getPageSource()
       const shown = [...source.matchAll(/resource-id="([^"]+)"/g)]

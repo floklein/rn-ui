@@ -89,14 +89,13 @@ test("dragging the drawer toward its edge dismisses it with the swipe reason", a
   await expectText("notes-readout", /^closed by swipe$/)
 })
 
-test("a drag that starts on the backdrop doesn't move the drawer", async () => {
+test("a drag that starts on the backdrop doesn't take the drawer, and its lift presses outside", async () => {
   await openNotes()
   const sheet = await device.rect("notes")
   const x = sheet.x + sheet.width / 2
   const y = sheet.y - points(60)
   await device.drag({ x, y }, { x, y: y + points(450) }, 300, 50)
-  await pause(800)
-  assert.doesNotMatch(await text("notes-readout"), /swipe/)
+  await expectText("notes-readout", /^closed by outside-press$/)
 })
 
 test("over the list at its top, pushing up scrolls the list and the drawer stays", async () => {
