@@ -1,6 +1,6 @@
 import { pressTrigger } from "@ui-sdk/core/native"
 import * as React from "react"
-import { Modal, Pressable, StyleSheet } from "react-native"
+import { Modal, Platform, Pressable, StyleSheet } from "react-native"
 import { Carried, carry, useCarried } from "./carried-context"
 import { useControllerTarget } from "./controller-target"
 import { layerInput, pressSource } from "./native-host"
@@ -90,6 +90,14 @@ function useOutlet(slot: Slot, element: React.ReactNode) {
   return null
 }
 
+function restoreFocus(focus: {
+  restoring: boolean
+  view: { focus: () => void } | null
+}) {
+  focus.restoring = !!focus.view
+  focus.view?.focus()
+}
+
 // While a list presents as a sheet, its input renders in the header at the
 // top of the content, as on the web. Moving mounts a new `TextInput`, so an
 // input that held focus takes it back where it lands.
@@ -101,6 +109,7 @@ function useSheetInput(handle: PopupHandle) {
   const [focus] = React.useState(() => ({
     held: false,
     restoring: false,
+    moved: false,
     view: null as { focus: () => void } | null,
   }))
   const at = React.useRef(inHeader)
@@ -108,15 +117,26 @@ function useSheetInput(handle: PopupHandle) {
     if (at.current !== inHeader) {
       at.current = inHeader
       // The header renders the moved input in a commit after this one.
+      // Android won't show the keyboard the old input's unmount hid for a
+      // view it hasn't mounted, which comes a frame after the layout event.
       if (focus.held) {
         queueMicrotask(() => {
-          focus.restoring = !!focus.view
-          focus.view?.focus()
+          if (Platform.OS === "android") {
+            focus.moved = true
+          } else {
+            restoreFocus(focus)
+          }
         })
       }
     }
   })
   const [props] = React.useState(() => ({
+    onLayout() {
+      if (focus.moved) {
+        focus.moved = false
+        requestAnimationFrame(() => restoreFocus(focus))
+      }
+    },
     ref(view: { focus: () => void } | null) {
       focus.view = view
       return () => {
