@@ -100,6 +100,7 @@ const roles: Record<string, string> = {
   "android.widget.EditText": "textbox",
   "android.view.ViewGroup": "group",
   "android.widget.SeekBar": "slider",
+  "android.widget.SpinButton": "spinbutton",
 }
 
 const pressedValues: Record<string, boolean | "mixed"> = {
@@ -239,6 +240,14 @@ function parseTree(source: string) {
         node.label = label
         node.value = value.join(", ")
       }
+    }
+    // UiAutomator gives a spin button's range as its text, like "11.0", or its
+    // placeholder; the value's text follows the name in the description.
+    if (role === "spinbutton") {
+      const at = node.label.lastIndexOf(", ")
+      node.value =
+        attrs["showing-hint"] === "true" ? "" : node.label.slice(at + 2)
+      node.label = node.label.slice(0, at)
     }
     if (role === "textbox") {
       node.value = (platform === "ios" ? attrs.value : attrs.text) ?? ""
