@@ -122,6 +122,19 @@ function headerOf(node: Node) {
 }
 
 const sheetView = () => content()!.parent!
+
+const inputLaidOut = () =>
+  fireEvent(screen.getByTestId("input"), "layout", {
+    nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 44 } },
+  })
+
+const nextFrame = () =>
+  act(() => new Promise((done) => requestAnimationFrame(() => done(0))))
+
+async function layOutInput() {
+  await inputLaidOut()
+  await nextFrame()
+}
 const detector = () => sheetView().parent!.parent!
 const translateY = () =>
   Object.assign(
@@ -640,6 +653,7 @@ describe("with the sheet entry", () => {
     expect(screen.getAllByTestId("input")).toHaveLength(1)
     expect(headerOf(screen.getByTestId("input"))).toBe(content()!.children[0])
     expect(screen.getByTestId("input").props.value).toBe("ch")
+    await layOutInput()
     expect(focus).toHaveBeenCalledTimes(1)
     focus.mockClear()
     await fireEvent.press(
@@ -650,6 +664,34 @@ describe("with the sheet entry", () => {
     )
     expect(within(screen.getByTestId("input"), "content")).toBe(false)
     expect(screen.getByTestId("input").props.value).toBe("Cherry")
+    await layOutInput()
+    expect(focus).toHaveBeenCalledTimes(1)
+  })
+
+  test("on Android, a field moved into the sheet's header takes focus back a frame after its first layout, so its keyboard stays up", async () => {
+    const field = createRef<TextInputInstance>()
+    await render(
+      <OverlayHost>
+        <Autocomplete presentation="sheet">
+          <AutocompleteInput ref={field} testID="input" aria-label="Fruit" />
+          <AutocompleteContent testID="content">
+            <AutocompleteItem value="Cherry">
+              <Text>Cherry</Text>
+            </AutocompleteItem>
+          </AutocompleteContent>
+        </Autocomplete>
+      </OverlayHost>
+    )
+    await fireEvent(screen.getByTestId("input"), "focus")
+    const focus = field.current!.focus as jest.Mock
+    focus.mockClear()
+    await fireEvent.changeText(screen.getByTestId("input"), "ch")
+    await layOut(200)
+    expect(focus).toHaveBeenCalledTimes(Platform.OS === "android" ? 0 : 1)
+    await inputLaidOut()
+    expect(focus).toHaveBeenCalledTimes(Platform.OS === "android" ? 0 : 1)
+    await nextFrame()
+    await layOutInput()
     expect(focus).toHaveBeenCalledTimes(1)
   })
 
