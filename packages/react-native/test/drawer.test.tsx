@@ -253,6 +253,18 @@ describe("Drawer", () => {
     )
   })
 
+  test("the backdrop is no stop for a screen reader or the keyboard", async () => {
+    await render(<Sheet defaultOpen />)
+    await layOut()
+    const { accessible, focusable } = screen.getByTestId("backdrop", {
+      includeHiddenElements: true,
+    }).props
+    expect({ accessible, focusable }).toEqual({
+      accessible: false,
+      focusable: false,
+    })
+  })
+
   test("a user's backdrop press and content ref merge with the drawer's", async () => {
     const onOpenChange = jest.fn()
     const onPress = jest.fn()

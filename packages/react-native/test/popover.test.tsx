@@ -232,6 +232,26 @@ test("a non-modal popover draws nothing over the screen, so presses reach it", a
   expect(covers()).toEqual([])
 })
 
+test("a modal popover's outside press layer is no stop for a screen reader or the keyboard", async () => {
+  await render(<Example defaultOpen modal />)
+  type Node = { type: string; props: any; children: (Node | string)[] }
+  const all = (node: Node): Node[] => [
+    node,
+    ...node.children.flatMap((child) =>
+      typeof child === "string" ? [] : all(child)
+    ),
+  ]
+  const covers = all(screen.container as unknown as Node)
+    .filter(
+      (node) =>
+        node.type === "View" &&
+        node.props.accessible === false &&
+        StyleSheet.flatten(node.props.style)?.bottom === 0
+    )
+    .map(({ props: { accessible, focusable } }) => ({ accessible, focusable }))
+  expect(covers).toEqual([{ accessible: false, focusable: false }])
+})
+
 test("a modal popover renders in a Modal, placed against the trigger outside it", async () => {
   await render(<Example defaultOpen modal />)
   const content = screen.getByTestId("content", { includeHiddenElements: true })

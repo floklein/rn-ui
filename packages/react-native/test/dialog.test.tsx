@@ -154,6 +154,15 @@ describe("Dialog", () => {
     expect(content()).toBeNull()
   })
 
+  test("the backdrop is no stop for a screen reader or the keyboard", async () => {
+    await render(<Profile defaultOpen />)
+    const { accessible, focusable } = backdrop().props
+    expect({ accessible, focusable }).toEqual({
+      accessible: false,
+      focusable: false,
+    })
+  })
+
   test("closeOnOutsidePress false keeps it open on a backdrop press", async () => {
     await render(<Profile closeOnOutsidePress={false} />)
     await fireEvent.press(trigger())

@@ -159,6 +159,7 @@ function DrawerBackdrop(
     mergeProps(
       {
         accessible: false,
+        focusable: false,
         onPress: () => layerInput()?.outsidePress(),
         pointerEvents: handle.state.interactive ? "none" : "auto",
       },

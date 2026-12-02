@@ -214,6 +214,7 @@ function PopupLayer({
       {pressOutside && modal && (
         <Pressable
           accessible={false}
+          focusable={false}
           style={StyleSheet.absoluteFill}
           onPress={({ nativeEvent }) =>
             pressThrough?.({ x: nativeEvent.pageX, y: nativeEvent.pageY }) ||

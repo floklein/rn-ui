@@ -302,6 +302,28 @@ describe("with the sheet entry", () => {
     )
   })
 
+  test("a sheet's dim is no stop for a screen reader or the keyboard", async () => {
+    await render(
+      <OverlayHost>
+        <Popover presentation="sheet" defaultOpen>
+          <PopoverTrigger>
+            <Text>Filters</Text>
+          </PopoverTrigger>
+          <PopoverContent testID="content">
+            <PopoverTitle>Filters</PopoverTitle>
+          </PopoverContent>
+        </Popover>
+      </OverlayHost>
+    )
+    await layOut()
+    const dim = sheetView().parent!.parent!.parent!.children[0] as any
+    const { accessible, focusable } = dim.children[0].props
+    expect({ accessible, focusable }).toEqual({
+      accessible: false,
+      focusable: false,
+    })
+  })
+
   test("a select presented as a sheet lists its options in the sheet, and choosing one closes it", async () => {
     const onValueChange = jest.fn()
     await render(
