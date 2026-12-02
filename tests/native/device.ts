@@ -1,3 +1,4 @@
+import { existsSync, readdirSync } from "node:fs"
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { after, before, beforeEach } from "node:test"
@@ -74,6 +75,33 @@ const capabilities =
           "appium:systemPort": Number(process.env.UIAUTOMATOR2_PORT),
         }),
       }
+
+// The playground lists its fixtures, then every example, in path order.
+const playground = path.join(
+  import.meta.dirname,
+  "../../apps/native-playground"
+)
+const examples = path.join(import.meta.dirname, "../../examples/components")
+const screenOrder = [
+  ...readdirSync(path.join(playground, "fixtures"))
+    .filter((file) => file.endsWith(".tsx"))
+    .sort()
+    .map((file) => `fixture-${file.slice(0, -4)}`),
+  ...readdirSync(examples)
+    .filter((component) =>
+      existsSync(path.join(examples, component, "react-native"))
+    )
+    .flatMap((component) =>
+      readdirSync(path.join(examples, component, "react-native"))
+        .filter((file) => file.endsWith(".tsx"))
+        .map((file) => `./${component}/react-native/${file}`)
+    )
+    .sort()
+    .map((key) => {
+      const [, component, , file] = key.split("/")
+      return `screen-${component}-${file.slice(0, -4)}`
+    }),
+]
 
 const appId = "dev.uisdk.nativeplayground"
 
@@ -291,31 +319,48 @@ function parseTree(source: string) {
 function useDevice(name: string) {
   let driver: WebdriverIO.Browser
   // UiAutomator only finds what's on screen, and UiScrollable gives up after
-  // 30 swipes, short of the playground's later screens. A pause before lifting
-  // doesn't stop a fling; a last move in place does.
-  async function scrollTo(item: ReturnType<WebdriverIO.Browser["$"]>) {
+  // 30 swipes, short of the playground's later screens. The list's order says
+  // which way the screen is: far away a fling, near it swipes that end with a
+  // move in place, since a pause before lifting doesn't stop a fling.
+  async function scrollTo(screen: string) {
     await driver.$(byId("back")).waitForExist({ reverse: true })
     const { width, height } = await driver.getWindowSize()
     const x = Math.round(width / 2)
+    const target = screenOrder.indexOf(screen)
     for (let swipe = 0; swipe < 80; swipe++) {
-      let distance = height * 0.6
-      if (await item.isExisting()) {
-        const { y } = await item.getLocation()
-        const bottom = y + (await item.getSize()).height
-        if (bottom <= height * 0.95) {
+      const source = await driver.getPageSource()
+      const shown = [...source.matchAll(/resource-id="([^"]+)"/g)]
+        .map(([, id]) => screenOrder.indexOf(id))
+        .filter((index) => index >= 0)
+      let rows = 0
+      if (shown.includes(target)) {
+        const { y, height: tall } = await device.rect(screen)
+        if (y + tall <= height * 0.95) {
           return
         }
-        distance = bottom - height / 2
+        rows = 1
+      } else if (target > Math.max(...shown)) {
+        rows = target - Math.max(...shown)
+      } else {
+        rows = target - Math.min(...shown)
       }
-      const from = Math.round(height * 0.8)
-      await driver
+      const fling = Math.abs(rows) > 40
+      const distance = height * 0.6 * Math.sign(rows)
+      const from = Math.round(height / 2 + distance / 2)
+      const to = Math.round(height / 2 - distance / 2)
+      const finger = driver
         .action("pointer", { parameters: { pointerType: "touch" } })
         .move({ x, y: from })
         .down()
-        .move({ duration: 800, x, y: Math.round(from - distance) })
-        .move({ duration: 300, x, y: Math.round(from - distance) })
-        .up()
-        .perform()
+        .move({ duration: fling ? 100 : 800, x, y: to })
+      if (!fling) {
+        finger.move({ duration: 300, x, y: to })
+      }
+      await finger.up().perform()
+      if (fling) {
+        // A tap on a list still coasting only stops it.
+        await new Promise((done) => setTimeout(done, 1500))
+      }
     }
   }
   const device = {
@@ -477,7 +522,7 @@ function useDevice(name: string) {
       }
       const item = driver.$(byId(screen))
       if (platform === "android") {
-        await scrollTo(item)
+        await scrollTo(screen)
       }
       await item.waitForExist({ timeout: 20_000 })
       await item.click()
