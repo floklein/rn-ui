@@ -54,14 +54,27 @@ async function pressSlot(index: number, hold?: number) {
   )
 }
 
-async function paste() {
-  const item = await device.driver.$(
-    device.platform === "ios"
-      ? '-ios class chain:**/XCUIElementTypeMenuItem[`name == "Paste"`]'
-      : 'android=new UiSelector().text("Paste")'
-  )
-  await item.waitForDisplayed({ timeout: 5000 })
-  await item.click()
+const pasteItem =
+  device.platform === "ios"
+    ? '-ios class chain:**/XCUIElementTypeMenuItem[`name == "Paste"`]'
+    : '//*[@content-desc="Paste"]'
+
+// Android draws the text toolbar and the keyboard in windows of their own,
+// which UiAutomator leaves out unless it reads every window, and only XPath
+// searches them all.
+async function paste(selector = pasteItem) {
+  if (device.platform === "android") {
+    await device.driver.updateSettings({ enableMultiWindows: true })
+  }
+  try {
+    const item = await device.driver.$(selector)
+    await item.waitForDisplayed({ timeout: 5000 })
+    await item.click()
+  } finally {
+    if (device.platform === "android") {
+      await device.driver.updateSettings({ enableMultiWindows: false })
+    }
+  }
 }
 
 const backspace = ""
@@ -110,13 +123,19 @@ test("a press on a slot after the separator selects that slot", async () => {
   await expectSlots("1 active, 2, 3, 4")
 })
 
-test("a long press over a slot of a field not being edited offers Paste, which fills the code", async () => {
+// React Native's Android field takes focus from code only, so held unfocused it
+// shows no menu. Once the press has focused it, Gboard offers the copied code.
+test("a long press over a slot of a field not being edited offers to paste, which fills the code", async () => {
   await device.driver.setClipboard(
     Buffer.from("2468").toString("base64"),
     "plaintext"
   )
   await pressSlot(1, 1500)
-  await paste()
+  await paste(
+    device.platform === "ios"
+      ? pasteItem
+      : '//*[@package="com.google.android.inputmethod.latin" and @text="2468"]'
+  )
   await expectSlots("2, 4, 6, 8 active")
 })
 

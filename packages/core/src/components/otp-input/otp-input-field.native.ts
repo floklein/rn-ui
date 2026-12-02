@@ -29,9 +29,28 @@ function nativeField({
   // and Android's caret at the end when a press on a slot focused the field.
   let refused = false
   let focusCaret: Selection | undefined
-  // After a tap, the caret the field puts under the finger loses to the slot
-  // pressed. Android first echoes the slot's selection, which is let pass.
+  // After a tap, the caret put under the finger loses to the slot pressed;
+  // Android echoes the slot's selection first. Android reports typing's caret
+  // before its text, so the edit takes back a held caret if it's the one left.
   let tapped = false
+  let held: Selection | undefined
+
+  function follow(current: Selection) {
+    const deleted = afterDelete && current.start === current.end
+    afterDelete = false
+    const { selection, value, maxLength } = store.get()
+    // A controlled owner may not have taken the text the caret is in.
+    if (current.end > value.length) {
+      store.set({ selection: focusSelection(value.length, maxLength) })
+      return
+    }
+    const next = deleted
+      ? null
+      : slotSelection(current, selection, value.length, maxLength)
+    store.set({
+      selection: next ? { start: next.start, end: next.end } : current,
+    })
+  }
 
   return {
     // Only the whole new text arrives, so what was inserted is found against
@@ -40,6 +59,8 @@ function nativeField({
       const { pattern, maxLength, value: previous, selection } = store.get()
       afterDelete = text.length < previous.length
       tapped = false
+      const missed = held
+      held = undefined
       let next = text
       if (next !== previous && !isValidCode(next, pattern, maxLength)) {
         const inserted = text.slice(
@@ -59,6 +80,10 @@ function nativeField({
       if (!isControlled()) {
         store.set({ value: next })
       }
+      const caret = text.length - (previous.length - selection.end)
+      if (next === text && missed?.start === caret && missed.end === caret) {
+        follow(missed)
+      }
       complete(next, "input-change")
     },
     // As `syncSelection` does, a deletion's caret stays where the character was.
@@ -73,26 +98,15 @@ function nativeField({
         refused = false
         return
       }
+      held = undefined
       if (tapped) {
         const { selection } = store.get()
         tapped =
           current.start === selection.start && current.end === selection.end
+        held = tapped ? undefined : current
         return
       }
-      const deleted = afterDelete && current.start === current.end
-      afterDelete = false
-      const { selection, value, maxLength } = store.get()
-      // A controlled owner may not have taken the text the caret is in.
-      if (current.end > value.length) {
-        store.set({ selection: focusSelection(value.length, maxLength) })
-        return
-      }
-      const next = deleted
-        ? null
-        : slotSelection(current, selection, value.length, maxLength)
-      store.set({
-        selection: next ? { start: next.start, end: next.end } : current,
-      })
+      follow(current)
     },
     focusText(focused: boolean) {
       const { value, maxLength } = store.get()

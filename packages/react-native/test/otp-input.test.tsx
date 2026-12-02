@@ -114,6 +114,15 @@ describe("OTPInput", () => {
     expect(field().props.maxLength).toBeUndefined()
   })
 
+  test("the field's caret is drawn clear rather than hidden, since Android offers Paste only where a caret can go", async () => {
+    await render(<Code />)
+    expect(field().props.caretHidden).toBeFalsy()
+    expect(field().props).toMatchObject({
+      cursorColor: "transparent",
+      selectionColor: "transparent",
+    })
+  })
+
   test("the slots are drawn only: hidden from screen readers and out of keyboard order", async () => {
     await render(<Code />)
     expect(slot(0).props).toMatchObject({ accessible: false, focusable: false })
@@ -209,6 +218,27 @@ describe("OTPInput", () => {
     await fireEvent.changeText(field(), "173")
     await select(2)
     expect(drawn()).toBe("1|7|3*|")
+  })
+
+  test("on Android, after a tap on the unfocused field, typing moves on though the caret comes before the text", async () => {
+    await render(<Code defaultValue="1234" />)
+    await tap(2)
+    await fireEvent(field(), "focus")
+    await select(4)
+    await select(2, 3)
+    await select(3)
+    await fireEvent.changeText(field(), "1274")
+    expect(drawn()).toBe("1|2|7|4*")
+  })
+
+  test("on Android, when no finger caret follows a tap on the focused field, typing still moves on", async () => {
+    await render(<Code defaultValue="123" />)
+    await fireEvent(field(), "focus")
+    await tap(1)
+    await select(1, 2)
+    await select(2)
+    await fireEvent.changeText(field(), "193")
+    expect(drawn()).toBe("1|9|3*|")
   })
 
   test("a press that leaves the field before it ends selects nothing", async () => {
