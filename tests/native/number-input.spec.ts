@@ -19,13 +19,13 @@ async function closeKeyboard() {
 
 // Text sent to the field itself, past the keyboard, which on Android would
 // filter a letter out of a number pad before the field sees it.
+// UiAutomator's addValue replaces the whole text, so Android types the keys.
 async function insert(text: string) {
-  const field = device.driver.$(
-    device.platform === "ios"
-      ? "~amount-control"
-      : 'android=new UiSelector().resourceId("amount-control")'
-  )
-  await field.addValue(text)
+  if (device.platform === "android") {
+    await device.type(text)
+  } else {
+    await device.driver.$("~amount-control").addValue(text)
+  }
 }
 
 async function startEditing() {
