@@ -14,6 +14,13 @@ const expectChanges = (pattern: RegExp) =>
     assert.match(tree.get("changes")?.text ?? "", pattern)
   )
 
+// A modal menu's window hides the screen behind it from UiAutomator.
+async function closeOnAndroid() {
+  if (device.platform === "android") {
+    await device.back()
+  }
+}
+
 async function open(id: string) {
   await device.press(id)
   await expectShown(`${id}-content`, true)
@@ -50,6 +57,7 @@ test("with a modal menu open, pressing the bar's next trigger switches to its me
   await device.tapAt(view.x + view.width / 2, view.y + view.height / 2)
   await expectShown("modal-view-content", true)
   await expectShown("modal-file-content", false)
+  await closeOnAndroid()
   await expectChanges(/modal-file:false:submenu-switch/)
   await expectChanges(/modal-view:true:trigger-press/)
 })
@@ -59,7 +67,10 @@ test("pressing a disabled trigger keeps the open menu", async () => {
   await open("modal-file")
   await device.tapAt(edit.x + edit.width / 2, edit.y + edit.height / 2)
   await expectShown("modal-file-content", true)
-  await expectChanges(/^modal-file:true:trigger-press$/)
+  await closeOnAndroid()
+  await expectChanges(
+    /^modal-file:true:trigger-press( modal-file:false:back)?$/
+  )
 })
 
 test("a press outside a modal menu only closes it", async () => {
@@ -107,7 +118,7 @@ test("Android's back closes the open menu", async (t) => {
   await open("modal-file")
   await device.back()
   await expectShown("modal-file-content", false)
-  await expectChanges(/modal-file:false:escape-key$/)
+  await expectChanges(/modal-file:false:back$/)
 })
 
 test("each example opens", async () => {
