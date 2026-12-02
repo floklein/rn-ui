@@ -118,7 +118,8 @@ function OTPInputControl(props: ControlProps) {
       value,
       selection: focused ? selection : undefined,
       editable,
-      caretHidden: true,
+      // Android offers Paste only with a caret, so it's drawn clear instead.
+      cursorColor: "transparent",
       selectionColor: "transparent",
       underlineColorAndroid: "transparent",
       style: hidden.control,
