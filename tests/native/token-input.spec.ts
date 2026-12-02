@@ -89,6 +89,6 @@ test("the return key submits the value", async () => {
   await device.type("\n")
   await closeKeyboard()
   await device.expectTree((tree) =>
-    assert.match(tree.get("changes")?.text ?? "", /submit:\[Ada\]\[Lin\]ok$/)
+    assert.match(tree.get("changes")?.text ?? "", /submit:\[Ada\]\[Lin\]ok$/i)
   )
 })

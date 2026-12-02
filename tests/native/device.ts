@@ -244,7 +244,13 @@ function parseTree(source: string) {
       node.checked =
         platform === "ios" ? attrs.value === "1" : attrs.checked === "true"
     }
-    if (role === "checkbox") {
+    // A checkable tree item is a checkable button on Android.
+    const checkable =
+      platform === "android" &&
+      role === "button" &&
+      (attrs.checkable === "true" ||
+        attrs["content-desc"]?.endsWith(androidMixed))
+    if (role === "checkbox" || checkable) {
       node.checked = checkedOf(checkbox ?? androidChecked(attrs))
       if (node.checked === "mixed" && platform === "android") {
         node.label = node.label.slice(0, -androidMixed.length)

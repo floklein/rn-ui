@@ -14,10 +14,14 @@ test("the platform tree at first", async () => {
   assert.equal(tree.get("to")?.label, "To")
   assert.equal(tree.get("to")?.enabled, true)
   assert.equal(tree.get("locked")?.enabled, false)
-  assert.ok(
-    ![...tree.values()].some((node) => node.text === "×"),
-    "the remove buttons are hidden"
-  )
+  // UiAutomator lists every view, so Android shows the remove buttons hidden.
+  const hidden =
+    device.platform === "ios"
+      ? ![...tree.values()].some((node) => node.text === "×")
+      : [...(await device.driver.getPageSource()).matchAll(/<[^>]*"×"[^>]*>/g)]
+          .map(([tag]) => tag)
+          .every((tag) => tag.includes('a11y-important="false"'))
+  assert.ok(hidden, "the remove buttons are hidden")
 })
 
 test("the platform tree once a controller adds a token", async () => {
