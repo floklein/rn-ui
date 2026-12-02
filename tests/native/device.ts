@@ -318,10 +318,9 @@ function parseTree(source: string) {
  */
 function useDevice(name: string) {
   let driver: WebdriverIO.Browser
-  // UiAutomator only finds what's on screen, and UiScrollable gives up after
-  // 30 swipes, short of the playground's later screens. The list's order says
-  // which way the screen is: far away a fling, near it swipes that end with a
-  // move in place, since a pause before lifting doesn't stop a fling.
+  // UiScrollable gives up after 30 swipes, short of later screens. Far away
+  // a fling; near, swipes that end with a move in place, since a pause before
+  // lifting doesn't stop a fling.
   async function scrollTo(screen: string) {
     await driver.$(byId("back")).waitForExist({ reverse: true })
     const { width, height } = await driver.getWindowSize()
