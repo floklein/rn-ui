@@ -118,11 +118,6 @@ const named = (label: string) =>
     ? `~${label}`
     : `android=new UiSelector().descriptionMatches("\\Q${label}\\E(, .*)?")`
 
-// UiAutomator only finds what's on screen, so a screen low in the list is
-// scrolled to first.
-const scrolledTo = (id: string) =>
-  `android=new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(new UiSelector().resourceId("${id}"))`
-
 function attributes(tag: string) {
   return Object.fromEntries(
     [...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, name, value]) => [
@@ -281,6 +276,30 @@ function parseTree(source: string) {
  */
 function useDevice(name: string) {
   let driver: WebdriverIO.Browser
+  // UiAutomator only finds what's on screen, and UiScrollable gives up after
+  // 30 swipes, short of the playground's later screens. A pause before lifting
+  // doesn't stop a fling; a last move in place does.
+  async function scrollTo(item: ReturnType<WebdriverIO.Browser["$"]>) {
+    await driver.$("android=new UiSelector().scrollable(true)").waitForExist()
+    const { width, height } = await driver.getWindowSize()
+    const x = Math.round(width / 2)
+    for (let swipe = 0; swipe < 80; swipe++) {
+      if (await item.isExisting()) {
+        const { y } = await item.getLocation()
+        if (y + (await item.getSize()).height <= height * 0.95) {
+          return
+        }
+      }
+      await driver
+        .action("pointer", { parameters: { pointerType: "touch" } })
+        .move({ x, y: Math.round(height * 0.8) })
+        .down()
+        .move({ duration: 400, x, y: Math.round(height * 0.2) })
+        .move({ duration: 300, x, y: Math.round(height * 0.2) })
+        .up()
+        .perform()
+    }
+  }
   const device = {
     platform,
     get driver() {
@@ -438,9 +457,10 @@ function useDevice(name: string) {
       if (await driver.$(byId("back")).isExisting()) {
         await driver.$(byId("back")).click()
       }
-      const item = driver.$(
-        platform === "ios" ? byId(screen) : scrolledTo(screen)
-      )
+      const item = driver.$(byId(screen))
+      if (platform === "android") {
+        await scrollTo(item)
+      }
       await item.waitForExist({ timeout: 20_000 })
       await item.click()
       await driver.$(byId("back")).waitForExist({ timeout: 5000 })

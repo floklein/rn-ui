@@ -89,6 +89,16 @@ test("dragging the drawer toward its edge dismisses it with the swipe reason", a
   await expectText("notes-readout", /^closed by swipe$/)
 })
 
+test("a drag that starts on the backdrop doesn't move the drawer", async () => {
+  await openNotes()
+  const sheet = await device.rect("notes")
+  const x = sheet.x + sheet.width / 2
+  const y = sheet.y - points(60)
+  await device.drag({ x, y }, { x, y: y + points(450) }, 300, 50)
+  await pause(800)
+  assert.doesNotMatch(await text("notes-readout"), /swipe/)
+})
+
 test("over the list at its top, pushing up scrolls the list and the drawer stays", async () => {
   await openNotes()
   const before = await device.rect("notes")
@@ -179,7 +189,8 @@ test("a focused field in the drawer stays above the keyboard, and the drawer com
   if (device.platform === "ios") {
     await device.type("\n")
   } else {
-    await device.driver.hideKeyboard()
+    // Appium hides it with Escape, which Android routes to the dialog as Back.
+    await device.driver.pressKeyCode(4)
   }
   await device.driver.waitUntil(
     async () => !(await device.driver.isKeyboardShown())
