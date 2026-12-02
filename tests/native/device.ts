@@ -285,7 +285,7 @@ function useDevice(name: string) {
   // 30 swipes, short of the playground's later screens. A pause before lifting
   // doesn't stop a fling; a last move in place does.
   async function scrollTo(item: ReturnType<WebdriverIO.Browser["$"]>) {
-    await driver.$("android=new UiSelector().scrollable(true)").waitForExist()
+    await driver.$(byId("back")).waitForExist({ reverse: true })
     const { width, height } = await driver.getWindowSize()
     const x = Math.round(width / 2)
     for (let swipe = 0; swipe < 80; swipe++) {
