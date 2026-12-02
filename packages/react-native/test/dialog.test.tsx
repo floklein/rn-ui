@@ -519,8 +519,11 @@ describe("the adapter's contexts inside the Modal", () => {
     const carriedMade = sources.match(
       /carry\([^,]+,\s*React\.createContext[<(]/g
     )!
-    // Where a popup renders: a Modal's host replaces it inside the Modal.
-    const hosts = sources.match(/const HostContext = React\.createContext/g)!
+    // Where a popup renders: a Modal's host replaces it inside the Modal. A
+    // popup isn't inside the inert content it opened from.
+    const hosts = sources.match(
+      /const (Host|Inert)Context = React\.createContext/g
+    )!
     expect(carriedMade.length + hosts.length).toBe(made)
   })
 })
