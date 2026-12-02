@@ -164,9 +164,14 @@ test("an autocomplete presented as a sheet lists its suggestions at the bottom, 
   await device.press("open-autocomplete")
   await expectResting("autocomplete")
   await device.press("autocomplete-cherry")
-  await device.expectTree((tree) => {
+  await device.expectTree((tree) =>
     assert.equal(tree.has("autocomplete"), false)
-    assert.equal(tree.get("autocomplete-input")?.value, "cherry")
-  })
+  )
+  // Android reports the field by its combobox role, as a view with no value.
+  const value =
+    device.platform === "ios"
+      ? (await device.node("autocomplete-input")).value
+      : (await device.attributes("autocomplete-input")).text
+  assert.equal(value, "cherry")
   await expectText("autocomplete-readout", /^closed by item-press$/)
 })

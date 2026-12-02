@@ -30,7 +30,15 @@ test("opening another item closes the open one through onExit, settling once don
   await device.press("returns-trigger")
   await expectText("returns-text", "Return within 30 days.")
   const tree = await device.tree()
-  assert.equal(tree.has("shipping-text"), false)
+  // UiAutomator lists every view, so Android shows the exiting text hidden.
+  if (device.platform === "ios") {
+    assert.equal(tree.has("shipping-text"), false)
+  } else {
+    assert.equal(
+      (await device.attributes("shipping-text"))["a11y-important"],
+      "false"
+    )
+  }
   assert.equal(
     tree.get("accordion-completes")?.text,
     "shipping:true returns:true"

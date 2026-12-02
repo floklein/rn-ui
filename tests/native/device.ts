@@ -284,18 +284,22 @@ function useDevice(name: string) {
     const { width, height } = await driver.getWindowSize()
     const x = Math.round(width / 2)
     for (let swipe = 0; swipe < 80; swipe++) {
+      let distance = height * 0.6
       if (await item.isExisting()) {
         const { y } = await item.getLocation()
-        if (y + (await item.getSize()).height <= height * 0.95) {
+        const bottom = y + (await item.getSize()).height
+        if (bottom <= height * 0.95) {
           return
         }
+        distance = bottom - height / 2
       }
+      const from = Math.round(height * 0.8)
       await driver
         .action("pointer", { parameters: { pointerType: "touch" } })
-        .move({ x, y: Math.round(height * 0.8) })
+        .move({ x, y: from })
         .down()
-        .move({ duration: 400, x, y: Math.round(height * 0.2) })
-        .move({ duration: 300, x, y: Math.round(height * 0.2) })
+        .move({ duration: 800, x, y: Math.round(from - distance) })
+        .move({ duration: 300, x, y: Math.round(from - distance) })
         .up()
         .perform()
     }
