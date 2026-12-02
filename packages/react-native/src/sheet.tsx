@@ -77,6 +77,7 @@ function PresentedSheet({
         {backdrop ?? (
           <Pressable
             accessible={false}
+            focusable={false}
             style={[StyleSheet.absoluteFill, { backgroundColor: dim }]}
             onPress={() => layerInput()?.outsidePress()}
           />
