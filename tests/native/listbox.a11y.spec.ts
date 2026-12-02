@@ -34,7 +34,15 @@ test("the platform tree: each option is a button, the chosen one selected, a dis
 test("the group label and the separator: the label is text, the separator hidden", async () => {
   const tree = await device.tree()
   assert.equal(tree.get("multi-group")?.text, "Fruits")
-  assert.equal(tree.has("multi-separator"), false)
+  // UiAutomator lists every view, so Android shows the separator hidden.
+  if (device.platform === "ios") {
+    assert.equal(tree.has("multi-separator"), false)
+  } else {
+    assert.equal(
+      (await device.attributes("multi-separator"))["a11y-important"],
+      "false"
+    )
+  }
 })
 
 test("no audit issues", async () => {
