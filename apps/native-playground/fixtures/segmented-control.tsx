@@ -6,7 +6,7 @@ import {
   SegmentedControlItem,
   type SegmentedControlItemState,
 } from "@ui-sdk/react-native/segmented-control"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Pressable, StyleSheet, Text, View } from "react-native"
 
 const itemStyle = (state: SegmentedControlItemState) => [
@@ -45,9 +45,26 @@ function Item({
   )
 }
 
+// Android's UiAutomator leaves out a view drawn outside its parent's box.
+function ReportBox({
+  state,
+  onBox,
+}: {
+  state: SegmentedControlIndicatorState
+  onBox: (box: string) => void
+}) {
+  const box =
+    state.indicatorWidth === undefined
+      ? "unmeasured"
+      : `${Math.round(state.indicatorLeft ?? 0)},${Math.round(state.indicatorWidth)}`
+  useEffect(() => onBox(box), [box, onBox])
+  return null
+}
+
 function Fixture() {
   const [controller] = useState(() => createSegmentedControlController())
   const [lastChange, setLastChange] = useState("none")
+  const [box, setBox] = useState("unmeasured")
 
   return (
     <View style={styles.fixture}>
@@ -58,22 +75,19 @@ function Fixture() {
         onValueChange={(value, details) =>
           setLastChange(`${value}:${details.reason}:${details.source}`)
         }
-        style={[styles.control, styles.measured]}
+        style={styles.control}
       >
         <SegmentedControlIndicator style={indicatorStyle}>
-          {(state) => (
-            <Text testID="indicator-box" style={styles.box}>
-              {state.indicatorWidth === undefined
-                ? "unmeasured"
-                : `${Math.round(state.indicatorLeft ?? 0)},${Math.round(state.indicatorWidth)}`}
-            </Text>
-          )}
+          {(state) => <ReportBox state={state} onBox={setBox} />}
         </SegmentedControlIndicator>
         <Item value="list" label="List" />
         <Item value="grid" label="Grid" />
         <Item value="board" label="Board" />
         <Item value="table" label="Table" disabled />
       </SegmentedControl>
+      <Text testID="indicator-box" style={styles.box}>
+        {box}
+      </Text>
       <SegmentedControl
         aria-label="Size"
         defaultValue="small"
@@ -115,7 +129,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: "#f4f4f5",
   },
-  measured: { marginBottom: 24 },
   item: { paddingHorizontal: 14, paddingVertical: 8 },
   disabled: { opacity: 0.5 },
   indicator: {
@@ -125,7 +138,7 @@ const styles = StyleSheet.create({
     borderColor: "#18181b",
     backgroundColor: "#ffffff",
   },
-  box: { position: "absolute", top: "100%", marginTop: 8, fontSize: 12 },
+  box: { fontSize: 12 },
   action: {
     alignSelf: "flex-start",
     padding: 8,

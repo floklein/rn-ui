@@ -94,7 +94,9 @@ test("holding a step button repeats until it lifts", async () => {
 test("a drag across the scrub area steps the value, and commits once on lift", async () => {
   const box = await device.rect("amount-scrub")
   const y = box.y + box.height / 2
-  await device.drag({ x: box.x + 10, y }, { x: box.x + 90, y })
+  // Clear of the screen's edge, where Android's back gesture starts.
+  const x = box.x + box.width / 4
+  await device.drag({ x, y }, { x: x + 80, y })
   await device.expectTree((tree) => {
     assert.ok(Number(tree.get("amount-control")?.value) > 0)
     assert.match(tree.get("changes")?.text ?? "", /commit:\d+:scrub/)

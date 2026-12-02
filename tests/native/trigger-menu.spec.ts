@@ -12,8 +12,12 @@ const expectText = (id: string, text: string) =>
 const expectShown = (id: string, shown: boolean) =>
   device.expectTree((tree) => assert.equal(tree.has(id), shown))
 
-const expectValue = (id: string, value: string) =>
-  device.expectTree((tree) => assert.equal(tree.get(id)?.value ?? "", value))
+const expectValue = (id: string, value: string | RegExp) =>
+  device.expectTree((tree) =>
+    typeof value === "string"
+      ? assert.equal(tree.get(id)?.value ?? "", value)
+      : assert.match(tree.get(id)?.value ?? "", value)
+  )
 
 let density: number | undefined
 async function scale() {
@@ -82,9 +86,10 @@ test("pressing a suggestion writes it in and closes the list, and typing goes on
   await typeIn("hi @")
   await device.press("item-ines")
   await expectShown("content", false)
-  await expectValue("input", "hi @Ines Moreau ")
+  // Android's keyboard capitalizes the first letter.
+  await expectValue("input", /^hi @Ines Moreau $/i)
   await device.type("!")
-  await expectValue("input", "hi @Ines Moreau !")
+  await expectValue("input", /^hi @Ines Moreau !$/i)
   await expectText("changes", "true:input-change chose:ines false:item-press")
 })
 
