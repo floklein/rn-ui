@@ -593,6 +593,40 @@ describe("with the sheet entry", () => {
     expect(focus).toHaveBeenCalledTimes(1)
   })
 
+  test("an autocomplete that opens on focus stays closed when its field takes focus back after the sheet", async () => {
+    const field = createRef<TextInputInstance>()
+    await render(
+      <OverlayHost>
+        <Autocomplete presentation="sheet" openOnFocus>
+          <AutocompleteInput ref={field} testID="input" aria-label="Fruit" />
+          <AutocompleteContent testID="content">
+            <AutocompleteItem value="Cherry">
+              <Text>Cherry</Text>
+            </AutocompleteItem>
+          </AutocompleteContent>
+        </Autocomplete>
+      </OverlayHost>
+    )
+    const focus = field.current!.focus as jest.Mock
+    focus.mockImplementation(() =>
+      screen.getByTestId("input").props.onFocus?.({ nativeEvent: {} })
+    )
+    try {
+      await fireEvent(screen.getByTestId("input"), "focus")
+      await layOut(200)
+      expect(within(screen.getByTestId("input"), "content")).toBe(true)
+      await fireEvent.press(
+        screen.getByRole("button", {
+          name: "Cherry",
+          includeHiddenElements: true,
+        })
+      )
+      expect(within(screen.getByTestId("input"), "content")).toBe(false)
+    } finally {
+      focus.mockReset()
+    }
+  })
+
   test("a combobox's input moves into the sheet's header without taking focus when the trigger opens it", async () => {
     const field = createRef<TextInputInstance>()
     await render(

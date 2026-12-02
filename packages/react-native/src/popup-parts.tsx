@@ -100,6 +100,7 @@ function useSheetInput(handle: PopupHandle) {
   )
   const [focus] = React.useState(() => ({
     held: false,
+    restoring: false,
     view: null as { focus: () => void } | null,
   }))
   const at = React.useRef(inHeader)
@@ -108,7 +109,10 @@ function useSheetInput(handle: PopupHandle) {
       at.current = inHeader
       // The header renders the moved input in a commit after this one.
       if (focus.held) {
-        queueMicrotask(() => focus.view?.focus())
+        queueMicrotask(() => {
+          focus.restoring = !!focus.view
+          focus.view?.focus()
+        })
       }
     }
   })
@@ -124,7 +128,13 @@ function useSheetInput(handle: PopupHandle) {
     onFocus: () => void (focus.held = true),
     onBlur: () => void (focus.held = false),
   }))
-  return { inHeader, props }
+  // Focus coming back after the move isn't a person focusing the input.
+  const restored = () => {
+    const was = focus.restoring
+    focus.restoring = false
+    return was
+  }
+  return { inHeader, props, restored }
 }
 
 function SheetInput({

@@ -279,7 +279,11 @@ function AutocompleteInput(
         },
         onFocus() {
           handle.api.internal.store.set({ focusInList: false })
-          if (handle.api.internal.options().openOnFocus && !handle.state.open) {
+          if (
+            !sheet.restored() &&
+            handle.api.internal.options().openOnFocus &&
+            !handle.state.open
+          ) {
             handle.api.internal.show({
               by: "keyboard",
               reason: "trigger-focus",
