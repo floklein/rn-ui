@@ -826,6 +826,15 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
               : {}),
           }
         : {}
+    // A Pressable sends a state, so Android describes one the app made no
+    // element by its children's text, a TalkBack stop that repeats them.
+    const ignored =
+      Platform.OS === "android" &&
+      pressable &&
+      own.accessible === false &&
+      own.importantForAccessibility === undefined
+        ? { importantForAccessibility: "no" as const }
+        : {}
     const { role } = merged
     // Fabric flattens a view with only a role or a label, and Android then
     // orders keyboard Tab by its children's edges across the whole screen.
@@ -855,6 +864,7 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
         container,
         label,
         own,
+        ignored,
         inert ? { accessible: false, focusable: false } : {},
         { ref: viewRef(part, behaviors.get(owner.instance)) },
         host === TextInput ? { ref: textInputRef } : {},
