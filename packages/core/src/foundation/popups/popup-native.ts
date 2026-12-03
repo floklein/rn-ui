@@ -143,11 +143,13 @@ function popupNative<Api extends PopupParts>({
       }
 
       // The chain starts at the trigger: what had focus before can't be known.
+      // A popup that keeps focus in its field hands it back itself.
       function focusBack(order: number) {
         const mode = internal.popup.closeFocus()
         if (
           !entered ||
           !mode ||
+          internal.rules?.returnFocus === false ||
           internal.contentProps().finalFocus === "none"
         ) {
           return

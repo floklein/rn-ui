@@ -11,7 +11,10 @@ import {
 } from "../src/components/autocomplete/autocomplete-native"
 import { withSource } from "../src/foundation/kernel/details"
 import { keep } from "../src/foundation/kernel/keep"
-import { setNativeHost } from "../src/foundation/kernel/native-host"
+import {
+  type NativeInput,
+  setNativeHost,
+} from "../src/foundation/kernel/native-host"
 import type { Part } from "../src/foundation/kernel/primitive-types"
 import { press } from "../src/renderer"
 
@@ -50,6 +53,7 @@ function host() {
   const focused: Part[] = []
   const rendered: Part[] = []
   const announced: string[] = []
+  let input: NativeInput | undefined
   setNativeHost({
     focus: (part) => focused.push(part),
     field: vi.fn(),
@@ -60,20 +64,23 @@ function host() {
     box: vi.fn(),
     follow: vi.fn(),
     adjustable: vi.fn(),
-    listen: () => () => {},
+    listen: (given) => {
+      input = given
+      return () => {}
+    },
     seen: () => undefined,
     scrollNear: vi.fn(),
     screenReader: () => () => {},
     reducedMotion: () => () => {},
   })
-  return { focused, rendered, announced }
+  return { focused, rendered, announced, back: () => input?.back() }
 }
 
 const fruits = ["Apple", "Banana", "Cherry"]
 
 // Mounts the parts a native adapter would: the label, field and trigger at
 // once, and the content with its suggestions while it's mounted.
-function mount(options: AutocompleteOptions = {}) {
+function mount(options: AutocompleteOptions = {}, { later = false } = {}) {
   const instance = autocomplete({ id: "a", ...options })
   keep(instance)
   const rendered: Part[] = []
@@ -104,7 +111,8 @@ function mount(options: AutocompleteOptions = {}) {
       cleanups = []
     }
   }
-  instance.subscribe(render)
+  // An adapter mounts the content in a render after the list opens.
+  instance.subscribe(later ? () => queueMicrotask(render) : render)
   render()
   unmounts.push(() => cleanups.forEach((cleanup) => cleanup?.()))
   return { instance, ...always, parts }
@@ -175,6 +183,17 @@ test("a screen reader's press on the trigger moves focus to the first suggestion
   expect(instance.get().open).toBe(true)
   expect(instance.get().focusInList).toBe(true)
   expect(slots(focused)).toEqual(["Apple"])
+})
+
+test("a screen reader's press on the trigger moves focus into suggestions that mount after they open, and Back hands it to the field", async () => {
+  const { focused, back } = host()
+  const { instance, trigger } = mount({}, { later: true })
+  pressAutocompleteTrigger(trigger, "virtual")
+  await Promise.resolve()
+  expect(slots(focused)).toEqual(["Apple"])
+  back()
+  expect(instance.get().open).toBe(false)
+  expect(slots(focused)).toEqual(["Apple", "input"])
 })
 
 test("a touch on the trigger opens the suggestions and leaves focus alone", () => {

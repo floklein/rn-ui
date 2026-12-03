@@ -27,8 +27,9 @@ import { chipsThatFit } from "./combobox-chips"
 
 // A screen reader's press on the trigger moves focus into the list, as a
 // touch screen reader's tap does on the web. Opening sets the highlight
-// without announcing it, since focus moving says it.
-let intoList = false
+// without announcing it, since focus moving says it. The list mounts a
+// render after it opens, so the press is kept until it focuses.
+const intoList = new WeakSet<ComboboxApi>()
 let opening = false
 
 // `any`: Combobox's api keeps its own internals, the popup's under `popupCore`.
@@ -37,7 +38,7 @@ const popup: NativeBehavior<ComboboxApi> = popupNative<any>({
     const { store } = api.internal
     opening = true
     try {
-      if (intoList) {
+      if (intoList.delete(api)) {
         store.set({ focusInList: true })
       }
       api.internal.initialFocus()
@@ -102,14 +103,15 @@ function pressComboboxTrigger(
     if (store.get().open) {
       return api.internal.hide({ reason: "trigger-press" })
     }
-    intoList = source === "virtual"
-    try {
-      api.internal.show({
-        by: openerBySource[source] ?? "imperative",
-        reason: "trigger-press",
-      })
-    } finally {
-      intoList = false
+    if (source === "virtual") {
+      intoList.add(api)
+    }
+    api.internal.show({
+      by: openerBySource[source] ?? "imperative",
+      reason: "trigger-press",
+    })
+    if (!store.get().open) {
+      intoList.delete(api)
     }
   })
 }
@@ -155,15 +157,22 @@ const comboboxNative: NativeBehavior<ComboboxApi> = {
     const { store, api } = part
     // A screen reader in the list, choosing or escaping, goes back to the input.
     let open = store.get().open
+    let inList = false
     const unwatch = store.subscribe(() => {
       if (store.get().open === open) {
+        inList ||= store.get().focusInList
         return
       }
       open = store.get().open
       const input = partIn(api.internal.popupCore, "input")
-      if (!open && input && resolveSource("item-press") === "virtual") {
+      if (
+        !open &&
+        input &&
+        (inList || resolveSource("item-press") === "virtual")
+      ) {
         nativeHost()?.focus(input)
       }
+      inList = false
     })
     const unannounce = announceHighlight(store, api.internal.listbox, {
       virtual: () => !store.get().focusInList,

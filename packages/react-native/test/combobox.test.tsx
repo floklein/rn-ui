@@ -7,7 +7,14 @@ import {
   screen,
 } from "@testing-library/react-native"
 import { createRef } from "react"
-import { type HostInstance, Platform, Text, View } from "react-native"
+import {
+  AccessibilityInfo,
+  DeviceEventEmitter,
+  type HostInstance,
+  Platform,
+  Text,
+  View,
+} from "react-native"
 import {
   Combobox,
   ComboboxChip,
@@ -30,6 +37,13 @@ import { OverlayHost } from "../src/overlays"
 import { checkCreation, checkDirection, checkPattern } from "../src/testing"
 
 const os = Platform.OS as "ios" | "android"
+
+// Taken before the first test's mocks are cleared.
+const screenReader = jest
+  .mocked(AccessibilityInfo.addEventListener)
+  .mock.calls.find(([event]) => event === "screenReaderChanged")![1] as (
+  on: boolean
+) => void
 
 type Rect = [x: number, y: number, width: number, height: number]
 
@@ -272,6 +286,33 @@ test("removing a chip sends focus back to the input", async () => {
       expect.objectContaining({ slot: "input" })
     )
   } finally {
+    setNativeHost(host)
+  }
+})
+
+test("a screen reader in the list goes back to the input when Back closes it", async () => {
+  if (Platform.OS !== "android") {
+    return
+  }
+  const host = nativeHost()!
+  const focus = jest.fn(host.focus)
+  setNativeHost({ ...host, focus })
+  try {
+    await render(<Fruit />)
+    await act(() => screenReader(true))
+    await fireEvent.press(screen.getByTestId("trigger"))
+    expect(focus).toHaveBeenLastCalledWith(
+      expect.objectContaining({ slot: "item" })
+    )
+    await act(() => {
+      DeviceEventEmitter.emit("hardwareBackPress")
+    })
+    expect(screen.queryByTestId("content")).toBeNull()
+    expect(focus).toHaveBeenLastCalledWith(
+      expect.objectContaining({ slot: "input" })
+    )
+  } finally {
+    await act(() => screenReader(false))
     setNativeHost(host)
   }
 })
