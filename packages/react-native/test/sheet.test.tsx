@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native"
 import { createRef } from "react"
 import {
+  AccessibilityInfo,
   Animated,
   DeviceEventEmitter,
   Dimensions,
@@ -61,6 +62,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../src/select"
+
+// Taken before the first test's mocks are cleared.
+const screenReader = jest
+  .mocked(AccessibilityInfo.addEventListener)
+  .mock.calls.find(([event]) => event === "screenReaderChanged")![1] as (
+  on: boolean
+) => void
 
 // Gesture Handler's state calls go to its native module, which Jest lacks.
 Object.assign(globalThis, { _setGestureStateAsync: () => {} })
@@ -450,6 +458,33 @@ describe("with the sheet entry", () => {
     )
     await settled()
     expect(covering()).toBe(false)
+  })
+
+  test("a screen reader's press on a sheet's trigger focuses its item", async () => {
+    const sent = jest.mocked(AccessibilityInfo.sendAccessibilityEvent)
+    sent.mockClear()
+    await render(
+      <OverlayHost>
+        <Combobox presentation="sheet">
+          <ComboboxInput aria-label="Fruit" />
+          <ComboboxTrigger testID="trigger" aria-label="Show fruit" />
+          <ComboboxContent testID="content">
+            <ComboboxItem value="Apple">
+              <Text>Apple</Text>
+            </ComboboxItem>
+          </ComboboxContent>
+        </Combobox>
+      </OverlayHost>
+    )
+    await act(() => screenReader(true))
+    try {
+      await fireEvent.press(screen.getByTestId("trigger"))
+      await layOut()
+      await act(() => new Promise(requestAnimationFrame))
+      expect(sent).toHaveBeenCalledWith(expect.anything(), "focus")
+    } finally {
+      await act(() => screenReader(false))
+    }
   })
 
   test("a closed non-modal popup keeps its keepMounted content", async () => {

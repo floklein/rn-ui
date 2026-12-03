@@ -41,8 +41,8 @@ type Placement = {
 
 const placements = new WeakMap<object, Placement>()
 
-// Popup contents mounted but not shown yet: one stays transparent until a
-// render places it, and TalkBack drops a focus request on a view it can't see.
+// Open popups not placed yet: their content stays transparent until a render
+// places it, and TalkBack drops a focus request on a view it can't see.
 const hidden = new Set<Placement>()
 
 /** Runs `focus` once the hidden popup content of `part`'s component shows. Returns false, running nothing, when it has none. */
@@ -60,29 +60,15 @@ function focusWhenPlaced(part: Part, focus: () => void) {
 function placementOf(api: object) {
   let placement = placements.get(api)
   if (!placement) {
-    let content: HostInstance | null = null
-    const created: Placement = {
+    placement = {
       placed: undefined,
-      content: {
-        get current() {
-          return content
-        },
-        set current(view) {
-          content = view
-          if (view) {
-            hidden.add(created)
-          } else {
-            hidden.delete(created)
-            created.pendingFocus = undefined
-          }
-        },
-      },
+      content: { current: null },
       arrow: { current: null },
       wake: () => {},
       listeners: new Set(),
       pendingFocus: undefined,
     }
-    placements.set(api, (placement = created))
+    placements.set(api, placement)
   }
   return placement
 }
@@ -161,6 +147,7 @@ function usePlacement(
     if (!open) {
       return
     }
+    hidden.add(placement)
     let last = ""
     function check() {
       const origin = host?.view.current
@@ -248,6 +235,8 @@ function usePlacement(
       dimensions.remove()
       placement.wake = () => {}
       placement.placed = undefined
+      hidden.delete(placement)
+      placement.pendingFocus = undefined
     }
   }, [api, host, placement, borderKey, open, anchors])
   React.useLayoutEffect(() => placement.wake())
