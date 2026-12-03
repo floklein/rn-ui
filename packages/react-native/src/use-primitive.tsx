@@ -835,6 +835,12 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
       own.importantForAccessibility === undefined
         ? { importantForAccessibility: "no" as const }
         : {}
+    // TalkBack reads a filled field's text in place of its label, and then
+    // the view it's labelled by: "Porto. Edit box for City".
+    const labelView =
+      Platform.OS === "android" && host === TextInput && labelledBy.length === 1
+        ? { accessibilityLabelledBy: labelledBy[0] }
+        : {}
     const { role } = merged
     // Fabric flattens a view with only a role or a label, and Android then
     // orders keyboard Tab by its children's edges across the whole screen.
@@ -863,6 +869,7 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
         disabled ? { disabled } : {},
         container,
         label,
+        labelView,
         own,
         ignored,
         inert ? { accessible: false, focusable: false } : {},
