@@ -250,7 +250,7 @@ const rows: [Record<string, string | undefined>, object, object][] = [
     {
       accessibilityRole: "progressbar",
       collapsable: false,
-      accessibilityValue: { min: 0, max: 100, text: "" },
+      accessibilityValue: { min: 0, max: 100, text: null },
     },
   ],
   [

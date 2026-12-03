@@ -19,7 +19,10 @@ type NativeProps = {
   focusable?: boolean
   accessibilityRole?: AccessibilityRole
   accessibilityState?: AccessibilityState
-  accessibilityValue?: AccessibilityValue
+  // `text: null` makes Android rewrite its description without a value text.
+  accessibilityValue?: Omit<AccessibilityValue, "text"> & {
+    text?: string | null
+  }
   accessibilityActions?: AccessibilityActionInfo[]
   accessibilityLabel?: string
   accessibilityHint?: string
@@ -117,7 +120,12 @@ function toNativeProps(
 ) {
   const props: NativeProps = {}
   const state: AccessibilityState = {}
-  const value: { min?: number; max?: number; now?: number; text?: string } = {}
+  const value: {
+    min?: number
+    max?: number
+    now?: number
+    text?: string | null
+  } = {}
   // A browser keeps a focusable element's role over `presentation`.
   const given =
     attrs.role === undefined || (pressable && roles[attrs.role] === "none")
@@ -229,9 +237,10 @@ function toNativeProps(
     }
   }
   // Android writes the value's text into the description and rewrites it only
-  // from a value that has one, so a bar turning indeterminate sends it empty.
+  // from a value that has one, so a bar turning indeterminate sends it null:
+  // an empty one would still join the label ("Connecting, ").
   if (os === "android" && role === "progressbar" && "aria-valuetext" in attrs) {
-    value.text ??= ""
+    value.text ??= null
   }
   if (splitter) {
     props.accessible = true
