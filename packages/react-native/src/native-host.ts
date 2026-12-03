@@ -15,6 +15,7 @@ import {
   type HostInstance,
   I18nManager,
 } from "react-native"
+import { focusWhenPlaced } from "./placement"
 
 const views: WeakMap<Part, HostInstance> = new WeakMap()
 const textInputs: WeakSet<HostInstance> = new WeakSet()
@@ -150,7 +151,10 @@ setNativeHost({
       if (textInputs.has(view)) {
         view.focus()
       }
-      AccessibilityInfo.sendAccessibilityEvent(view, "focus")
+      const focus = () =>
+        AccessibilityInfo.sendAccessibilityEvent(view, "focus")
+      // A popup's content attaches its view later in the commit that mounts it.
+      queueMicrotask(() => focusWhenPlaced(part, focus) || focus())
     }
   },
   field: (part) => fields.get(part.api),

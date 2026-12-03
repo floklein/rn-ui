@@ -907,6 +907,9 @@ function ComboboxChip<T = string>({
         { id: key, value } as never,
         mergeProps(
           {
+            // One TalkBack stop that reads its label alone, not again with
+            // its text, beside its remove button; `accessible` would add a Tab stop.
+            screenReaderFocusable: Platform.OS === "android" || undefined,
             onLayout(event: LayoutChangeEvent) {
               const { width } = event.nativeEvent.layout
               // A collapsed chip reports nothing, and keeps the width it had.

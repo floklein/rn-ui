@@ -1,6 +1,11 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native"
 import { createRef } from "react"
-import { AccessibilityInfo, Text, type TextInputInstance } from "react-native"
+import {
+  AccessibilityInfo,
+  Platform,
+  Text,
+  type TextInputInstance,
+} from "react-native"
 import {
   createInputController,
   Input,
@@ -170,6 +175,18 @@ describe("InputGroup", () => {
     await fireEvent.press(screen.getByText("https://"))
     expect(ref.current!.focus).toHaveBeenCalledTimes(1)
     expect(screen.getByTestId("group").props.accessible).toBe(false)
+  })
+
+  test("TalkBack skips it, so it doesn't read its text before the text itself", async () => {
+    await render(
+      <InputGroup testID="group">
+        <Text>Find</Text>
+        <Input aria-label="Search" />
+      </InputGroup>
+    )
+    expect(screen.getByTestId("group").props.importantForAccessibility).toBe(
+      Platform.OS === "android" ? "no" : undefined
+    )
   })
 
   test("its state follows the field's", async () => {

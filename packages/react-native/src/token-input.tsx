@@ -7,6 +7,7 @@ import {
   type TokenInputOptions,
   type TokenInputTokenState,
 } from "@ui-sdk/core/token-input"
+import { withSource } from "@ui-sdk/core/renderer"
 import * as React from "react"
 import {
   type AccessibilityActionEvent,
@@ -28,6 +29,7 @@ import {
   type PrimitiveHandle,
   useHandle,
   usePart,
+  usePressedPart,
   usePrimitive,
 } from "./use-primitive"
 
@@ -174,7 +176,7 @@ function TokenInputToken(props: PartProps<typeof View, TokenInputTokenState>) {
     .find((each) => each.id === id)
   const remove = (event: AccessibilityActionEvent) => {
     if (event.nativeEvent.actionName === "remove") {
-      nativeTokenInput(api, platform).remove(id)
+      withSource("virtual", () => nativeTokenInput(api, platform).remove(id))
     }
   }
   return usePart(
@@ -206,7 +208,8 @@ function TokenInputToken(props: PartProps<typeof View, TokenInputTokenState>) {
  */
 function TokenInputTokenRemove(props: PartProps<typeof Pressable>) {
   const id = useTokenId("TokenInputTokenRemove")
-  return usePart(
+  const { api } = useHandle(tokenInput)
+  return usePressedPart(
     tokenInput,
     "token-remove",
     { id, token: id },
@@ -214,7 +217,8 @@ function TokenInputTokenRemove(props: PartProps<typeof Pressable>) {
       { accessible: false, focusable: false },
       props as Record<string, unknown>
     ),
-    Pressable
+    Pressable,
+    () => () => nativeTokenInput(api, platform).remove(id)
   )
 }
 

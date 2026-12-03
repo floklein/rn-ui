@@ -29,7 +29,7 @@ test("the platform tree reads each bar as one element, its value text hidden", a
     )
     assert.equal(
       (await device.attributes("connecting"))["content-desc"],
-      "Connecting, "
+      "Connecting"
     )
   }
 })

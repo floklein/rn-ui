@@ -1,6 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native"
 import { createRef } from "react"
-import { Platform, Text, TextInput, type TextInputInstance } from "react-native"
+import {
+  AccessibilityInfo,
+  Platform,
+  Text,
+  TextInput,
+  type TextInputInstance,
+} from "react-native"
 import { Field, FieldLabel, FieldSet } from "../src/field"
 import {
   createNumberInputController,
@@ -170,6 +176,21 @@ describe("NumberInput", () => {
     await fireEvent(increment(), "pressOut")
     await fireEvent.press(increment())
     expect(field().props.value).toBe("3")
+  })
+
+  test("a screen reader's activation of a step button announces the new value, which a touch shows", async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+      .mockImplementation(() => {})
+    await render(<Amount defaultValue={1200} />)
+    await fireEvent.press(increment())
+    expect(field().props.value).toBe("1,201")
+    expect(announce.mock.calls).toEqual([["1,201", { queue: true }]])
+    await fireEvent(decrement(), "pressIn")
+    await fireEvent.press(decrement())
+    await fireEvent(decrement(), "pressOut")
+    expect(announce).toHaveBeenCalledTimes(1)
+    announce.mockRestore()
   })
 
   test("a held step button repeats from the touch until it lifts", async () => {

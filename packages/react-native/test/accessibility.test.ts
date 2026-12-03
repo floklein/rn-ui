@@ -250,7 +250,7 @@ const rows: [Record<string, string | undefined>, object, object][] = [
     {
       accessibilityRole: "progressbar",
       collapsable: false,
-      accessibilityValue: { min: 0, max: 100, text: "" },
+      accessibilityValue: { min: 0, max: 100, text: null },
     },
   ],
   [
@@ -268,9 +268,6 @@ const rows: [Record<string, string | undefined>, object, object][] = [
   ],
   [{ "aria-modal": "true" }, { accessibilityViewIsModal: true }, {}],
   [{ "aria-modal": "false" }, {}, {}],
-  [{ "aria-live": "polite" }, {}, { accessibilityLiveRegion: "polite" }],
-  [{ "aria-live": "assertive" }, {}, { accessibilityLiveRegion: "assertive" }],
-  [{ "aria-live": "off" }, {}, { accessibilityLiveRegion: "none" }],
   [{ tabindex: "-1" }, {}, {}],
   [{ tabindex: "0" }, {}, {}],
   [{ "data-slot": "switch", "data-checked": "" }, {}, {}],
@@ -296,6 +293,11 @@ const rows: [Record<string, string | undefined>, object, object][] = [
     { inputMode: "numeric" },
     { inputMode: "numeric" },
   ],
+  [
+    { role: "region", "aria-label": "Notifications" },
+    { accessibilityLabel: "Notifications" },
+    { accessibilityLabel: "Notifications", importantForAccessibility: "no" },
+  ],
 ]
 
 // What has no React Native counterpart. `aria-labelledby` and
@@ -317,6 +319,7 @@ const dropped = [
   "aria-keyshortcuts",
   "aria-labelledby",
   "aria-level",
+  "aria-live",
   "aria-multiline",
   "aria-multiselectable",
   "aria-orientation",
@@ -410,26 +413,27 @@ describe.each<OS>(["ios", "android"])("the translation on %s", (os) => {
     expect(toNativeProps({ [name]: "x" }, os)).toEqual({})
   })
 
-  test.each(Object.entries(roles).filter(([role]) => role !== "tablist"))(
-    "role %s becomes %s",
-    (role, native) => {
-      expect(toNativeProps({ role }, os)).toEqual(
-        native
-          ? {
-              accessibilityRole: native,
-              ...((native === "image" || native === "progressbar") &&
-                (os === "ios" ? { accessible: true } : { collapsable: false })),
-              ...(native === "adjustable" && {
-                accessibilityActions: [
-                  { name: "increment" },
-                  { name: "decrement" },
-                ],
-              }),
-            }
-          : {}
-      )
-    }
-  )
+  test.each(
+    Object.entries(roles).filter(
+      ([role]) => role !== "tablist" && role !== "region"
+    )
+  )("role %s becomes %s", (role, native) => {
+    expect(toNativeProps({ role }, os)).toEqual(
+      native
+        ? {
+            accessibilityRole: native,
+            ...((native === "image" || native === "progressbar") &&
+              (os === "ios" ? { accessible: true } : { collapsable: false })),
+            ...(native === "adjustable" && {
+              accessibilityActions: [
+                { name: "increment" },
+                { name: "decrement" },
+              ],
+            }),
+          }
+        : {}
+    )
+  })
 
   test("a tab list is a tab bar on iOS and stays a tab list on Android", () => {
     expect(toNativeProps({ role: "tablist" }, os)).toEqual({

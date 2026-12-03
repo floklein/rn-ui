@@ -18,6 +18,7 @@ import {
 import { withSource } from "../src/foundation/kernel/details"
 import { keep } from "../src/foundation/kernel/keep"
 import {
+  type NativeInput,
   type NativeSeen,
   setNativeHost,
 } from "../src/foundation/kernel/native-host"
@@ -59,6 +60,7 @@ function host() {
   const focused: Part[] = []
   const announced: string[] = []
   const rendered: Part[] = []
+  let input: NativeInput | undefined
   setNativeHost({
     focus: (part) => focused.push(part),
     field: vi.fn(),
@@ -69,7 +71,10 @@ function host() {
     box: vi.fn(),
     follow: vi.fn(),
     adjustable: vi.fn(),
-    listen: () => () => {},
+    listen: (given) => {
+      input = given
+      return () => {}
+    },
     seen: (part) =>
       part.slot === "create"
         ? ({ text: "Create “Kiwi”" } as NativeSeen)
@@ -78,7 +83,7 @@ function host() {
     screenReader: () => () => {},
     reducedMotion: () => () => {},
   })
-  return { focused, announced, rendered }
+  return { focused, announced, rendered, back: () => input?.back() }
 }
 
 const fruits = ["Apple", "Banana", "Cherry", "Kumquat"]
@@ -87,7 +92,10 @@ const fruits = ["Apple", "Banana", "Cherry", "Kumquat"]
 // once, and the content with its items, and a create option while it shows.
 function mount(
   options: ComboboxOptions<any, any> = {},
-  { create }: { create?: Record<string, unknown> } = {}
+  {
+    create,
+    later = false,
+  }: { create?: Record<string, unknown>; later?: boolean } = {}
 ) {
   const instance = combobox({ id: "c", ...options })
   keep(instance)
@@ -124,7 +132,8 @@ function mount(
       cleanups = []
     }
   }
-  instance.subscribe(render)
+  // An adapter mounts the content in a render after the list opens.
+  instance.subscribe(later ? () => queueMicrotask(render) : render)
   render()
   unmounts.push(() => cleanups.forEach((cleanup) => cleanup?.()))
   return { instance, ...always, parts }
@@ -360,6 +369,30 @@ test("a screen reader choosing an item goes back to the input", () => {
   withSource("virtual", () => press(parts.Cherry, parts.Cherry.props)!())
   expect(instance.get().value).toBe("Cherry")
   expect(slots(focused)).toEqual(["input"])
+})
+
+test("a screen reader's press on the trigger moves focus into a list that mounts after it opens, and Back hands it to the input", async () => {
+  const { focused, back } = host()
+  const { instance, trigger } = mount(
+    { items: fruits, defaultValue: "Banana" },
+    { later: true }
+  )
+  pressComboboxTrigger(trigger, "virtual")
+  await Promise.resolve()
+  expect(slots(focused)).toEqual(["Banana"])
+  back()
+  expect(instance.get().open).toBe(false)
+  expect(slots(focused)).toEqual(["Banana", "input"])
+})
+
+test("Back from a list a touch opened leaves focus alone", async () => {
+  const { focused, back } = host()
+  const { instance, trigger } = mount({}, { later: true })
+  pressComboboxTrigger(trigger, "touch")
+  await Promise.resolve()
+  back()
+  expect(instance.get().open).toBe(false)
+  expect(focused).toEqual([])
 })
 
 test("the controller's focus and the label's press focus the input", () => {

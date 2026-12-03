@@ -7,7 +7,14 @@ import {
   screen,
 } from "@testing-library/react-native"
 import { createRef } from "react"
-import { type HostInstance, Platform, Text, View } from "react-native"
+import {
+  AccessibilityInfo,
+  DeviceEventEmitter,
+  type HostInstance,
+  Platform,
+  Text,
+  View,
+} from "react-native"
 import {
   Combobox,
   ComboboxChip,
@@ -30,6 +37,13 @@ import { OverlayHost } from "../src/overlays"
 import { checkCreation, checkDirection, checkPattern } from "../src/testing"
 
 const os = Platform.OS as "ios" | "android"
+
+// Taken before the first test's mocks are cleared.
+const screenReader = jest
+  .mocked(AccessibilityInfo.addEventListener)
+  .mock.calls.find(([event]) => event === "screenReaderChanged")![1] as (
+  on: boolean
+) => void
 
 type Rect = [x: number, y: number, width: number, height: number]
 
@@ -226,6 +240,10 @@ test("with multiple, chips show the values and their remove buttons remove them"
     </OverlayHost>
   )
   expect(screen.getByTestId("Apple").props.accessibilityLabel).toBe("Apple")
+  // TalkBack reads the chip once, with its text, and its remove button apart.
+  expect(screen.getByTestId("Apple").props.screenReaderFocusable).toBe(
+    os === "android" || undefined
+  )
   await fireEvent.press(screen.getByLabelText("Remove Apple"))
   expect(onValueChange).toHaveBeenCalledWith(
     ["Cherry"],
@@ -273,6 +291,51 @@ test("removing a chip sends focus back to the input", async () => {
     )
   } finally {
     setNativeHost(host)
+  }
+})
+
+test("a screen reader in the list goes back to the input when Back closes it", async () => {
+  if (Platform.OS !== "android") {
+    return
+  }
+  const host = nativeHost()!
+  const focus = jest.fn(host.focus)
+  setNativeHost({ ...host, focus })
+  try {
+    await render(<Fruit />)
+    await act(() => screenReader(true))
+    await fireEvent.press(screen.getByTestId("trigger"))
+    expect(focus).toHaveBeenLastCalledWith(
+      expect.objectContaining({ slot: "item" })
+    )
+    await act(() => {
+      DeviceEventEmitter.emit("hardwareBackPress")
+    })
+    expect(screen.queryByTestId("content")).toBeNull()
+    expect(focus).toHaveBeenLastCalledWith(
+      expect.objectContaining({ slot: "input" })
+    )
+  } finally {
+    await act(() => screenReader(false))
+    setNativeHost(host)
+  }
+})
+
+test("a screen reader's press on the trigger focuses the item once the list is placed and shown", async () => {
+  const sent = jest.mocked(AccessibilityInfo.sendAccessibilityEvent)
+  jest.useFakeTimers({ doNotFake: ["queueMicrotask"] })
+  try {
+    await render(<Fruit />)
+    await act(() => screenReader(true))
+    await fireEvent.press(screen.getByTestId("trigger"))
+    expect(screen.getByTestId("content")).toHaveStyle({ top: 144 })
+    expect(sent).not.toHaveBeenCalled()
+    await act(() => jest.advanceTimersByTime(16))
+    expect(sent).toHaveBeenCalledTimes(1)
+    expect(sent.mock.lastCall![1]).toBe("focus")
+  } finally {
+    await act(() => screenReader(false))
+    jest.useRealTimers()
   }
 })
 

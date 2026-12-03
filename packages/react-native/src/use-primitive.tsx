@@ -413,8 +413,8 @@ function useMissingNames(
   }, [key, from.component, from.id])
 }
 
-// iOS has no live regions, so a live part's new text is announced, as
-// Android's live region reads it.
+// A live part's new text is announced. iOS has no live regions, and
+// Android's reads its text again as a popup mounts and lays it out.
 function useLiveText(live: string | undefined, text: string | undefined) {
   const last = React.useRef(text)
   React.useEffect(() => {
@@ -422,7 +422,7 @@ function useLiveText(live: string | undefined, text: string | undefined) {
       return
     }
     last.current = text
-    if (Platform.OS === "ios" && text && live && live !== "off") {
+    if (text && live && live !== "off") {
       AccessibilityInfo.announceForAccessibilityWithOptions(text, {
         queue: live === "polite",
       })
@@ -826,6 +826,24 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
               : {}),
           }
         : {}
+    // A Pressable sends a state, so Android describes one the app made no
+    // element by its children's text, a TalkBack stop that repeats them.
+    const ignored =
+      Platform.OS === "android" &&
+      pressable &&
+      own.accessible === false &&
+      own.importantForAccessibility === undefined
+        ? { importantForAccessibility: "no" as const }
+        : {}
+    // TalkBack reads a filled field's text in place of its label, and then
+    // the view it's labelled by: "Porto. Edit box for City".
+    const labelView =
+      Platform.OS === "android" &&
+      host === TextInput &&
+      labelledBy.length === 1 &&
+      own.value
+        ? { accessibilityLabelledBy: labelledBy[0] }
+        : {}
     const { role } = merged
     // Fabric flattens a view with only a role or a label, and Android then
     // orders keyboard Tab by its children's edges across the whole screen.
@@ -854,7 +872,9 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
         disabled ? { disabled } : {},
         container,
         label,
+        labelView,
         own,
+        ignored,
         inert ? { accessible: false, focusable: false } : {},
         { ref: viewRef(part, behaviors.get(owner.instance)) },
         host === TextInput ? { ref: textInputRef } : {},

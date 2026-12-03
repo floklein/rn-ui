@@ -10,7 +10,7 @@ import {
 } from "../src/progress"
 
 const hidden = { includeHiddenElements: true }
-const empty = Platform.OS === "android" ? { text: "" } : {}
+const empty = Platform.OS === "android" ? { text: null } : {}
 
 function Upload({ value }: { value: number | null }) {
   return (
@@ -63,7 +63,7 @@ describe("Progress", () => {
     expect(screen.getByTestId("indicator").props.style).toBeUndefined()
   })
 
-  test("an indeterminate bar has no value to read", async () => {
+  test("an indeterminate bar has no value to read, and Android clears the old one with no text to join its label", async () => {
     await render(<Upload value={null} />)
     expect(screen.getByTestId("progress").props.accessibilityValue).toEqual({
       min: 0,

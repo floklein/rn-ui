@@ -19,14 +19,15 @@ type NativeProps = {
   focusable?: boolean
   accessibilityRole?: AccessibilityRole
   accessibilityState?: AccessibilityState
-  accessibilityValue?: AccessibilityValue
+  accessibilityValue?: Omit<AccessibilityValue, "text"> & {
+    text?: string | null
+  }
   accessibilityActions?: AccessibilityActionInfo[]
   accessibilityLabel?: string
   accessibilityHint?: string
   accessibilityElementsHidden?: boolean
   accessibilityViewIsModal?: boolean
-  accessibilityLiveRegion?: "none" | "polite" | "assertive"
-  importantForAccessibility?: "no-hide-descendants"
+  importantForAccessibility?: "no" | "no-hide-descendants"
   nativeID?: string
   disabled?: boolean
   pointerEvents?: "none"
@@ -117,7 +118,12 @@ function toNativeProps(
 ) {
   const props: NativeProps = {}
   const state: AccessibilityState = {}
-  const value: { min?: number; max?: number; now?: number; text?: string } = {}
+  const value: {
+    min?: number
+    max?: number
+    now?: number
+    text?: string | null
+  } = {}
   // A browser keeps a focusable element's role over `presentation`.
   const given =
     attrs.role === undefined || (pressable && roles[attrs.role] === "none")
@@ -206,10 +212,11 @@ function toNativeProps(
       props.inputMode = given as TextInputProps["inputMode"]
     } else if (name === "spellcheck") {
       props.spellCheck = given === "true"
-    } else if (name === "aria-live" && os === "android") {
-      props.accessibilityLiveRegion =
-        given === "off" ? "none" : (given as "polite")
     }
+  }
+  // TalkBack has no landmarks: a region's label would be a stop of its own.
+  if (os === "android" && attrs.role === "region") {
+    props.importantForAccessibility ??= "no"
   }
   const label = names?.(idsOf(attrs["aria-labelledby"]))
   if (label !== undefined) {
@@ -229,9 +236,10 @@ function toNativeProps(
     }
   }
   // Android writes the value's text into the description and rewrites it only
-  // from a value that has one, so a bar turning indeterminate sends it empty.
+  // from a value that has one, so a bar turning indeterminate sends it null:
+  // an empty one would still join the label ("Connecting, ").
   if (os === "android" && role === "progressbar" && "aria-valuetext" in attrs) {
-    value.text ??= ""
+    value.text ??= null
   }
   if (splitter) {
     props.accessible = true

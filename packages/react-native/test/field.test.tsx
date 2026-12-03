@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native"
 import { createRef, useState } from "react"
 import {
   AccessibilityInfo,
+  Platform,
   Pressable,
   Text,
   type TextInputInstance,
@@ -45,6 +46,23 @@ describe("Field", () => {
     expect(props("email").accessibilityHint).toBe(
       "We never share it. Enter an email."
     )
+  })
+
+  test("on Android a filled text field also points at its label's view, which TalkBack reads after the field's text", async () => {
+    await render(
+      <Field>
+        <FieldLabel testID="label">City</FieldLabel>
+        <Input testID="city" defaultValue="Porto" />
+      </Field>
+    )
+    const label = props("label").nativeID
+    expect(label).toEqual(expect.any(String))
+    expect(props("city").accessibilityLabelledBy).toBe(
+      Platform.OS === "android" ? label : undefined
+    )
+    // Empty, TalkBack reads the label, and would add "for City".
+    await fireEvent.changeText(screen.getByTestId("city"), "")
+    expect(props("city").accessibilityLabelledBy).toBeUndefined()
   })
 
   test("pressing the label starts editing a text field and presses a switch", async () => {

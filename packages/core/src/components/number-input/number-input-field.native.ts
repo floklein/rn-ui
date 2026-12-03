@@ -2,6 +2,7 @@ import { isDrag } from "../../foundation/drag-and-drop/pointer"
 import { isDisabled } from "../../foundation/forms/form"
 import { withSource } from "../../foundation/kernel/details"
 import { changeSource } from "../../foundation/kernel/input-source"
+import { nativeHost } from "../../foundation/kernel/native-host"
 import type { Twin } from "../../foundation/kernel/twin"
 import { isPartialNumber } from "../../foundation/number/parse"
 import { createCorrectedEdit } from "../../foundation/text/corrected-edit"
@@ -95,9 +96,11 @@ function nativeField({
         pressedIn = false
         return
       }
+      // A screen reader's focus stays on the button, so it hears the value.
       if (!isLocked()) {
         stepBy(direction, "step", reasonOf(direction))
         commit()
+        nativeHost()?.announce(store.get().text, "polite")
       }
     },
     setPlatform(platform: "ios" | "android") {

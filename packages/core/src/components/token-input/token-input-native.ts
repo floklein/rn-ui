@@ -1,4 +1,4 @@
-import { withSource } from "../../foundation/kernel/details"
+import { resolveSource, withSource } from "../../foundation/kernel/details"
 import type { TextSelection } from "../../foundation/text/corrected-edit"
 import type { TokenInputApi } from "./token-input-api"
 import { tokensOf, type TokenInputValue } from "./token-input-model"
@@ -140,12 +140,14 @@ function createField(api: TokenInputApi, platform: "ios" | "android") {
       }
       internal.setFocused(focused)
     },
-    /** A screen reader's remove action on a token, in place of its hidden remove button. */
+    /** A press on a token's remove button, or a screen reader's remove action on the token, with the host's source. A screen reader goes on to the field, as the token it was on leaves. */
     remove(id: string) {
-      if (internal.editable()) {
-        withSource("virtual", () =>
-          internal.removeToken(id, { reason: "remove-press" })
-        )
+      if (!internal.editable()) {
+        return
+      }
+      internal.removeToken(id, { reason: "remove-press" })
+      if (resolveSource("remove-press") === "virtual") {
+        api.focus()
       }
     },
     /** Takes the field's return key, as the submit shortcut on the web. */
