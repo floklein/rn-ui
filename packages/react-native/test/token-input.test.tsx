@@ -1,3 +1,4 @@
+import { nativeHost, setNativeHost } from "@ui-sdk/core/native"
 import { act, fireEvent, render, screen } from "@testing-library/react-native"
 import { AccessibilityInfo, Platform, Text, TextInput } from "react-native"
 import { Field, FieldLabel } from "../src/field"
@@ -10,6 +11,13 @@ import {
   TokenInputTokenRemove,
   type TokenInputValue,
 } from "../src/token-input"
+
+// Taken before the first test's mocks are cleared.
+const screenReader = jest
+  .mocked(AccessibilityInfo.addEventListener)
+  .mock.calls.find(([event]) => event === "screenReaderChanged")![1] as (
+  on: boolean
+) => void
 
 const announced = jest.spyOn(
   AccessibilityInfo,
@@ -269,6 +277,49 @@ describe("TokenInput", () => {
       expect.anything(),
       expect.objectContaining({ reason: "remove-press", source: "virtual" })
     )
+  })
+
+  test("a screen reader that removes a token goes on to the field, and a touch leaves focus alone", async () => {
+    const host = nativeHost()!
+    const focus = jest.fn(host.focus)
+    setNativeHost({ ...host, focus })
+    try {
+      await render(
+        <Recipients
+          defaultValue={[ada, lin, { ...ada, value: "eve", label: "Eve" }]}
+          renderToken={(token) => (
+            <TokenInputToken>
+              <Text>{token.label}</Text>
+              <TokenInputTokenRemove testID={`remove ${token.label}`} />
+            </TokenInputToken>
+          )}
+        />
+      )
+      const remove = (label: string) =>
+        fireEvent.press(
+          screen.getByTestId(`remove ${label}`, { includeHiddenElements: true })
+        )
+      await remove("Ada")
+      expect(focus).not.toHaveBeenCalled()
+      await fireEvent(
+        screen.getByLabelText("Lin, mention"),
+        "accessibilityAction",
+        { nativeEvent: { actionName: "remove" } }
+      )
+      expect(focus).toHaveBeenCalledTimes(1)
+      expect(focus).toHaveBeenLastCalledWith(
+        expect.objectContaining({ slot: "editor" })
+      )
+      await act(() => screenReader(true))
+      await remove("Eve")
+      expect(focus).toHaveBeenCalledTimes(2)
+      expect(focus).toHaveBeenLastCalledWith(
+        expect.objectContaining({ slot: "editor" })
+      )
+    } finally {
+      await act(() => screenReader(false))
+      setNativeHost(host)
+    }
   })
 
   test("a value with text between tokens shows the tokens first and the text joined", async () => {
