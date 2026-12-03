@@ -19,7 +19,6 @@ type NativeProps = {
   focusable?: boolean
   accessibilityRole?: AccessibilityRole
   accessibilityState?: AccessibilityState
-  // `text: null` makes Android rewrite its description without a value text.
   accessibilityValue?: Omit<AccessibilityValue, "text"> & {
     text?: string | null
   }

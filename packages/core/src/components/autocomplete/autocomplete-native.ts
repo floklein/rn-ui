@@ -24,10 +24,9 @@ import {
 } from "../../foundation/popups/popup-native"
 import type { AutocompleteApi } from "./autocomplete-api"
 
-// A screen reader's press on the trigger moves focus into the list, as a
-// touch screen reader's tap does on the web. Opening sets the highlight
-// without announcing it, since focus moving says it. The list mounts a
-// render after it opens, so the press is kept until it focuses.
+// A screen reader's trigger press moves focus into the list, as on the web,
+// so opening doesn't announce the highlight. The list mounts a render after
+// it opens, so the press is kept until it focuses.
 const intoList = new WeakSet<AutocompleteApi>()
 let opening = false
 
