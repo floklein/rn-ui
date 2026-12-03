@@ -838,7 +838,10 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
     // TalkBack reads a filled field's text in place of its label, and then
     // the view it's labelled by: "Porto. Edit box for City".
     const labelView =
-      Platform.OS === "android" && host === TextInput && labelledBy.length === 1
+      Platform.OS === "android" &&
+      host === TextInput &&
+      labelledBy.length === 1 &&
+      own.value
         ? { accessibilityLabelledBy: labelledBy[0] }
         : {}
     const { role } = merged

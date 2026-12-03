@@ -48,12 +48,11 @@ describe("Field", () => {
     )
   })
 
-  test("on Android a text field also points at its label's view, which TalkBack reads after the field's text", async () => {
+  test("on Android a filled text field also points at its label's view, which TalkBack reads after the field's text", async () => {
     await render(
       <Field>
         <FieldLabel testID="label">City</FieldLabel>
         <Input testID="city" defaultValue="Porto" />
-        <Switch testID="switch" />
       </Field>
     )
     const label = props("label").nativeID
@@ -61,7 +60,9 @@ describe("Field", () => {
     expect(props("city").accessibilityLabelledBy).toBe(
       Platform.OS === "android" ? label : undefined
     )
-    expect(props("switch").accessibilityLabelledBy).toBeUndefined()
+    // Empty, TalkBack reads the label, and would add "for City".
+    await fireEvent.changeText(screen.getByTestId("city"), "")
+    expect(props("city").accessibilityLabelledBy).toBeUndefined()
   })
 
   test("pressing the label starts editing a text field and presses a switch", async () => {
