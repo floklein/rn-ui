@@ -214,7 +214,9 @@ function TokenInputTokenRemove(props: PartProps<typeof Pressable>) {
     "token-remove",
     { id, token: id },
     mergeProps(
-      { accessible: false, focusable: false },
+      platform === "android"
+        ? { accessible: false, focusable: false }
+        : { focusable: false },
       props as Record<string, unknown>
     ),
     Pressable,
