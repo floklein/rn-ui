@@ -652,6 +652,8 @@ test("a screen reader's open moves it into the panel, and back closes it onto th
       (focused.mock.lastCall?.[0] as { props: { testID?: string } } | undefined)
         ?.props.testID
     await press("trigger-guides")
+    // Once the placed panel has reached the screen.
+    await act(() => new Promise(requestAnimationFrame))
     expect(lastFocused()).toBe("content-guides")
     await act(() => layerInput()!.back())
     expect(lastFocused()).toBe("trigger-guides")

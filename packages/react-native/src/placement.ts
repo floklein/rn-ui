@@ -8,7 +8,7 @@ import {
   Keyboard,
   StyleSheet,
 } from "react-native"
-import { views } from "./native-host"
+import { parts, views } from "./native-host"
 import { type Host, onTouch } from "./overlay-host"
 
 type Rect = { x: number; y: number; width: number; height: number }
@@ -36,21 +36,53 @@ type Placement = {
   arrow: { current: HostInstance | null }
   wake: () => void
   listeners: Set<() => void>
+  pendingFocus: (() => void) | undefined
 }
 
 const placements = new WeakMap<object, Placement>()
 
+// Popup contents mounted but not shown yet: one stays transparent until a
+// render places it, and TalkBack drops a focus request on a view it can't see.
+const hidden = new Set<Placement>()
+
+/** Runs `focus` once the hidden popup content of `part`'s component shows. Returns false, running nothing, when it has none. */
+function focusWhenPlaced(part: Part, focus: () => void) {
+  for (const placement of hidden) {
+    const content = placement.content.current
+    if (content && parts.get(content)?.api === part.api) {
+      placement.pendingFocus = focus
+      return true
+    }
+  }
+  return false
+}
+
 function placementOf(api: object) {
   let placement = placements.get(api)
   if (!placement) {
-    placement = {
+    let content: HostInstance | null = null
+    const created: Placement = {
       placed: undefined,
-      content: { current: null },
+      content: {
+        get current() {
+          return content
+        },
+        set current(view) {
+          content = view
+          if (view) {
+            hidden.add(created)
+          } else {
+            hidden.delete(created)
+            created.pendingFocus = undefined
+          }
+        },
+      },
       arrow: { current: null },
       wake: () => {},
       listeners: new Set(),
+      pendingFocus: undefined,
     }
-    placements.set(api, placement)
+    placements.set(api, (placement = created))
   }
   return placement
 }
@@ -223,7 +255,7 @@ function usePlacement(
 }
 
 function usePlaced(placement: Placement) {
-  return React.useSyncExternalStore(
+  const placed = React.useSyncExternalStore(
     (listener) => {
       placement.listeners.add(listener)
       return () => {
@@ -232,6 +264,20 @@ function usePlaced(placement: Placement) {
     },
     () => placement.placed
   )
+  // The render that shows it reaches the screen a frame later.
+  React.useLayoutEffect(() => {
+    if (!placed || !hidden.has(placement)) {
+      return
+    }
+    const frame = requestAnimationFrame(() => {
+      hidden.delete(placement)
+      const focus = placement.pendingFocus
+      placement.pendingFocus = undefined
+      focus?.()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [placed, placement])
+  return placed
 }
 
 // Measurements are physical. Right to left, `end` is the left edge whether or
@@ -240,6 +286,7 @@ const fromLeft = (offset: number) =>
   I18nManager.isRTL ? { end: offset } : { left: offset }
 
 export {
+  focusWhenPlaced,
   fromLeft,
   type NativeAnchor,
   type Placement,

@@ -321,6 +321,24 @@ test("a screen reader in the list goes back to the input when Back closes it", a
   }
 })
 
+test("a screen reader's press on the trigger focuses the item once the list is placed and shown", async () => {
+  const sent = jest.mocked(AccessibilityInfo.sendAccessibilityEvent)
+  jest.useFakeTimers({ doNotFake: ["queueMicrotask"] })
+  try {
+    await render(<Fruit />)
+    await act(() => screenReader(true))
+    await fireEvent.press(screen.getByTestId("trigger"))
+    expect(screen.getByTestId("content")).toHaveStyle({ top: 144 })
+    expect(sent).not.toHaveBeenCalled()
+    await act(() => jest.advanceTimersByTime(16))
+    expect(sent).toHaveBeenCalledTimes(1)
+    expect(sent.mock.lastCall![1]).toBe("focus")
+  } finally {
+    await act(() => screenReader(false))
+    jest.useRealTimers()
+  }
+})
+
 test("Backspace in the empty input removes the last chip", async () => {
   const onValueChange = jest.fn()
   await render(<Chips onValueChange={onValueChange} />)
