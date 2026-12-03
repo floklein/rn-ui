@@ -338,7 +338,7 @@ describe("Carousel", () => {
     jest.useRealTimers()
   })
 
-  test("on iOS, a slide coming into view is announced unless it rotates", async () => {
+  test("a slide coming into view is announced once unless it rotates, with no live region on Android", async () => {
     jest.useFakeTimers({ doNotFake: ["queueMicrotask"] })
     const announce = jest
       .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
@@ -351,9 +351,10 @@ describe("Carousel", () => {
     await fireEvent.press(screen.getByLabelText("Desert"))
     await settle()
     await settle()
-    expect(announce.mock.calls).toEqual(
-      os === "ios" ? [["3 of 3, Desert", { queue: true }]] : []
-    )
+    expect(announce.mock.calls).toEqual([["3 of 3, Desert", { queue: true }]])
+    expect(
+      screen.getByTestId("content", hidden).props.accessibilityLiveRegion
+    ).not.toBe("polite")
     announce.mockRestore()
     jest.useRealTimers()
   })

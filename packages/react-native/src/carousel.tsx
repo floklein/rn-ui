@@ -19,7 +19,6 @@ import {
   Animated,
   I18nManager,
   type LayoutChangeEvent,
-  Platform,
   Pressable,
   View,
 } from "react-native"
@@ -151,6 +150,7 @@ function CarouselContent(
       },
       props,
       {
+        accessibilityLiveRegion: "none",
         style: {
           transform: [
             vertical ? { translateY: offset } : { translateX: offset },
@@ -191,18 +191,13 @@ function CarouselItem({
   const text = [props["aria-label"] ?? label, plainText(props.children, true)]
     .filter(Boolean)
     .join(", ")
-  // iOS has no live region: a slide that comes into view and stays announces
-  // itself, as the web's polite region reads it, except while rotating.
+  // A slide that comes into view and stays announces itself, as the web's
+  // polite region reads it, except while rotating: iOS has no live region,
+  // and Android's rereads the slide on every frame the track moves.
   React.useEffect(() => {
     const was = before.current
     before.current = shown
-    if (
-      Platform.OS !== "ios" ||
-      was !== false ||
-      !shown ||
-      instance.get().playing ||
-      !text
-    ) {
+    if (was !== false || !shown || instance.get().playing || !text) {
       return
     }
     const timer = setTimeout(

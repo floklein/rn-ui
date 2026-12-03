@@ -371,7 +371,7 @@ Callbacks get the new value first, then the details.
 
 The carousel follows the [WAI-ARIA carousel pattern](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/), translated to React Native's accessibility props. Previous, Next and the play toggle are buttons, read as disabled where there's no page that way. The indicators are a tab list whose tabs each say whether they're selected; React Native gives iOS no tab role, so VoiceOver reads an indicator by its name. Each is its own accessible element, reached by swiping, and a double-tap shows its page.
 
-Each slide is labelled by its position, like "1 of 5", unless it has an `aria-label` of its own, which is also how you translate it. Slides less than half in view are hidden from screen readers, so a swipe only reaches what shows. A slide that comes into view is announced, except while rotating: VoiceOver hears its label and text once the slides come to rest, and TalkBack reads the content as a polite live region.
+Each slide is labelled by its position, like "1 of 5", unless it has an `aria-label` of its own, which is also how you translate it. Slides less than half in view are hidden from screen readers, so a swipe only reaches what shows. A slide that comes into view is announced, except while rotating: VoiceOver and TalkBack hear its label and text once, when the slides come to rest.
 
 ### Keyboard
 
