@@ -716,14 +716,16 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
         host === Pressable
       )
     : {}
-  // Fabric keeps an Android view disabled when its accessibility state goes
-  // away, so a part that was ever disabled says when it's enabled again.
+  // Android drops a removed accessibilityState without clearing the state
+  // TalkBack reads, so a part that was disabled says it's enabled again.
+  // A `Pressable` always sends a state, so only other hosts need it.
   const [wasDisabled, setWasDisabled] = React.useState(false)
   if (!wasDisabled && native.accessibilityState?.disabled === true) {
     setWasDisabled(true)
   }
   const translated =
     Platform.OS === "android" &&
+    host !== Pressable &&
     wasDisabled &&
     native.accessibilityState?.disabled === undefined
       ? {
