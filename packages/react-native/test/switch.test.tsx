@@ -3,6 +3,7 @@ import { createSwitchController, switchPrimitive } from "@ui-sdk/core/switch"
 import { createRef } from "react"
 import {
   AccessibilityInfo,
+  Platform,
   Pressable,
   View,
   type HostInstance,
@@ -59,9 +60,11 @@ describe("Switch", () => {
       disabled: true,
     })
     await rerender(<Switch testID="switch" />)
-    expect(screen.getByTestId("switch").props.accessibilityState).toEqual({
-      checked: false,
-    })
+    expect(screen.getByTestId("switch").props.accessibilityState).toEqual(
+      Platform.OS === "android"
+        ? { checked: false, disabled: false }
+        : { checked: false }
+    )
   })
 
   test("a disabled switch ignores a press", async () => {

@@ -338,6 +338,17 @@ describe("ImageCropper", () => {
     )
   })
 
+  test("the zoom is disabled until the image is ready, and Android is told when it's enabled", async () => {
+    await render(<Cropper />)
+    expect(screen.getByTestId("zoom").props.accessibilityState).toEqual({
+      disabled: true,
+    })
+    await loaded()
+    expect(screen.getByTestId("zoom").props.accessibilityState).toEqual(
+      Platform.OS === "android" ? { disabled: false } : undefined
+    )
+  })
+
   test("a touch on the zoom track zooms there and a drag follows it", async () => {
     const onCropCommit = jest.fn()
     await render(<Cropper maxZoom={3} onCropCommit={onCropCommit} />)

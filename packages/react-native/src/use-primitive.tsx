@@ -707,7 +707,7 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
   const state = (
     animates ? { ...slotState, ...presence.state } : slotState
   ) as PartState<P, S>
-  const translated = shown
+  const native = shown
     ? toNativeProps(
         merged,
         Platform.OS === "android" ? "android" : "ios",
@@ -716,6 +716,21 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
         host === Pressable
       )
     : {}
+  // Fabric keeps an Android view disabled when its accessibility state goes
+  // away, so a part that was ever disabled says when it's enabled again.
+  const [wasDisabled, setWasDisabled] = React.useState(false)
+  if (!wasDisabled && native.accessibilityState?.disabled === true) {
+    setWasDisabled(true)
+  }
+  const translated =
+    Platform.OS === "android" &&
+    wasDisabled &&
+    native.accessibilityState?.disabled === undefined
+      ? {
+          ...native,
+          accessibilityState: { ...native.accessibilityState, disabled: false },
+        }
+      : native
   const content =
     typeof rest.children === "function"
       ? rest.children(state, interaction)
