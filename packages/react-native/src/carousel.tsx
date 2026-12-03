@@ -147,10 +147,10 @@ function CarouselContent(
       {
         style: vertical ? styles.column : styles.row,
         onLayout: reportLayout(handle, "content"),
+        accessibilityLiveRegion: "none",
       },
       props,
       {
-        accessibilityLiveRegion: "none",
         style: {
           transform: [
             vertical ? { translateY: offset } : { translateX: offset },

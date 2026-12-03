@@ -729,10 +729,9 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
       : undefined,
     text
   )
-  useLiveText(
-    merged["aria-live"],
-    shown && merged["aria-live"] ? plainText(content, true) : undefined
-  )
+  const live =
+    rest.accessibilityLiveRegion === "none" ? undefined : merged["aria-live"]
+  useLiveText(live, shown && live ? plainText(content, true) : undefined)
 
   // Kept mounted isn't shown: an agent reads a part only while its slot is present.
   const { inside: marked } = useMarks(
