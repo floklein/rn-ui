@@ -296,6 +296,11 @@ const rows: [Record<string, string | undefined>, object, object][] = [
     { inputMode: "numeric" },
     { inputMode: "numeric" },
   ],
+  [
+    { role: "region", "aria-label": "Notifications" },
+    { accessibilityLabel: "Notifications" },
+    { accessibilityLabel: "Notifications", importantForAccessibility: "no" },
+  ],
 ]
 
 // What has no React Native counterpart. `aria-labelledby` and
@@ -410,26 +415,27 @@ describe.each<OS>(["ios", "android"])("the translation on %s", (os) => {
     expect(toNativeProps({ [name]: "x" }, os)).toEqual({})
   })
 
-  test.each(Object.entries(roles).filter(([role]) => role !== "tablist"))(
-    "role %s becomes %s",
-    (role, native) => {
-      expect(toNativeProps({ role }, os)).toEqual(
-        native
-          ? {
-              accessibilityRole: native,
-              ...((native === "image" || native === "progressbar") &&
-                (os === "ios" ? { accessible: true } : { collapsable: false })),
-              ...(native === "adjustable" && {
-                accessibilityActions: [
-                  { name: "increment" },
-                  { name: "decrement" },
-                ],
-              }),
-            }
-          : {}
-      )
-    }
-  )
+  test.each(
+    Object.entries(roles).filter(
+      ([role]) => role !== "tablist" && role !== "region"
+    )
+  )("role %s becomes %s", (role, native) => {
+    expect(toNativeProps({ role }, os)).toEqual(
+      native
+        ? {
+            accessibilityRole: native,
+            ...((native === "image" || native === "progressbar") &&
+              (os === "ios" ? { accessible: true } : { collapsable: false })),
+            ...(native === "adjustable" && {
+              accessibilityActions: [
+                { name: "increment" },
+                { name: "decrement" },
+              ],
+            }),
+          }
+        : {}
+    )
+  })
 
   test("a tab list is a tab bar on iOS and stays a tab list on Android", () => {
     expect(toNativeProps({ role: "tablist" }, os)).toEqual({

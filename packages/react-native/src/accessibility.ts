@@ -29,7 +29,7 @@ type NativeProps = {
   accessibilityElementsHidden?: boolean
   accessibilityViewIsModal?: boolean
   accessibilityLiveRegion?: "none" | "polite" | "assertive"
-  importantForAccessibility?: "no-hide-descendants"
+  importantForAccessibility?: "no" | "no-hide-descendants"
   nativeID?: string
   disabled?: boolean
   pointerEvents?: "none"
@@ -218,6 +218,10 @@ function toNativeProps(
       props.accessibilityLiveRegion =
         given === "off" ? "none" : (given as "polite")
     }
+  }
+  // TalkBack has no landmarks: a region's label would be a stop of its own.
+  if (os === "android" && attrs.role === "region") {
+    props.importantForAccessibility ??= "no"
   }
   const label = names?.(idsOf(attrs["aria-labelledby"]))
   if (label !== undefined) {
