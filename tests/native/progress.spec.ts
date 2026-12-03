@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { readdirSync } from "node:fs"
 import path from "node:path"
 import { beforeEach, test } from "node:test"
-import { useDevice } from "./device.ts"
+import { percentText, useDevice } from "./device.ts"
 
 const device = useDevice("progress")
 
@@ -15,8 +15,9 @@ async function reads(value: string) {
     const attrs = await device.attributes("progress")
     const read =
       device.platform === "ios"
-        ? attrs.label === "Uploading photos" && (attrs.value ?? "") === value
-        : attrs["content-desc"] ===
+        ? attrs.label === "Uploading photos" &&
+          percentText(attrs.value) === value
+        : percentText(attrs["content-desc"]) ===
           (value ? `Uploading photos, ${value}` : "Uploading photos")
     if (read) {
       return

@@ -318,6 +318,9 @@ function parseTree(source: string) {
   return nodes
 }
 
+// The device's region may put a (narrow) no-break space before a percent sign.
+const percentText = (text = "") => text.replace(/\s+%/g, "%")
+
 /**
  * Opens one Appium session for the spec file, on the app's screen list, and
  * closes it after the file's last test.
@@ -627,4 +630,4 @@ function useDevice(name: string) {
   return device
 }
 
-export { type Node, useDevice }
+export { type Node, percentText, useDevice }

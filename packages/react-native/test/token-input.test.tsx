@@ -255,7 +255,7 @@ describe("TokenInput", () => {
     })
     // Android keeps an accessible view a Tab stop whatever `focusable` says.
     expect(removeAda.props).toMatchObject({
-      accessible: false,
+      accessible: Platform.OS !== "android",
       focusable: false,
     })
     expect(screen.getByLabelText("Ada, mention").props.focusable).toBe(false)

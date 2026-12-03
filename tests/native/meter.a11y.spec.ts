@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { beforeEach, test } from "node:test"
-import { useDevice } from "./device.ts"
+import { percentText, useDevice } from "./device.ts"
 
 const device = useDevice("meter.a11y")
 
@@ -11,10 +11,10 @@ test("the platform tree reads the meter as one element, its value text hidden", 
   const meter = await device.attributes("meter")
   if (device.platform === "ios") {
     assert.equal(meter.label, "Balance")
-    assert.equal(meter.value, "25%")
+    assert.equal(percentText(meter.value), "25%")
     assert.equal((await device.attributes("meter-value")).accessible, "false")
   } else {
-    assert.equal(meter["content-desc"], "Balance, 25%")
+    assert.equal(percentText(meter["content-desc"]), "Balance, 25%")
     assert.equal(
       (await device.attributes("meter-value"))["a11y-important"],
       "false"
