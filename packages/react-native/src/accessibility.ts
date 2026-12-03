@@ -28,7 +28,6 @@ type NativeProps = {
   accessibilityHint?: string
   accessibilityElementsHidden?: boolean
   accessibilityViewIsModal?: boolean
-  accessibilityLiveRegion?: "none" | "polite" | "assertive"
   importantForAccessibility?: "no" | "no-hide-descendants"
   nativeID?: string
   disabled?: boolean
@@ -214,9 +213,6 @@ function toNativeProps(
       props.inputMode = given as TextInputProps["inputMode"]
     } else if (name === "spellcheck") {
       props.spellCheck = given === "true"
-    } else if (name === "aria-live" && os === "android") {
-      props.accessibilityLiveRegion =
-        given === "off" ? "none" : (given as "polite")
     }
   }
   // TalkBack has no landmarks: a region's label would be a stop of its own.

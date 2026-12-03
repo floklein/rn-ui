@@ -5,7 +5,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react-native"
-import { AccessibilityInfo, Platform, Text } from "react-native"
+import { AccessibilityInfo, Text } from "react-native"
 import {
   Calendar,
   CalendarDay,
@@ -95,22 +95,16 @@ describe("Calendar", () => {
     expect(screen.getByText("October 2026")).toBeTruthy()
   })
 
-  test("the heading's new month is read: Android's live region, an announcement on iOS", async () => {
+  test("the heading's new month is announced, and not as it first shows, with no live region on Android", async () => {
     const announce = jest
       .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
       .mockImplementation(() => {})
     await render(<Calendar defaultMonth="2027-03" locale="en-US" />)
     const heading = screen.getByText("March 2027")
-    expect(heading.props.accessibilityLiveRegion).toBe(
-      Platform.OS === "android" ? "polite" : undefined
-    )
+    expect(heading.props.accessibilityLiveRegion).toBeUndefined()
     expect(announce).not.toHaveBeenCalledWith("March 2027", expect.anything())
     await fireEvent.press(screen.getByRole("button", { name: "Next month" }))
-    if (Platform.OS === "ios") {
-      expect(announce).toHaveBeenCalledWith("April 2027", { queue: true })
-    } else {
-      expect(announce).not.toHaveBeenCalledWith("April 2027", expect.anything())
-    }
+    expect(announce).toHaveBeenCalledWith("April 2027", { queue: true })
     announce.mockRestore()
   })
 
@@ -145,7 +139,7 @@ describe("Calendar", () => {
     expect(sendAccessibilityEvent).toHaveBeenCalledTimes(1)
   })
 
-  test("a heading whose children are elements is still announced on iOS", async () => {
+  test("a heading whose children are elements is still announced", async () => {
     const announce = jest
       .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
       .mockImplementation(() => {})
@@ -158,9 +152,7 @@ describe("Calendar", () => {
       </Calendar>
     )
     await fireEvent.press(screen.getByTestId("next"))
-    if (Platform.OS === "ios") {
-      expect(announce).toHaveBeenCalledWith("April 2028", { queue: true })
-    }
+    expect(announce).toHaveBeenCalledWith("April 2028", { queue: true })
     announce.mockRestore()
   })
 

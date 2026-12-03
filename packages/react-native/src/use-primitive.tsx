@@ -413,8 +413,8 @@ function useMissingNames(
   }, [key, from.component, from.id])
 }
 
-// iOS has no live regions, so a live part's new text is announced, as
-// Android's live region reads it.
+// A live part's new text is announced. iOS has no live regions, and
+// Android's reads its text again as a popup mounts and lays it out.
 function useLiveText(live: string | undefined, text: string | undefined) {
   const last = React.useRef(text)
   React.useEffect(() => {
@@ -422,7 +422,7 @@ function useLiveText(live: string | undefined, text: string | undefined) {
       return
     }
     last.current = text
-    if (Platform.OS === "ios" && text && live && live !== "off") {
+    if (text && live && live !== "off") {
       AccessibilityInfo.announceForAccessibilityWithOptions(text, {
         queue: live === "polite",
       })
