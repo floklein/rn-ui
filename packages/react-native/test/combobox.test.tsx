@@ -240,6 +240,10 @@ test("with multiple, chips show the values and their remove buttons remove them"
     </OverlayHost>
   )
   expect(screen.getByTestId("Apple").props.accessibilityLabel).toBe("Apple")
+  // TalkBack reads the chip once, with its text, and its remove button apart.
+  expect(screen.getByTestId("Apple").props.screenReaderFocusable).toBe(
+    os === "android" || undefined
+  )
   await fireEvent.press(screen.getByLabelText("Remove Apple"))
   expect(onValueChange).toHaveBeenCalledWith(
     ["Cherry"],
