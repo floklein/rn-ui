@@ -16,7 +16,8 @@ async function reads(value: string) {
     const read =
       device.platform === "ios"
         ? attrs.label === "Uploading photos" && (attrs.value ?? "") === value
-        : attrs["content-desc"] === `Uploading photos, ${value}`
+        : attrs["content-desc"] ===
+          (value ? `Uploading photos, ${value}` : "Uploading photos")
     if (read) {
       return
     }
