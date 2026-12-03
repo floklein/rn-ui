@@ -176,6 +176,27 @@ describe("Label", () => {
     expect(screen.getByText("Kept").props.accessible).toBe(true)
   })
 
+  test("a label is read as plain text, not as the link React Native makes of a pressable Text", async () => {
+    await render(
+      <>
+        <Switch id="alerts" />
+        <Label htmlFor="alerts">Weekly alerts</Label>
+        <Field>
+          <FieldLabel>Email</FieldLabel>
+          <Input />
+        </Field>
+        <Label htmlFor="alerts" role="link">
+          Kept
+        </Label>
+      </>
+    )
+    expect(screen.getByText("Weekly alerts").props.accessibilityRole).toBe(
+      "none"
+    )
+    expect(screen.getByText("Email").props.accessibilityRole).toBe("none")
+    expect(screen.getByText("Kept").props.accessibilityRole).toBe("link")
+  })
+
   test("a label for no control is plain text a press does nothing on", async () => {
     await render(<Label htmlFor="nothing">Alone</Label>)
     await fireEvent.press(screen.getByText("Alone"))

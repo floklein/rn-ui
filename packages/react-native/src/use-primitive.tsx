@@ -707,7 +707,7 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
   const state = (
     animates ? { ...slotState, ...presence.state } : slotState
   ) as PartState<P, S>
-  const translated = shown
+  const native = shown
     ? toNativeProps(
         merged,
         Platform.OS === "android" ? "android" : "ios",
@@ -716,6 +716,23 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
         host === Pressable
       )
     : {}
+  // Android drops a removed accessibilityState without clearing the state
+  // TalkBack reads, so a part that was disabled says it's enabled again.
+  // A `Pressable` always sends a state, so only other hosts need it.
+  const [wasDisabled, setWasDisabled] = React.useState(false)
+  if (!wasDisabled && native.accessibilityState?.disabled === true) {
+    setWasDisabled(true)
+  }
+  const translated =
+    Platform.OS === "android" &&
+    host !== Pressable &&
+    wasDisabled &&
+    native.accessibilityState?.disabled === undefined
+      ? {
+          ...native,
+          accessibilityState: { ...native.accessibilityState, disabled: false },
+        }
+      : native
   const content =
     typeof rest.children === "function"
       ? rest.children(state, interaction)
@@ -729,10 +746,9 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
       : undefined,
     text
   )
-  useLiveText(
-    merged["aria-live"],
-    shown && merged["aria-live"] ? plainText(content, true) : undefined
-  )
+  const live =
+    rest.accessibilityLiveRegion === "none" ? undefined : merged["aria-live"]
+  useLiveText(live, shown && live ? plainText(content, true) : undefined)
 
   // Kept mounted isn't shown: an agent reads a part only while its slot is present.
   const { inside: marked } = useMarks(
@@ -799,15 +815,16 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
     // Core keeps an aria-disabled part focusable and refuses its press, but
     // Pressability reads only `disabled`: without it the part shows feedback.
     const disabled = pressable && own.accessibilityState?.disabled === true
-    // Android makes a pressed `Text` a Tab stop that Enter can't press, so a
-    // label is left out of Tab order, as on the web.
-    const skipsTab =
-      Platform.OS === "android" &&
-      host === Text &&
-      (pressable || own.onPress) &&
-      !own.accessibilityRole &&
-      !own.role
-        ? { accessible: false }
+    // React Native gives a pressed `Text` with no role the link role, and
+    // Android makes it a Tab stop Enter can't press: a label is neither.
+    const label =
+      host === Text && !own.accessibilityRole && !own.role
+        ? {
+            ...(activate ? { accessibilityRole: "none" as const } : {}),
+            ...(Platform.OS === "android" && (pressable || own.onPress)
+              ? { accessible: false }
+              : {}),
+          }
         : {}
     const { role } = merged
     // Fabric flattens a view with only a role or a label, and Android then
@@ -836,7 +853,7 @@ function usePressedPart<P extends Primitive, S extends NativeSlot<P>>(
         actions,
         disabled ? { disabled } : {},
         container,
-        skipsTab,
+        label,
         own,
         inert ? { accessible: false, focusable: false } : {},
         { ref: viewRef(part, behaviors.get(owner.instance)) },

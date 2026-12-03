@@ -338,7 +338,7 @@ describe("Carousel", () => {
     jest.useRealTimers()
   })
 
-  test("on iOS, a slide coming into view is announced unless it rotates", async () => {
+  test("a slide coming into view is announced once unless it rotates, with no live region on Android", async () => {
     jest.useFakeTimers({ doNotFake: ["queueMicrotask"] })
     const announce = jest
       .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
@@ -351,11 +351,34 @@ describe("Carousel", () => {
     await fireEvent.press(screen.getByLabelText("Desert"))
     await settle()
     await settle()
-    expect(announce.mock.calls).toEqual(
-      os === "ios" ? [["3 of 3, Desert", { queue: true }]] : []
-    )
+    expect(announce.mock.calls).toEqual([["3 of 3, Desert", { queue: true }]])
+    expect(
+      screen.getByTestId("content", hidden).props.accessibilityLiveRegion
+    ).toBe("none")
     announce.mockRestore()
     jest.useRealTimers()
+  })
+
+  test("text changing inside a slide is no announcement", async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+      .mockImplementation(() => {})
+    const Priced = ({ price }: { price: string }) => (
+      <Carousel aria-label="Photos">
+        <CarouselViewport>
+          <CarouselContent>
+            <CarouselItem>
+              <Text>{price}</Text>
+            </CarouselItem>
+          </CarouselContent>
+        </CarouselViewport>
+      </Carousel>
+    )
+    const { rerender } = await render(<Priced price="$10" />)
+    announce.mockClear()
+    await rerender(<Priced price="$12" />)
+    expect(announce).not.toHaveBeenCalled()
+    announce.mockRestore()
   })
 
   test("a slide's label follows a reorder", async () => {
