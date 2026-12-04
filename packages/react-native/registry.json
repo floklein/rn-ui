@@ -541,6 +541,13 @@
     },
     {
       "kind": "edit",
+      "file": "packages/core/skills/ui-sdk/SKILL.md",
+      "mirrors": ["packages/core/skills/ui-sdk/SKILL.md"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "React Native in the description and the llms.txt path, and a pointer to the fork's references/react-native.md."
+    },
+    {
+      "kind": "edit",
       "file": ".agents/skills/ui-sdk-expert-review/SKILL.md",
       "mirrors": [".agents/skills/ui-sdk-expert-review/SKILL.md"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
