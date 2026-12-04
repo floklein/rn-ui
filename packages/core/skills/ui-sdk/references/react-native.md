@@ -46,7 +46,7 @@ await checkPattern(screen.container, "listbox", { os: Platform.OS as OS, act })
 ```
 
 - The actions differ by OS, so run every test twice: two Jest projects from `@react-native/jest-preset`, with `haste.defaultPlatform` set to `"ios"` and `"android"`.
-- `checkDirection(render, { os, act })` stands in for the web's: `render(direction)` renders in that direction itself, like with `jest.replaceProperty(I18nManager, "isRTL", true)`, and returns `screen.container`.
+- `checkDirection(render, { os, act })` stands in for the web's: `render(direction)` renders in that direction itself, like with `jest.replaceProperty(I18nManager, "isRTL", direction === "rtl")`, and returns `screen.container`.
 - `checkCreation(primitive, options)` stands in for `checkServer`.
 - Mark a known bug with Jest's `test.failing`.
 - Check focus, popups and drags on a simulator or an emulator.

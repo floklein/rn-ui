@@ -140,6 +140,15 @@ describe("Carousel", () => {
       expect(translateX()).toBe(-300)
     })
 
+    test("right to left, the content moves the other way", async () => {
+      layOutIn("rtl")
+      await render(<Photos />)
+      await layOut()
+      await fireEvent.press(screen.getByLabelText("Next slide"))
+      await settle()
+      expect(translateX()).toBe(300)
+    })
+
     test("a drag follows the finger and lets go on the next page", async () => {
       const onPageChange = jest.fn()
       await render(<Photos onPageChange={onPageChange} />)

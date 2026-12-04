@@ -2,7 +2,7 @@
 
 What the React Native expert knows. Part 1 is React Native itself, part 2 is how `@ui-sdk/react-native` is built, part 3 is the checklist a review walks. Pinned to the versions the repo installs: React Native 0.88.1 with the New Architecture, Expo SDK 58, React 19.3.0 in the playground (`packages/react-native` peers `react >=19`, `react-native >=0.88`). The research behind part 1 is `docs/research/rn-accessibility-focus-keyboards.md` on the `research/rn-accessibility-focus-keyboards` branch, read against React Native's source at `v0.88.1`. When React Native changes, update this file and the date.
 
-Last checked: 2026-12-03, against `packages/react-native`, `node_modules/react-native` 0.88.1 and `react-native-gesture-handler` 3.3.
+Last checked: 2026-12-04, against `packages/react-native`, `node_modules/react-native` 0.88.1 and `react-native-gesture-handler` 3.3.
 
 ## 1. React Native, as it behaves
 
@@ -47,6 +47,7 @@ Last checked: 2026-12-03, against `packages/react-native`, `node_modules/react-n
 - `Image` makes itself `accessible` for any `alt` (`Image.ios.js`, `Image.android.js`), and on iOS `aria-hidden` on an `Image` needs `accessible={false}`, since `accessibilityElementsHidden` isn't enough. On Android `Image`'s `accessible` is the view's `isFocusable`, a Tab stop. Jest's `Image` mock skips all of it: unmock `react-native/Libraries/Image/Image` to test it.
 - `I18nManager.isRTL` is app wide and fixed at startup; changing it needs a reload. Flexbox `start`/`end` and `row` follow it.
 - With `doLeftAndRightSwapInRTL`, on by default on both OSes, the `left` and `right` styles (position, margin, padding, border) mean start and end when the app runs right to left, while `onLayout` reports a physical `x` (`YogaLayoutableShadowNode.cpp`).
+- In Jest, `jest.replaceProperty(I18nManager, "isRTL", …)` flips everything ui-sdk reads, since the native host reads it live; `getConstants().isRTL` stays `false`. Jest has no Yoga, so fake the layout a device reports: right to left, a row's overflowing children sit at negative `x`.
 
 ### Layout
 
