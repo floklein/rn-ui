@@ -96,8 +96,8 @@ test("beside the slider, the same swipe scrolls the viewport", async () => {
   const view = await device.rect("sideways")
   const control = await device.rect("balance-control")
   const y = view.y + view.height / 2
-  // Halfway between the slider and the edge: clear of both the slider and
-  // Android's back gesture, whatever the screen's width.
+  // Halfway between the slider and the viewport's end: clear of both the slider
+  // and Android's back gesture on the pool's phones.
   const start = (control.x + control.width + view.x + view.width) / 2
   await device.drag({ x: start, y }, { x: view.x + 10, y })
   await device.expectTree((tree) => {
