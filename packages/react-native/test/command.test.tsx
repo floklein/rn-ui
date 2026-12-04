@@ -22,6 +22,7 @@ import {
   createCommandController,
 } from "../src/command"
 import { checkCreation, checkDirection, checkPattern } from "../src/testing"
+import { layOutIn } from "./fixtures/direction"
 
 const os = Platform.OS as "ios" | "android"
 
@@ -262,7 +263,8 @@ test("passes the command pattern", async () => {
 test("passes the direction check", async () => {
   await expect(
     checkDirection(
-      async () => {
+      async (direction) => {
+        layOutIn(direction)
         await cleanup()
         await render(<Palette />)
         return screen.container

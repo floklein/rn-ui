@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native"
 import { carousel } from "@ui-sdk/core/carousel"
 import {
   AccessibilityInfo,
+  I18nManager,
   Platform,
   Pressable,
   Text,
@@ -22,6 +23,7 @@ import {
   createCarouselController,
 } from "../src/carousel"
 import { checkCreation, checkDirection, checkPattern } from "../src/testing"
+import { layOutIn } from "./fixtures/direction"
 
 const os = Platform.OS === "android" ? "android" : "ios"
 
@@ -67,7 +69,7 @@ async function layOut() {
     await fireEvent(
       screen.getByTestId(name, hidden),
       "layout",
-      layout(index * 300, 300)
+      layout((I18nManager.isRTL ? -index : index) * 300, 300)
     )
   }
   await act(async () => {})
@@ -478,7 +480,8 @@ describe("Carousel", () => {
       }
       await expect(
         checkDirection(
-          async () => {
+          async (direction) => {
+            layOutIn(direction)
             await render(<Photos />)
             await layOut()
             return screen.container

@@ -35,6 +35,7 @@ import {
 import { combobox } from "@ui-sdk/core/combobox"
 import { OverlayHost } from "../src/overlays"
 import { checkCreation, checkDirection, checkPattern } from "../src/testing"
+import { layOutIn } from "./fixtures/direction"
 
 const os = Platform.OS as "ios" | "android"
 
@@ -518,7 +519,8 @@ test("TalkBack's expand and collapse open and close the list", async () => {
 test("passes the direction check", async () => {
   await expect(
     checkDirection(
-      async () => {
+      async (direction) => {
+        layOutIn(direction)
         await cleanup()
         await render(<Fruit defaultOpen />)
         return screen.container

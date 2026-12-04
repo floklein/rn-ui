@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen } from "@testing-library/react-native"
 import { useState } from "react"
-import { Platform, Text, View } from "react-native"
+import { I18nManager, Platform, Text, View } from "react-native"
 import {
   Accordion,
   AccordionHeader,
@@ -139,6 +139,7 @@ import {
 import { Switch, SwitchThumb } from "../src/switch"
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "../src/tabs"
 import { checkDirection } from "../src/testing"
+import { layOutIn } from "./fixtures/direction"
 import { Toggle, ToggleGroup } from "../src/toggle"
 import {
   Timeline,
@@ -170,11 +171,16 @@ function SideSlider({ direction }: { direction: "ltr" | "rtl" }) {
   )
 }
 
+function ScreenSideSlider() {
+  return <SideSlider direction={I18nManager.isRTL ? "rtl" : "ltr"} />
+}
+
 describe("checkDirection on the native host", () => {
   test("passes on a switch, which acts the same in both directions", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <Switch aria-label="Wi-Fi">
               <SwitchThumb />
@@ -190,7 +196,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a switch a label names", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <View>
               <Label htmlFor="wifi">Wi-Fi</Label>
@@ -209,7 +216,8 @@ describe("checkDirection on the native host", () => {
   test("passes on an avatar", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <Avatar>
               <AvatarImage
@@ -231,7 +239,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a slider, whose increment means the same either way", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <Slider defaultValue={[20, 80]}>
               <SliderControl>
@@ -250,7 +259,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a color picker, whose thumbs step the same either way", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <ColorPicker aria-label="Brand" defaultValue="#336699">
               <ColorPickerArea>
@@ -271,7 +281,8 @@ describe("checkDirection on the native host", () => {
   test("passes on an image cropper, whose selection and zoom step the same either way", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <ImageCropper
               aria-label="Photo"
@@ -297,7 +308,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a calendar", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(<Calendar defaultValue="2026-02-16" locale="en-US" />)
           return screen.container
         },
@@ -309,7 +321,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a date picker, open", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await cleanup()
           await render(
             <OverlayHost>
@@ -336,7 +349,8 @@ describe("checkDirection on the native host", () => {
     }
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <FileInput defaultValue={[file]}>
               <FileInputTrigger>
@@ -364,7 +378,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a pagination", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <Pagination aria-label="Pagination" pageCount={3}>
               <PaginationPrevious aria-label="Previous" />
@@ -383,7 +398,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a progress bar and a meter", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <View>
               <Progress value={56}>
@@ -411,7 +427,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a resizable group", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <Resizable>
               <ResizablePanel>
@@ -434,7 +451,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a scroll area", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <ScrollArea>
               <ScrollAreaViewport>
@@ -464,7 +482,8 @@ describe("checkDirection on the native host", () => {
   test("passes on separators between text", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <View>
               <Text>Profile</Text>
@@ -483,7 +502,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a checkbox", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <Checkbox aria-label="Accept">
               <CheckboxIndicator />
@@ -499,7 +519,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a radio group", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <RadioGroup aria-label="Size" defaultValue="small">
               <Radio value="small" aria-label="Small">
@@ -520,7 +541,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a segmented control", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <SegmentedControl aria-label="View" defaultValue="list">
               <SegmentedControlIndicator />
@@ -543,7 +565,8 @@ describe("checkDirection on the native host", () => {
     for (const readOnly of [false, true]) {
       await expect(
         checkDirection(
-          async () => {
+          async (direction) => {
+            layOutIn(direction)
             await render(
               <Rating aria-label="Rating" readOnly={readOnly} step={0.5} />
             )
@@ -558,7 +581,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a toggle group", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <ToggleGroup multiple aria-label="Text formatting">
               <Toggle value="bold" aria-label="Bold" />
@@ -575,7 +599,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a horizontal timeline", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <Timeline orientation="horizontal" aria-label="Roadmap">
               {["Kickoff", "Beta", "Launch"].map((title) => (
@@ -597,7 +622,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a waterfall with its axis", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <Waterfall
               aria-label="Requests"
@@ -634,7 +660,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a toolbar", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <Toolbar aria-label="Formatting">
               <Toggle aria-label="Bold" />
@@ -652,7 +679,8 @@ describe("checkDirection on the native host", () => {
   test("passes on tabs", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <Tabs defaultValue="profile">
               <TabsList aria-label="Account">
@@ -681,7 +709,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a dialog", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await cleanup()
           await render(
             <Dialog>
@@ -706,7 +735,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a drawer", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await cleanup()
           await render(
             <Drawer side="start">
@@ -731,7 +761,8 @@ describe("checkDirection on the native host", () => {
   test("passes on an accordion", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <Accordion defaultValue={["shipping"]}>
               <AccordionItem value="shipping">
@@ -756,7 +787,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a tooltip, placed by its arrow's side", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await cleanup()
           await render(
             <OverlayHost>
@@ -779,7 +811,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a hover card, placed by its arrow's side", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await cleanup()
           await render(
             <OverlayHost>
@@ -804,7 +837,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a navigation menu, its viewport placed against the open trigger", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await cleanup()
           await render(
             <OverlayHost>
@@ -835,7 +869,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a popover, placed by its arrow's side", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await cleanup()
           await render(
             <OverlayHost>
@@ -860,7 +895,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a toast", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await cleanup()
           const toaster = createToaster()
           await render(
@@ -886,7 +922,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a collapsible", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <Collapsible defaultOpen>
               <CollapsibleTrigger>
@@ -907,7 +944,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a button", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <Button>
               <Text>Save</Text>
@@ -923,7 +961,8 @@ describe("checkDirection on the native host", () => {
   test("passes on an input in a group with a clear button", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <InputGroup>
               <Input aria-label="Search" defaultValue="Lisbon" />
@@ -940,7 +979,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a number input", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <NumberInput defaultValue={5}>
               <NumberInputScrubArea>
@@ -963,7 +1003,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a token input", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <View style={{ flexDirection: "row" }}>
               <TokenInput
@@ -983,7 +1024,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a date input and a time input", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <View>
               <DateInput locale="en-US" defaultValue="2026-11-04" />
@@ -1000,7 +1042,8 @@ describe("checkDirection on the native host", () => {
   test("passes on an otp input", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <OTPInput aria-label="Code" maxLength={4} defaultValue="12">
               <OTPInputGroup>
@@ -1021,7 +1064,8 @@ describe("checkDirection on the native host", () => {
   test("passes on a password input with its toggle", async () => {
     await expect(
       checkDirection(
-        async () => {
+        async (direction) => {
+          layOutIn(direction)
           await render(
             <PasswordInput defaultValue="hunter2">
               <PasswordInputControl aria-label="Password" />
@@ -1040,6 +1084,21 @@ describe("checkDirection on the native host", () => {
       checkDirection(
         async (direction) => {
           await render(<SideSlider direction={direction} />)
+          return screen.container
+        },
+        { os, act }
+      )
+    ).rejects.toThrow(
+      'after the increment action on the adjustable "Volume", right to left leaves'
+    )
+  })
+
+  test("fails on a layout that only works left to right", async () => {
+    await expect(
+      checkDirection(
+        async (direction) => {
+          layOutIn(direction)
+          await render(<ScreenSideSlider />)
           return screen.container
         },
         { os, act }

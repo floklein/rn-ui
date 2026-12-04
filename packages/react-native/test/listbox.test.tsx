@@ -14,6 +14,7 @@ import {
   ListboxSeparator,
 } from "../src/listbox"
 import { checkCreation, checkDirection, checkPattern } from "../src/testing"
+import { layOutIn } from "./fixtures/direction"
 
 const os = Platform.OS as "ios" | "android"
 
@@ -269,7 +270,8 @@ test("passes the listbox pattern with multiple", async () => {
 test("passes the direction check", async () => {
   await expect(
     checkDirection(
-      async () => {
+      async (direction) => {
+        layOutIn(direction)
         await render(<Fruit defaultValue="apple" />)
         return screen.container
       },

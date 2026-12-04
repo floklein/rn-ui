@@ -55,9 +55,10 @@ async function outcome(
  *
  * @example
  * await checkDirection(async (direction) => {
- *   await render(<Slider />, { direction })
+ *   jest.replaceProperty(I18nManager, "isRTL", direction === "rtl")
+ *   await render(<Slider />)
  *   return screen.container
- * }, { os: Platform.OS, act })
+ * }, { os: Platform.OS === "android" ? "android" : "ios", act })
  *
  * @experimental
  */

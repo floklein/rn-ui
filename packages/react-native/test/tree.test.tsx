@@ -13,6 +13,7 @@ import {
   type TreeProps,
 } from "../src/tree"
 import { checkCreation, checkDirection, checkPattern } from "../src/testing"
+import { layOutIn } from "./fixtures/direction"
 
 const os = Platform.OS as "ios" | "android"
 
@@ -351,7 +352,8 @@ test("passes the tree pattern from data, with checkboxes", async () => {
 test("passes the direction check", async () => {
   await expect(
     checkDirection(
-      async () => {
+      async (direction) => {
+        layOutIn(direction)
         await render(<Files defaultExpanded={["src"]} />)
         return screen.container
       },
