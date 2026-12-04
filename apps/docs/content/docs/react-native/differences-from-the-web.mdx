@@ -59,7 +59,7 @@ On Android, when Tab's next stop is outside a `ScrollView`, React Native first l
 
 - **A refused edit shows for a moment.** `TextInput` reports an edit after it happens, so where the web would refuse a character, the component writes the corrected text back at once.
 - **A read-only field reads as disabled** on Android and in a single-line iOS field, since React Native has no read-only field that stays enabled.
-- **A drag in a `ScrollView` along the same axis** needs you to pass `scrollEnabled={!dragging}`, or the scroll view moves with it. A drag inside the library's Scroll Area needs nothing. On Android, a drag that moves the moment the finger lands can still go to the scroll view; one that rests first keeps its touch.
+- **A drag in a `ScrollView` along the same axis** needs you to pass `scrollEnabled={!dragging}`, or the scroll view moves with it. A drag inside the library's Scroll Area needs nothing. On Android, a drag that moves the moment the finger lands can still go to the scroll view; one that rests a moment first keeps its touch.
 - **A touch drag starts on the first move**, so a list of draggable items that must scroll gives each item a handle.
 
 ## Direction and Locale

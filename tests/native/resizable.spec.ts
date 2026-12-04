@@ -104,11 +104,23 @@ test("a vertical group in a vertical scroll view that stops scrolling while drag
   assert.match(await readout("scroll-readout"), /lifted 0;/)
 })
 
-test("inside a Scroll Area along the same axis, a drag moves the handle with nothing from the app", async () => {
-  await dragHandle("Resize inbox", "inbox", -0.4, "x")
+async function dragInbox(hold?: number) {
+  await dragHandle("Resize inbox", "inbox", -0.4, "x", hold)
   await expectNear("scroll-readout", /area (\d+)/, 30)
   assert.match(await readout("scroll-readout"), /moved 0$/)
+}
+
+test("inside a Scroll Area along the same axis, a drag moves the handle with nothing from the app", async () => {
+  await dragInbox()
 })
+
+// Android blocks scroll views only once the grant reaches the UI thread,
+// and a touch that moves at once is past their slop by then (#160).
+test(
+  "inside a Scroll Area, a drag that moves at once moves the handle",
+  { skip: device.platform === "android" },
+  () => dragInbox(0)
+)
 
 test("each example opens", async () => {
   const examples = path.join(
