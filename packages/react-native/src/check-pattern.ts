@@ -2281,7 +2281,8 @@ async function checkActions(context: Context) {
  *
  * @example
  * await render(<Switch aria-label="Wi-Fi"><SwitchThumb /></Switch>)
- * await checkPattern(screen.container, "switch", { os: Platform.OS, act })
+ * const os = Platform.OS === "android" ? "android" : "ios"
+ * await checkPattern(screen.container, "switch", { os, act })
  *
  * @experimental
  */

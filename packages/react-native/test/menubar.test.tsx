@@ -11,6 +11,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "../src/menu"
 import { Menubar, type MenubarProps } from "../src/menubar"
 import { OverlayHost } from "../src/overlays"
 import { checkDirection, checkPattern } from "../src/testing"
+import { layOutIn } from "./fixtures/direction"
 
 const os = Platform.OS as "ios" | "android"
 
@@ -204,7 +205,8 @@ test("acts the same right to left", async () => {
   await expect(
     checkDirection(
       async (direction) => {
-        await render(<App />, { direction } as never)
+        layOutIn(direction)
+        await render(<App />)
         return screen.container
       },
       { os, act }

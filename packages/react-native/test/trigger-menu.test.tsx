@@ -23,6 +23,7 @@ import {
   TriggerMenuList,
   type TriggerMenuProps,
 } from "../src/trigger-menu"
+import { layOutIn } from "./fixtures/direction"
 
 const os = Platform.OS as "ios" | "android"
 
@@ -298,7 +299,8 @@ test("passes the trigger menu pattern as a single-line combobox", async () => {
 test("passes the direction check", async () => {
   await expect(
     checkDirection(
-      async () => {
+      async (direction) => {
+        layOutIn(direction)
         await cleanup()
         await render(<Message />)
         await fireEvent.changeText(input(), "@")

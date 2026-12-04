@@ -2,7 +2,7 @@
 
 What the React Native expert knows. Part 1 is React Native itself, part 2 is how `@ui-sdk/react-native` is built, part 3 is the checklist a review walks. Pinned to the versions the repo installs: React Native 0.88.1 with the New Architecture, Expo SDK 58, React 19.3.0 in the playground (`packages/react-native` peers `react >=19`, `react-native >=0.88`). The research behind part 1 is `docs/research/rn-accessibility-focus-keyboards.md` on the `research/rn-accessibility-focus-keyboards` branch, read against React Native's source at `v0.88.1`. When React Native changes, update this file and the date.
 
-Last checked: 2026-12-03, against `packages/react-native`, `node_modules/react-native` 0.88.1 and `react-native-gesture-handler` 3.3.
+Last checked: 2026-12-04, against `packages/react-native`, `node_modules/react-native` 0.88.1 and `react-native-gesture-handler` 3.3.
 
 ## 1. React Native, as it behaves
 
@@ -47,6 +47,7 @@ Last checked: 2026-12-03, against `packages/react-native`, `node_modules/react-n
 - `Image` makes itself `accessible` for any `alt` (`Image.ios.js`, `Image.android.js`), and on iOS `aria-hidden` on an `Image` needs `accessible={false}`, since `accessibilityElementsHidden` isn't enough. On Android `Image`'s `accessible` is the view's `isFocusable`, a Tab stop. Jest's `Image` mock skips all of it: unmock `react-native/Libraries/Image/Image` to test it.
 - `I18nManager.isRTL` is app wide and fixed at startup; changing it needs a reload. Flexbox `start`/`end` and `row` follow it.
 - With `doLeftAndRightSwapInRTL`, on by default on both OSes, the `left` and `right` styles (position, margin, padding, border) mean start and end when the app runs right to left, while `onLayout` reports a physical `x` (`YogaLayoutableShadowNode.cpp`).
+- In Jest, `jest.replaceProperty(I18nManager, "isRTL", …)` flips everything ui-sdk reads, since the native host reads it live; `getConstants().isRTL` stays `false`. Jest has no Yoga, so fake the layout a device reports: right to left, a row's overflowing children sit at negative `x`.
 
 ### Layout
 
@@ -68,7 +69,7 @@ Last checked: 2026-12-03, against `packages/react-native`, `node_modules/react-n
 
 - **The seam** (ADR 0001): a part reads its slot's declarative fields (`attrs`, `state`, `present`, `focus`) and delivers `press`. It never runs `bind`, `asleep`, `connect` or the `on` handlers. Native behavior lives in core's twins (`*.native.ts`, with a compile-time `Twin<>` check) and native behavior files, never in the adapter. Core never imports `react-native`.
 - A part's `el` and its press `event` are undefined on native, so a branch on either in a core `press` handler (Pagination's `opensElsewhere`, `keepFocus`) does nothing there.
-- **`createParts(primitive, hosts)`** in `src/use-primitive.tsx` makes `Root` and one component per slot given a host, named in Pascal case; `usePrimitive` and `usePart` are the hand-written path. Same names and argument order as `@ui-sdk/react`, with a host component where React takes a tag.
+- **`createParts(primitive, hosts, behavior?)`** in `src/use-primitive.tsx` makes `Root` and one component per slot given a host, named in Pascal case, and runs `behavior`, the primitive's native behavior from `@ui-sdk/core/native`, while its parts are mounted; `usePrimitive` and `usePart` are the hand-written path. Same names and argument order as `@ui-sdk/react`, with a host component where React takes a tag.
 - **Translation** is in one place, `src/accessibility.ts` (`toNativeProps(attrs, os)`): core's ARIA in, `accessibility*` props out, never `role` or `aria-*`. A user's `role`/`aria-*` go through it too, merged with core's in `ariaOf` as `@ui-sdk/react` merges them: core's value wins where it has one, the user's stands where core's is `undefined`, and `yieldToAuthor`'s names are the user's (#128). A role with no native counterpart falls back to the button role of `type="button"`. A user's `accessibility*` props win field by field (`mergeAccessibility`). A separator with `aria-valuenow` (a window splitter, Resizable's handle) becomes an accessible `adjustable` with its value as an `Intl` percent text.
 - **Styling**: `style`, `className` and `children` may be functions of `(state, interaction)`; `render` is an element or `(props, state, interaction)`. Styles merge as arrays, never flattened (`mergeProps` in `src/render-element.ts`). No `data-*`, no `dataSet`: every data attribute and CSS variable core writes is a state field.
 - **Host interface**: `NativeHost` in core (`foundation/kernel/native-host.ts`) is implemented by `src/native-host.ts`, which maps parts to mounted views in a `WeakMap` filled by each part's ref.

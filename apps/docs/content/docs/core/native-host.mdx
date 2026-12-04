@@ -140,9 +140,10 @@ await render(
     <SwitchThumb />
   </Switch>
 )
-await checkPattern(screen.container, "switch", { os: Platform.OS, act })
+const os = Platform.OS === "android" ? "android" : "ios"
+await checkPattern(screen.container, "switch", { os, act })
 ```
 
 - `checkPattern` takes the `"button"`, `"checkbox"`, `"disclosure"`, `"img"`, `"meter"`, `"progressbar"`, `"radio-group"`, `"separator"`, `"slider"`, `"switch"`, `"tabs"` and `"textbox"` patterns; `"button"` is native only, since the web check has no button pattern, and covers toggle buttons too: each needs a pressed state that activation flips. It checks roles, required states, names, one accessible element per item and hidden content, then performs the accessibility actions a screen reader user has and reads the state after each: activate everywhere, increment and decrement on a slider, escape on iOS, expand and collapse on Android. Opening and closing must request accessibility focus.
-- `checkDirection` renders the component left to right and right to left, performs each action, and checks both directions end the same.
+- `checkDirection` renders the component left to right and right to left, performs each action, and checks both directions end the same. Its `render(direction)` lays the app out in that direction itself, for example with `jest.replaceProperty(I18nManager, "isRTL", direction === "rtl")`.
 - `checkCreation` checks that creating a primitive and rendering its parts reads no web global and asks the native host nothing.
