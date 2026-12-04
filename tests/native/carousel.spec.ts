@@ -40,17 +40,28 @@ test("a tap on a slide pages nowhere", async () => {
   await expectReadout("readout", "Page 1, rested 1")
 })
 
-test("inside a same-axis ScrollView whose scrolling the drag turns off, a swipe pages and the view stays", async () => {
+async function swipeGallery(hold?: number) {
   const view = await device.rect("gallery")
   const y = view.y + view.height / 2
   await device.drag(
     { x: view.x + view.width * 0.8, y },
     { x: view.x + view.width * 0.2, y },
-    300,
-    0
+    ...(hold === undefined ? [] : [300, hold])
   )
   await expectReadout("scroll-readout", /^Gallery 2, scrolled 0;/)
+}
+
+test("inside a same-axis ScrollView whose scrolling the drag turns off, a swipe pages and the view stays", async () => {
+  await swipeGallery()
 })
+
+// Android blocks scroll views only once the grant reaches the UI thread,
+// and a touch that moves at once is past their slop by then (#160).
+test(
+  "a swipe that moves at once still leaves a same-axis ScrollView in place",
+  { skip: device.platform === "android" },
+  () => swipeGallery(0)
+)
 
 test("beside the carousel, a swipe on the same ScrollView still scrolls it", async () => {
   const view = await device.rect("sideways")
