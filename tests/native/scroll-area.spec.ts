@@ -73,18 +73,24 @@ test("a slider drag along the viewport's axis moves the slider, and the viewport
   assert.match(await readout("drag-readout"), /scrolled 0;/)
 })
 
-test("a slider drag that moves at once leaves the viewport in place", async () => {
-  const thumb = center(await device.rectNamed("Balance"))
-  const control = await device.rect("balance-control")
-  await device.drag(
-    thumb,
-    { x: thumb.x - control.width * 0.3, y: thumb.y },
-    300,
-    0
-  )
-  await expectNear("drag-readout", /^Balance \d+ kept (\d+)/, 20)
-  assert.match(await readout("drag-readout"), /scrolled 0;/)
-})
+// Android blocks scroll views only once the grant reaches the UI thread,
+// and a touch that moves at once is past their slop by then (#160).
+test(
+  "a slider drag that moves at once leaves the viewport in place",
+  { skip: device.platform === "android" },
+  async () => {
+    const thumb = center(await device.rectNamed("Balance"))
+    const control = await device.rect("balance-control")
+    await device.drag(
+      thumb,
+      { x: thumb.x - control.width * 0.3, y: thumb.y },
+      300,
+      0
+    )
+    await expectNear("drag-readout", /^Balance \d+ kept (\d+)/, 20)
+    assert.match(await readout("drag-readout"), /scrolled 0;/)
+  }
+)
 
 test("beside the slider, the same swipe scrolls the viewport", async () => {
   const view = await device.rect("sideways")

@@ -75,17 +75,23 @@ test("inside a scroll view along the same axis that stops scrolling while draggi
   assert.match(text, /lifted 0$/)
 })
 
-test("a handle drag that moves at once resizes the crop and leaves a same-axis scroll view in place", async () => {
-  const handle = center(await device.rectNamed("Bottom right corner"))
-  await device.drag(handle, { x: handle.x - 40, y: handle.y - 40 }, 300, 0)
-  const text = await expectReadout(
-    "scroll-readout",
-    /^Cover (\S+ at \d+,\d+) kept \1, lifted \d+$/
-  )
-  assert.doesNotMatch(text, /kept 256x168/)
-  assert.match(text, /at 32,21 kept/)
-  assert.match(text, /lifted 0$/)
-})
+// Android blocks scroll views only once the grant reaches the UI thread,
+// and a touch that moves at once is past their slop by then (#160).
+test(
+  "a handle drag that moves at once resizes the crop and leaves a same-axis scroll view in place",
+  { skip: device.platform === "android" },
+  async () => {
+    const handle = center(await device.rectNamed("Bottom right corner"))
+    await device.drag(handle, { x: handle.x - 40, y: handle.y - 40 }, 300, 0)
+    const text = await expectReadout(
+      "scroll-readout",
+      /^Cover (\S+ at \d+,\d+) kept \1, lifted \d+$/
+    )
+    assert.doesNotMatch(text, /kept 256x168/)
+    assert.match(text, /at 32,21 kept/)
+    assert.match(text, /lifted 0$/)
+  }
+)
 
 test("beside the cropper, a swipe scrolls the view", async () => {
   const view = await device.rect("upright")

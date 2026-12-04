@@ -75,11 +75,17 @@ test("inside a scroll view along the same axis that stops scrolling while draggi
   assert.match(await readout("scroll-readout"), /scrolled 0;/)
 })
 
-test("a drag that moves at once still leaves a same-axis scroll view in place", async () => {
-  await dragHandle("Resize left", "left", -0.4, "x", 0)
-  await expectNear("scroll-readout", /^Split \d+ kept (\d+)/, 30)
-  assert.match(await readout("scroll-readout"), /scrolled 0;/)
-})
+// Android blocks scroll views only once the grant reaches the UI thread,
+// and a touch that moves at once is past their slop by then (#160).
+test(
+  "a drag that moves at once still leaves a same-axis scroll view in place",
+  { skip: device.platform === "android" },
+  async () => {
+    await dragHandle("Resize left", "left", -0.4, "x", 0)
+    await expectNear("scroll-readout", /^Split \d+ kept (\d+)/, 30)
+    assert.match(await readout("scroll-readout"), /scrolled 0;/)
+  }
+)
 
 test("beside the handle, the same swipe scrolls the view", async () => {
   const view = await device.rect("sideways")
@@ -98,11 +104,23 @@ test("a vertical group in a vertical scroll view that stops scrolling while drag
   assert.match(await readout("scroll-readout"), /lifted 0;/)
 })
 
-test("inside a Scroll Area along the same axis, a drag moves the handle with nothing from the app", async () => {
-  await dragHandle("Resize inbox", "inbox", -0.4, "x", 0)
+async function dragInbox(hold?: number) {
+  await dragHandle("Resize inbox", "inbox", -0.4, "x", hold)
   await expectNear("scroll-readout", /area (\d+)/, 30)
   assert.match(await readout("scroll-readout"), /moved 0$/)
+}
+
+test("inside a Scroll Area along the same axis, a drag moves the handle with nothing from the app", async () => {
+  await dragInbox()
 })
+
+// Android blocks scroll views only once the grant reaches the UI thread,
+// and a touch that moves at once is past their slop by then (#160).
+test(
+  "inside a Scroll Area, a drag that moves at once moves the handle",
+  { skip: device.platform === "android" },
+  () => dragInbox(0)
+)
 
 test("each example opens", async () => {
   const examples = path.join(

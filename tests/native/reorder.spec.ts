@@ -55,20 +55,31 @@ test("a touch drag moves an item to another list", async () => {
   )
 })
 
-test("inside a same-axis ScrollView whose scrolling the drag turns off, the list reorders and the view stays", async () => {
+async function dragPlan(hold?: number) {
   const plan = center(await device.rect("task-Plan"))
   const review = await device.rect("task-Review")
   await device.drag(
     plan,
     { x: plan.x, y: review.y + review.height * 0.9 },
-    300,
-    0
+    ...(hold === undefined ? [] : [300, hold])
   )
   await expectReadout(
     "plain-readout",
     "Plain Draft Review Plan Edit Test Ship, scrolled 0"
   )
+}
+
+test("inside a same-axis ScrollView whose scrolling the drag turns off, the list reorders and the view stays", async () => {
+  await dragPlan()
 })
+
+// Android blocks scroll views only once the grant reaches the UI thread,
+// and a touch that moves at once is past their slop by then (#160).
+test(
+  "a drag that moves at once still leaves a same-axis ScrollView in place",
+  { skip: device.platform === "android" },
+  () => dragPlan(0)
+)
 
 test("beside the drag, a swipe on the same ScrollView still scrolls it", async () => {
   const view = await device.rect("plain")

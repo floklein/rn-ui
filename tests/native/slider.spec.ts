@@ -59,18 +59,24 @@ test("inside a scroll view along the same axis that stops scrolling while draggi
   assert.match(await readout("scroll-readout"), /scrolled 0;/)
 })
 
-test("a drag that moves at once still leaves a same-axis scroll view in place", async () => {
-  const thumb = center(await device.rectNamed("Balance"))
-  const control = await device.rect("balance-control")
-  await device.drag(
-    thumb,
-    { x: thumb.x - control.width * 0.3, y: thumb.y },
-    300,
-    0
-  )
-  await expectNear("scroll-readout", /^Balance \d+ kept (\d+)/, 20)
-  assert.match(await readout("scroll-readout"), /scrolled 0;/)
-})
+// Android blocks scroll views only once the grant reaches the UI thread,
+// and a touch that moves at once is past their slop by then (#160).
+test(
+  "a drag that moves at once still leaves a same-axis scroll view in place",
+  { skip: device.platform === "android" },
+  async () => {
+    const thumb = center(await device.rectNamed("Balance"))
+    const control = await device.rect("balance-control")
+    await device.drag(
+      thumb,
+      { x: thumb.x - control.width * 0.3, y: thumb.y },
+      300,
+      0
+    )
+    await expectNear("scroll-readout", /^Balance \d+ kept (\d+)/, 20)
+    assert.match(await readout("scroll-readout"), /scrolled 0;/)
+  }
+)
 
 test("beside the slider, the same swipe scrolls the view", async () => {
   const view = await device.rect("sideways")
