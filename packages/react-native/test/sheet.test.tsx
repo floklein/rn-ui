@@ -151,6 +151,7 @@ const translateY = () =>
   ).translateY
 
 const settled = () => act(() => new Promise((done) => setTimeout(done, 700)))
+const advance = (ms: number) => act(async () => jest.advanceTimersByTime(ms))
 
 function touch(eventType: number, y: number) {
   return act(() =>
@@ -381,43 +382,54 @@ describe("with the sheet entry", () => {
   })
 
   test("a combobox presented as a sheet lists its options in the sheet, unplaced, and choosing one closes it", async () => {
-    const onValueChange = jest.fn()
-    const onOpenChange = jest.fn()
-    await render(
-      <OverlayHost>
-        <Combobox
-          presentation="sheet"
-          onValueChange={onValueChange}
-          onOpenChange={onOpenChange}
-        >
-          <ComboboxInput aria-label="Fruit" />
-          <ComboboxTrigger testID="trigger" aria-label="Show fruit" />
-          <ComboboxContent testID="content">
-            <ComboboxItem value="Apple">
-              <Text>Apple</Text>
-            </ComboboxItem>
-            <ComboboxItem value="Cherry">
-              <Text>Cherry</Text>
-            </ComboboxItem>
-          </ComboboxContent>
-        </Combobox>
-      </OverlayHost>
-    )
-    await fireEvent.press(screen.getByTestId("trigger"))
-    await layOut(200)
-    expect(detector().props.handlerTags).toBeDefined()
-    expect(StyleSheet.flatten(content()!.props.style)?.position).toBeUndefined()
-    await fireEvent.press(
-      screen.getByRole("button", {
-        name: "Cherry",
-        includeHiddenElements: true,
-      })
-    )
-    expect(onValueChange).toHaveBeenLastCalledWith("Cherry", expect.anything())
-    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.anything())
-    expect(content()).not.toBeNull()
-    await settled()
-    expect(content()).toBeNull()
+    jest.useFakeTimers()
+    try {
+      const onValueChange = jest.fn()
+      const onOpenChange = jest.fn()
+      await render(
+        <OverlayHost>
+          <Combobox
+            presentation="sheet"
+            onValueChange={onValueChange}
+            onOpenChange={onOpenChange}
+          >
+            <ComboboxInput aria-label="Fruit" />
+            <ComboboxTrigger testID="trigger" aria-label="Show fruit" />
+            <ComboboxContent testID="content">
+              <ComboboxItem value="Apple">
+                <Text>Apple</Text>
+              </ComboboxItem>
+              <ComboboxItem value="Cherry">
+                <Text>Cherry</Text>
+              </ComboboxItem>
+            </ComboboxContent>
+          </Combobox>
+        </OverlayHost>
+      )
+      await fireEvent.press(screen.getByTestId("trigger"))
+      await layOut(200)
+      await advance(700)
+      expect(detector().props.handlerTags).toBeDefined()
+      expect(
+        StyleSheet.flatten(content()!.props.style)?.position
+      ).toBeUndefined()
+      await fireEvent.press(
+        screen.getByRole("button", {
+          name: "Cherry",
+          includeHiddenElements: true,
+        })
+      )
+      expect(onValueChange).toHaveBeenLastCalledWith(
+        "Cherry",
+        expect.anything()
+      )
+      expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.anything())
+      expect(content()).not.toBeNull()
+      await advance(700)
+      expect(content()).toBeNull()
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   test("a closed combobox or autocomplete sheet leaves no layer over the screen to take a touch", async () => {
@@ -656,35 +668,43 @@ describe("with the sheet entry", () => {
   })
 
   test("an autocomplete presented as a sheet shows its suggestions in the sheet, unplaced, and slides out once one is chosen", async () => {
-    await render(
-      <OverlayHost>
-        <Autocomplete presentation="sheet">
-          <AutocompleteInput testID="input" aria-label="Fruit" />
-          <AutocompleteContent testID="content">
-            <AutocompleteItem value="Apple">
-              <Text>Apple</Text>
-            </AutocompleteItem>
-            <AutocompleteItem value="Cherry">
-              <Text>Cherry</Text>
-            </AutocompleteItem>
-          </AutocompleteContent>
-        </Autocomplete>
-      </OverlayHost>
-    )
-    await fireEvent.changeText(screen.getByTestId("input"), "ch")
-    await layOut(200)
-    expect(detector().props.handlerTags).toBeDefined()
-    expect(StyleSheet.flatten(content()!.props.style)?.position).toBeUndefined()
-    await fireEvent.press(
-      screen.getByRole("button", {
-        name: "Cherry",
-        includeHiddenElements: true,
-      })
-    )
-    expect(screen.getByTestId("input").props.value).toBe("Cherry")
-    expect(content()).not.toBeNull()
-    await settled()
-    expect(content()).toBeNull()
+    jest.useFakeTimers()
+    try {
+      await render(
+        <OverlayHost>
+          <Autocomplete presentation="sheet">
+            <AutocompleteInput testID="input" aria-label="Fruit" />
+            <AutocompleteContent testID="content">
+              <AutocompleteItem value="Apple">
+                <Text>Apple</Text>
+              </AutocompleteItem>
+              <AutocompleteItem value="Cherry">
+                <Text>Cherry</Text>
+              </AutocompleteItem>
+            </AutocompleteContent>
+          </Autocomplete>
+        </OverlayHost>
+      )
+      await fireEvent.changeText(screen.getByTestId("input"), "ch")
+      await layOut(200)
+      await advance(700)
+      expect(detector().props.handlerTags).toBeDefined()
+      expect(
+        StyleSheet.flatten(content()!.props.style)?.position
+      ).toBeUndefined()
+      await fireEvent.press(
+        screen.getByRole("button", {
+          name: "Cherry",
+          includeHiddenElements: true,
+        })
+      )
+      expect(screen.getByTestId("input").props.value).toBe("Cherry")
+      expect(content()).not.toBeNull()
+      await advance(700)
+      expect(content()).toBeNull()
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   test("an autocomplete's field moves into the sheet's header with its text and focus, and back once the sheet closes", async () => {
