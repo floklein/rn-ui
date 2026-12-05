@@ -1618,6 +1618,14 @@ async function comboboxPattern(context: Context) {
 
 const menuItemRoles = ["menuitem", "checkbox", "radio"]
 
+const inMenu = (context: Context, node: HostNode) =>
+  shownNodes(context.root).some(
+    (menu) =>
+      roleOf(menu) === "menu" &&
+      menu !== node &&
+      shownNodes(menu).includes(node)
+  )
+
 // APG menu button: opening moves the screen reader in; a checkbox or radio
 // item changes its checked state, a submenu item opens it, and any other item,
 // back and the escape gesture close it with focus back on the button.
@@ -1625,7 +1633,10 @@ async function menuPattern(context: Context) {
   const menuButton = () =>
     context
       .withRole("button")
-      .find((node) => typeof stateOf(node).expanded === "boolean")
+      .find(
+        (node) =>
+          typeof stateOf(node).expanded === "boolean" && !inMenu(context, node)
+      )
   if (!menuButton()) {
     context.problem(
       context.root,
@@ -1676,12 +1687,18 @@ async function checkMenu(
       "shows no element with the menu role once open (APG menu)."
     )
   }
+  // iOS menu items are buttons, so a checkbox and a radio item read alike there.
+  const ios = context.os === "ios"
   const items = () =>
     context
       .elements()
-      .filter(
-        (node) => menuItemRoles.includes(roleOf(node) ?? "") && !inBar(node)
+      .filter((node) =>
+        ios
+          ? roleOf(node) === "button" && inMenu(context, node)
+          : menuItemRoles.includes(roleOf(node) ?? "") && !inBar(node)
       )
+  const isPlain = (node: HostNode) =>
+    ios ? stateOf(node).checked === undefined : roleOf(node) === "menuitem"
   if (!items().length) {
     context.problem(
       context.root,
@@ -1698,10 +1715,14 @@ async function checkMenu(
     const role = roleOf(item)
     const name = nameOf(item)
     const before = find(role, name)
-    if (!before || isDisabled(before) || role === "menuitem") {
+    if (!before || isDisabled(before) || isPlain(before)) {
       continue
     }
     const checked = stateOf(before).checked
+    // Without the role, only checking an unchecked item is the same for both.
+    if (ios && checked === true) {
+      continue
+    }
     await activate(before)
     const after = find(role, name)
     if (!open()) {
@@ -1715,22 +1736,22 @@ async function checkMenu(
         before,
         role === "checkbox"
           ? "keeps its checked state after the activate action; a menu checkbox toggles (APG menu)."
-          : "isn't checked after the activate action; a menu radio checks itself (APG menu)."
+          : ios
+            ? "isn't checked after the activate action; a menu checkbox or radio checks itself (APG menu)."
+            : "isn't checked after the activate action; a menu radio checks itself (APG menu)."
       )
     }
   }
   const submenu = items().find(
     (node) =>
-      roleOf(node) === "menuitem" &&
+      isPlain(node) &&
       typeof stateOf(node).expanded === "boolean" &&
       !isDisabled(node)
   )
   if (submenu) {
     const name = nameOf(submenu)
     const requests = await activate(submenu)
-    const after = items().find(
-      (node) => roleOf(node) === "menuitem" && nameOf(node) === name
-    )
+    const after = items().find((node) => isPlain(node) && nameOf(node) === name)
     if (after && stateOf(after).expanded !== true) {
       context.problem(
         after,
@@ -1747,7 +1768,7 @@ async function checkMenu(
     .reverse()
     .find(
       (node) =>
-        roleOf(node) === "menuitem" &&
+        isPlain(node) &&
         typeof stateOf(node).expanded !== "boolean" &&
         !isDisabled(node)
     )
@@ -1799,7 +1820,7 @@ async function menubarPattern(context: Context) {
     shownNodes(bar).filter(
       (node) =>
         context.elements().includes(node) &&
-        roleOf(node) === "menuitem" &&
+        roleOf(node) === (context.os === "ios" ? "button" : "menuitem") &&
         typeof stateOf(node).expanded === "boolean"
     )
   const inBar = (node: HostNode) => triggers().includes(node)

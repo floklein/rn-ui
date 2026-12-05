@@ -189,6 +189,8 @@ function carouselApiBody(
     onPausedChange: (paused) => store.set({ paused }),
   })
   onDestroy(autoplay.destroy)
+  // Rotating because `defaultPlaying` asked, with no change to playing since.
+  let defaultRotation = false
 
   const pageCount = () => store.get().pageCount
   const canStep = (by: 1 | -1) => {
@@ -606,13 +608,11 @@ function carouselApiBody(
   // Starts rotating if it should, for as long as the root is in the page.
   // Rotation that would start by default doesn't when the user prefers less motion.
   function runRotation(reducedMotion: boolean) {
-    if (
-      store.get().playing &&
-      options().playing === undefined &&
-      reducedMotion
-    ) {
+    const byDefault = store.get().playing && options().playing === undefined
+    if (byDefault && reducedMotion) {
       store.set({ playing: false })
     }
+    defaultRotation = byDefault && !reducedMotion
     autoplay.setRunning(store.get().playing)
     return () => autoplay.setRunning(false)
   }
@@ -625,6 +625,7 @@ function carouselApiBody(
     const before = previous
     previous = state
     if (state.playing !== before.playing) {
+      defaultRotation = false
       autoplay.setRunning(state.playing)
     }
     if (state.interval !== before.interval) {
@@ -683,6 +684,12 @@ function carouselApiBody(
       // The native host measures again once its views lay out.
       measure: queueMeasure,
       setPaused: autoplay.setPaused,
+      // Native hosts learn of Reduce Motion only after the root may have bound.
+      stopDefaultRotation() {
+        if (defaultRotation) {
+          store.set({ playing: false })
+        }
+      },
       bindItem(el: HTMLElement, key: string) {
         resizeObserver?.observe(el)
         queueMeasure()

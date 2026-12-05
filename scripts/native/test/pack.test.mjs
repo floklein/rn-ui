@@ -121,6 +121,57 @@ test("each tarball carries the fork's changelog", () => {
   }
 })
 
+const packedSkill = (file) =>
+  readFileSync(
+    path.join(
+      unpacked,
+      `rn-ui-sdk-core-${version}.tgz/package/skills/ui-sdk`,
+      file
+    ),
+    "utf8"
+  )
+
+test("the packed skill's trigger and install line name @rn-ui-sdk", () => {
+  const skill = packedSkill("SKILL.md")
+  const trigger = skill.match(/^description: .*$/m)[0]
+  const install = skill.match(/^Otherwise, if no .*$/m)[0]
+  assert.match(trigger, /@rn-ui-sdk\/\*/)
+  assert.doesNotMatch(trigger, /@ui-sdk/)
+  assert.match(install, /`@rn-ui-sdk`/)
+  assert.doesNotMatch(install, /@ui-sdk/)
+  assert.match(skill, /`<framework>` is `react` or `react-native`\./)
+  assert.match(skill, /This copy ships in `@rn-ui-sdk\/core`/)
+})
+
+test("the packed skill pairs no upstream-only package with @rn-ui-sdk", () => {
+  const dir = path.join(
+    unpacked,
+    `rn-ui-sdk-core-${version}.tgz/package/skills/ui-sdk`
+  )
+  const paired = readdirSync(dir, { recursive: true }).filter(
+    (file) =>
+      file.endsWith(".md") &&
+      /@rn-ui-sdk\/(vue|svelte|solid|web)\b|@ui-sdk\/</.test(
+        readFileSync(path.join(dir, file), "utf8")
+      )
+  )
+  assert.deepEqual(paired, [])
+  assert.equal(
+    packedSkill("references/web-components.md"),
+    readFileSync(
+      path.join(
+        root,
+        "packages/core/skills/ui-sdk/references/web-components.md"
+      ),
+      "utf8"
+    )
+  )
+  assert.match(
+    packedSkill("references/create-component.md"),
+    /its own adapter package at the same version as `@ui-sdk\/core`/
+  )
+})
+
 test("core publishes the native build behind the react-native condition", () => {
   const core = manifests().find(({ name }) => name === "@rn-ui-sdk/core")
   assert.equal(

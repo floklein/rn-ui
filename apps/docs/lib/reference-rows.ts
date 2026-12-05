@@ -135,6 +135,7 @@ async function typeRows({
   type,
   types,
   descriptions,
+  defaults,
   omit = [],
 }: {
   path: string
@@ -147,6 +148,8 @@ async function typeRows({
   types?: Record<string, string>
   /** Each field's description as the table shows it, where the declared one fits another part, like a submenu's `controller`. */
   descriptions?: Record<string, string>
+  /** Each field's default as the table shows it, where a framework changes it, like native Tooltip's floored `closeDelay`. */
+  defaults?: Record<string, string>
   framework?: Framework
   events?: boolean
   /**
@@ -163,7 +166,9 @@ async function typeRows({
       doc.entries.filter((entry) => !omit.includes(entry.name)),
       framework
     ).map((entry) => {
-      const fallback = entry.tags.find((tag) => tag.name === "default")?.text
+      const fallback =
+        defaults?.[entry.name] ??
+        entry.tags.find((tag) => tag.name === "default")?.text
       const isEvent = events && isCallback(entry.name)
       return {
         name: rowName(entry, framework, isEvent),
