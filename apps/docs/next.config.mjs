@@ -258,8 +258,9 @@ const config = {
         destination: "/docs/core/:page*",
         permanent: true,
       },
+      // The native section has its own agents page.
       {
-        source: "/docs/:framework/agents",
+        source: "/docs/:framework((?!react-native/)[^/]+)/agents",
         destination: "/docs/agents",
         permanent: true,
       },

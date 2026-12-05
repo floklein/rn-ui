@@ -149,11 +149,11 @@ function useSheetInput(handle: PopupHandle) {
     onBlur: () => void (focus.held = false),
   }))
   // Focus coming back after the move isn't a person focusing the input.
-  const restored = () => {
+  const [restored] = React.useState(() => () => {
     const was = focus.restoring
     focus.restoring = false
     return was
-  }
+  })
   return { inHeader, props, restored }
 }
 
