@@ -17,9 +17,52 @@ const root = path.resolve(import.meta.dirname, "../..")
 const packages = ["core", "react", "react-native"]
 const publishedNames = /@ui-sdk\/(core|react-native|react)\b/g
 const rewrittenFiles = /\.(js|d\.ts|map|md|txt)$/
+// The skill's `@ui-sdk/*` trigger, bare `@ui-sdk` and `@ui-sdk/<framework>/` paths.
+const skillScope = /@ui-sdk(?=\/\*|\/<|`)/g
+
+// Upstream's skill also names Vue, Svelte, Solid and web components, which
+// the fork doesn't publish: those keep upstream's `@ui-sdk/core`.
+const reactNativeLine =
+  "For React Native, also read [references/react-native.md](references/react-native.md): it says what changes on iOS and Android."
+const skillEdits = {
+  "skills/ui-sdk/SKILL.md": [
+    [
+      "`<framework>` is `react`, `vue`, `svelte`, `solid`, `web` or `react-native`.",
+      "`<framework>` is `react` or `react-native`.",
+    ],
+    [
+      reactNativeLine,
+      `${reactNativeLine}\n\nThis copy ships in \`@rn-ui-sdk/core\`, for React and React Native. Vue, Svelte, Solid and web components use upstream \`@ui-sdk/*\` packages with upstream \`@ui-sdk/core\`.`,
+    ],
+  ],
+  "skills/ui-sdk/references/create-component.md": [
+    [
+      "its own adapter package at the same version as `@rn-ui-sdk/core`.",
+      "its own adapter package at the same version as the core it pairs with: `@rn-ui-sdk/core` for React and React Native, upstream `@ui-sdk/core` for the rest.",
+    ],
+  ],
+}
+const unrewritten = new Set(["skills/ui-sdk/references/web-components.md"])
 
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8"))
 const rename = (name) => name.replace(publishedNames, "@rn-ui-sdk/$1")
+
+function rewrite(file, text) {
+  if (unrewritten.has(file)) {
+    return text
+  }
+  let rewritten = rename(text)
+  if (file.startsWith("skills/ui-sdk/") && file.endsWith(".md")) {
+    rewritten = rewritten.replace(skillScope, "@rn-ui-sdk")
+  }
+  for (const [from, to] of skillEdits[file] ?? []) {
+    if (!rewritten.includes(from)) {
+      throw new Error(`${file} no longer says: ${from}`)
+    }
+    rewritten = rewritten.replace(from, to)
+  }
+  return rewritten
+}
 
 function publishedManifest(name, manifest, version) {
   const {
@@ -75,7 +118,7 @@ function stage(name, version, stageDir) {
   for (const file of readdirSync(into, { recursive: true })) {
     if (rewrittenFiles.test(file)) {
       const text = readFileSync(path.join(into, file), "utf8")
-      writeFileSync(path.join(into, file), rename(text))
+      writeFileSync(path.join(into, file), rewrite(file, text))
     }
   }
   writeFileSync(

@@ -136,14 +136,19 @@ function toNativeProps(
   const role = splitter
     ? "adjustable"
     : (given ?? (attrs.type === "button" ? "button" : undefined))
-  // Only `tabbar` gives iOS's tab bar trait.
+  // Only `tabbar` gives iOS's tab bar trait. iOS menus are rows of buttons,
+  // and `menuitem` gives VoiceOver no trait and no role word.
   if (role) {
     props.accessibilityRole =
       role === "button" && attrs["aria-pressed"] !== undefined
         ? "togglebutton"
-        : role === "tablist" && os === "ios"
-          ? "tabbar"
-          : role
+        : os !== "ios"
+          ? role
+          : role === "tablist"
+            ? "tabbar"
+            : attrs.role?.startsWith("menuitem")
+              ? "button"
+              : role
   }
   // VoiceOver reads an image or a bar as one element. On Android `accessible`
   // would make it a Tab stop, and Fabric would flatten it away with its label.

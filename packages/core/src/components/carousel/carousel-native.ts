@@ -102,18 +102,27 @@ const connected = (part: Part) =>
 
 /**
  * Carousel's behavior on the native host, as its binds do on the DOM host:
- * the root runs rotation, held while a screen reader runs, the viewport
- * follows touch drags, and slides and indicators join in render order.
+ * the root runs rotation, held while a screen reader runs and stopped by a
+ * late Reduce Motion unless the user started it, the viewport follows
+ * touch drags, and slides and indicators join in render order.
  * @experimental
  */
 const carouselNative: NativeBehavior<CarouselApi> = {
   root(part) {
     const unbind = part.api.internal.bindRoot(nativeElement(part))
-    const stop = nativeHost()?.screenReader((on) =>
-      part.api.internal.setPaused("screen-reader", on)
-    )
+    const host = nativeHost()
+    const stops = [
+      host?.screenReader((on) =>
+        part.api.internal.setPaused("screen-reader", on)
+      ),
+      host?.reducedMotion((on) => {
+        if (on) {
+          part.api.internal.stopDefaultRotation()
+        }
+      }),
+    ]
     return () => {
-      stop?.()
+      stops.forEach((stop) => stop?.())
       unbind()
     }
   },

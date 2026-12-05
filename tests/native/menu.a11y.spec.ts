@@ -31,6 +31,7 @@ test("the platform tree closed: the trigger is a button named by its text", asyn
 })
 
 test("the platform tree open: items are their own elements, checkable ones with their checked state", async () => {
+  const ios = device.platform === "ios"
   await open("plain")
   await device.saveTree("open")
   const tree = await device.tree()
@@ -40,8 +41,11 @@ test("the platform tree open: items are their own elements, checkable ones with 
     assert.equal(tree.get("plain-copy")?.enabled, false)
   }
   assert.equal(tree.get("plain-wrap")?.label, "Wrap lines")
-  assert.equal(tree.get("plain-wrap")?.role, "checkbox")
-  assert.equal(tree.get("plain-name")?.role, "radio")
+  assert.equal(tree.get("plain-wrap")?.role, ios ? "button" : "checkbox")
+  assert.equal(tree.get("plain-name")?.role, ios ? "button" : "radio")
+  if (ios) {
+    assert.equal(tree.get("plain-cut")?.role, "button")
+  }
   assert.equal(tree.get("plain-name")?.checked, true)
   assert.equal(tree.get("plain-date")?.checked ?? false, false)
   assert.equal(tree.get("plain-share")?.label, "Share")

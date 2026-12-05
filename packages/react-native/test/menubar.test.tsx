@@ -14,6 +14,7 @@ import { checkDirection, checkPattern } from "../src/testing"
 import { layOutIn } from "./fixtures/direction"
 
 const os = Platform.OS as "ios" | "android"
+const itemRole = (role: string) => (os === "ios" ? "button" : role)
 
 type Rect = [x: number, y: number, width: number, height: number]
 
@@ -114,7 +115,9 @@ const expanded = (id: string) =>
 test("its triggers are menu items of a menubar, and a press on one opens its menu", async () => {
   await render(<App />)
   expect(screen.getByTestId("menubar").props.accessibilityRole).toBe("menubar")
-  expect(screen.getByTestId("file").props.accessibilityRole).toBe("menuitem")
+  expect(screen.getByTestId("file").props.accessibilityRole).toBe(
+    itemRole("menuitem")
+  )
   await fireEvent.press(screen.getByTestId("file"))
   expect(expanded("file")).toBe(true)
   expect(screen.getByTestId("file-content").props.accessibilityRole).toBe(
@@ -143,8 +146,8 @@ test("while a menu is open over the screen, a press on another trigger switches 
   await pressAt(200, 20)
   expect(expanded("file")).toBe(false)
   expect(expanded("view")).toBe(true)
-  expect(screen.getByRole("menuitem", { name: "Zoom" })).toBeTruthy()
-  expect(screen.queryByRole("menuitem", { name: "New" })).toBeNull()
+  expect(screen.getByRole(itemRole("menuitem"), { name: "Zoom" })).toBeTruthy()
+  expect(screen.queryByRole(itemRole("menuitem"), { name: "New" })).toBeNull()
 })
 
 test("a press on a disabled trigger leaves the open menu open, and one elsewhere closes it", async () => {
@@ -176,7 +179,7 @@ test("the root's state says whether one of its menus is open", async () => {
   expect(opacity()).toBe(0.5)
   await fireEvent.press(screen.getByTestId("file"))
   expect(opacity()).toBe(1)
-  await fireEvent.press(screen.getByRole("menuitem", { name: "New" }))
+  await fireEvent.press(screen.getByRole(itemRole("menuitem"), { name: "New" }))
   expect(opacity()).toBe(0.5)
 })
 
@@ -260,5 +263,5 @@ test("a menu animating out as another opens over the screen mounts the next menu
   await pressAt(200, 20)
   await act(() => new Promise((resolve) => setTimeout(resolve, 60)))
   expect(mounts).toEqual(["view"])
-  expect(screen.getByRole("menuitem", { name: "Zoom" })).toBeTruthy()
+  expect(screen.getByRole(itemRole("menuitem"), { name: "Zoom" })).toBeTruthy()
 })

@@ -246,6 +246,46 @@ describe("Carousel", () => {
         )
       }))
 
+    test("Reduce Motion answering after the carousel binds stops its default rotation", async () => {
+      const onPageChange = jest.fn()
+      const controller = createCarouselController()
+      await render(
+        <Photos
+          defaultPlaying
+          interval={1000}
+          controller={controller}
+          onPageChange={onPageChange}
+        />
+      )
+      await layOut()
+      await withSetting("reduceMotionChanged", async () => {
+        await act(async () => jest.advanceTimersByTime(1100))
+        expect(onPageChange).not.toHaveBeenCalled()
+        expect(controller.isPlaying()).toBe(false)
+      })
+    })
+
+    test("Reduce Motion answering late keeps a rotation the user started", async () => {
+      const onPageChange = jest.fn()
+      const controller = createCarouselController()
+      await render(
+        <Photos
+          interval={1000}
+          controller={controller}
+          onPageChange={onPageChange}
+        />
+      )
+      await layOut()
+      await act(async () => controller.play())
+      await withSetting("reduceMotionChanged", async () => {
+        await act(async () => jest.advanceTimersByTime(1100))
+        expect(onPageChange).toHaveBeenCalledWith(
+          2,
+          expect.objectContaining({ reason: "timeout" })
+        )
+      })
+    })
+
     test("with Reduce Motion a page change jumps instead of springing", () =>
       withSetting("reduceMotionChanged", async () => {
         await render(<Photos />)
