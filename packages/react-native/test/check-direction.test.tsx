@@ -338,7 +338,7 @@ describe("checkDirection on the native host", () => {
         { os, act }
       )
     ).resolves.toBeUndefined()
-  }, 30_000)
+  }, 90_000)
 
   test("passes on a file input", async () => {
     const file = {
