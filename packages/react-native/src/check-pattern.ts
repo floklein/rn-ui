@@ -1333,6 +1333,12 @@ async function checkTextAdjusts(
     await performWatched(thumb(), action, context.act)
     if (valueOf(thumb()).text !== text) {
       await performWatched(thumb(), back, context.act)
+      if (valueOf(thumb()).text !== text) {
+        context.problem(
+          thumb(),
+          `doesn't return to "${text}" after the ${action} and ${back} actions; a screen reader's ${back} moves a ${widget} back a step.`
+        )
+      }
       return
     }
   }

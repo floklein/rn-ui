@@ -1809,6 +1809,36 @@ describe("checkPattern's slider pattern on the native host", () => {
     )
   })
 
+  test("fails on a thumb whose decrement does nothing", async () => {
+    function OneWay() {
+      const [value, setValue] = useState(5)
+      return (
+        <View
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel="One way"
+          accessibilityValue={
+            os === "android"
+              ? { text: String(value) }
+              : { min: 0, max: 10, now: value, text: String(value) }
+          }
+          accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+          onAccessibilityAction={(event) => {
+            if (event.nativeEvent.actionName === "increment") {
+              setValue((current) => current + 1)
+            }
+          }}
+        />
+      )
+    }
+    await render(<OneWay />)
+    await expect(checkSlider()).rejects.toThrow(
+      os === "android"
+        ? 'doesn\'t return to "5" after the increment and decrement actions'
+        : "stays at 6 after the decrement action"
+    )
+  })
+
   test("reads a thumb's value text alone on Android, where an adjustment must change it", async () => {
     await render(
       <View
