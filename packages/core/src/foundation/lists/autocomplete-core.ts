@@ -273,7 +273,8 @@ function createAutocompleteCore<
     query: config.query,
     count: () => listbox.count(),
     loading: () => store.get().status === "loading",
-    shown: () => store.get().open,
+    // A list that unmounted while typing paused, like a palette closed by its command, says nothing.
+    shown: () => store.get().open && store.get().settled,
     silent: () => elements(context, "status").length > 0,
     announcement: () => options().announcement,
   })

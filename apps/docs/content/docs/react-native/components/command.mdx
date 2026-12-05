@@ -1,0 +1,390 @@
+---
+title: Command
+description: Search commands, run actions, and open pages of more choices.
+---
+
+Command puts a search field over a list of actions. The list stays open while someone searches. You can use it on its own, or put it in a dialog to build a command palette. It handles filtering, ranking, pages and what screen readers hear. You provide the parts and styles.
+
+<ComponentExample
+  name="command/demo"
+  caption="Type “bil” to find Billing, then tap it to run it."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/react-native @ui-sdk/core
+```
+
+## Composition
+
+Use the following composition to build a `Command`:
+
+```text
+Command
+├── CommandInput
+├── CommandEmpty
+└── CommandList
+    ├── CommandItem
+    └── CommandItem
+```
+
+`CommandInput` renders a `TextInput`, `CommandItem` a `Pressable`, `CommandItemText` and `CommandGroupLabel` a `Text`, and the other parts a `View`. `CommandPage` renders no view. Text inside a `Pressable` or `View` part goes in a `Text` you write.
+
+Give the input an accessible name and each command a unique value. Keep empty and status messages outside the list, which holds commands and groups. `onAction` reports the value of the command that ran; use it to perform the action.
+
+Use `CommandGroup` and `CommandGroupLabel` to name related commands, with a `CommandSeparator` between groups. Groups and separators disappear when filtering leaves them empty.
+
+## Usage
+
+Import the parts and put them together:
+
+```tsx
+import {
+  Command,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@ui-sdk/react-native/command"
+import { Text } from "react-native"
+
+function Example() {
+  return (
+    <Command onAction={(value) => console.log(value)}>
+      <CommandInput aria-label="Search commands" />
+      <CommandEmpty>
+        <Text>No commands found.</Text>
+      </CommandEmpty>
+      <CommandList>
+        <CommandItem value="new-file">
+          <Text>New file</Text>
+        </CommandItem>
+        <CommandItem value="new-folder">
+          <Text>New folder</Text>
+        </CommandItem>
+      </CommandList>
+    </Command>
+  )
+}
+
+export { Example }
+```
+
+A command's label is its text, read from the `Text` inside it, or its `label` when it holds more than the words to match.
+
+## Dialog
+
+Put Command inside a [Dialog](./dialog) for a command palette. Give the dialog a title, and close it when a command runs. The dialog handles dismissal and returns focus to the trigger. Keyboard shortcuts don't exist on native, so a button opens it.
+
+<ComponentExample
+  name="command/dialog"
+  caption="Tap Search…, then choose a command to run it and close the palette. The log shows what ran."
+/>
+
+## Highlight Matches
+
+`CommandItemText`'s state splits its text into `segments`, marking what the search matched. The default fuzzy filter can match letters that are apart, so one command may have several marked segments.
+
+<ComponentExample
+  name="command/highlight"
+  caption="Type “prf” to find Profile. Matching letters are bold even when they are not next to each other."
+/>
+
+## Filter and Keywords
+
+`"fuzzy"` is the default: `nf` matches New file. `"contains"` and `"startsWith"` match the text itself. A custom function returns a boolean or a score; zero hides a command and higher scores rank first.
+
+Data commands are sorted by score. Commands written directly as parts keep their order, even though the best match can be highlighted.
+
+`keywords` adds search terms without changing the command's label. Use it for synonyms or names someone might type instead.
+
+<ComponentExample
+  name="command/filter"
+  caption="Type “nf” with Fuzzy to find New file. Choose Words and type “zo in” for Zoom in, or type “smiley” to find Search emoji through a keyword."
+/>
+
+## Pages
+
+Set an item's `page` to the value of a `CommandPage` to open it. An unnamed page holds the first set of commands. The `pages` array records the stack of pages that have been opened.
+
+Backspace in an empty search goes back and restores the previous page's query, from the on-screen keyboard or an iOS hardware keyboard. An Android hardware keyboard's Backspace goes back only once the app [turns on key events](/docs/react-native/forms#hardware-keyboards-on-android), and not in a modal Dialog, whose `Modal` window sends none. VoiceOver's escape gesture, a two-finger Z, clears the query first, then goes back. A Go back command can call `pop()` on a controller.
+
+<ComponentExample
+  name="command/pages"
+  caption="Choose Change theme or Switch team. Use Go back, or press Backspace in an empty search field, to return."
+/>
+
+## Items as Data
+
+Pass `items` to provide commands, groups, separators, and pages as `CommandData`. A data command with its own `items` opens a page.
+
+The data can render bare parts for you. For styled commands, render from the list's `state.items`, which follows the current page and ranked results. The example handles groups and separators as well as commands.
+
+Pass `emptyItems` alongside `items` to show suggested or recent commands while the first page's search is empty. Once someone types, the full collection is searched.
+
+```tsx
+<Command
+  items={commands}
+  emptyItems={[{ type: "group", label: "Suggested", items: recent }]}
+/>
+```
+
+<ComponentExample
+  name="command/data"
+  caption="Choose Change theme… to open its commands. The log shows what ran."
+/>
+
+## Async Results
+
+Use `useAsyncOptions` from `@ui-sdk/react-native/async-options` to wait for typing to pause and discard stale results. Send query changes to `setQuery()`, render the returned items, and pass `status`. Set `filter` to `false` to keep the server's order.
+
+`CommandStatus` describes loading and result counts. Without one, `announcement` controls the result-count message after typing pauses. `onLoadMore` runs when the highlight reaches the last command, not as the list scrolls.
+
+<ComponentExample
+  name="command/async"
+  caption="Type “login” and wait for matching issues. Replace the text to start a new search; only the latest results appear."
+/>
+
+## Pending Actions
+
+Return a promise from `onAction` or an item's `onSelect`. The command reads as disabled, with `pending` in its state, until it settles; further presses do not start another run. A rejection becomes the command's `error` state, which clears when it runs again. Once a command has been pending for a second, screen readers hear `pendingAnnouncement`.
+
+An item's `onSelect` runs before `onAction`. Call `preventDefault()` on its event to stop the action.
+
+<ComponentExample
+  name="command/pending"
+  caption="Run Deploy to production and try it again while it's pending. Sync with server fails and can be retried; the log shows each outcome."
+/>
+
+## Virtualized
+
+Pass the full `items` collection so filtering and the highlight include commands that are not mounted. Render the list's `state.items` in a `FlatList`, giving each command its index in the current results. `onValueChange` includes that index so you can scroll a newly highlighted row into view.
+
+<ComponentExample
+  name="command/virtualized"
+  caption="Search 10,000 commands. Only the rows near the viewport render."
+/>
+
+## Controlled
+
+The highlighted command, search text, and page stack are separate:
+
+| Value   | Shape                               | Change Notification |
+| ------- | ----------------------------------- | ------------------- |
+| `value` | A command's string value or `null`. | `onValueChange`     |
+| `query` | The search text.                    | `onQueryChange`     |
+| `pages` | An array of page values.            | `onPagesChange`     |
+
+Supply a value and its change callback to control it, or use `defaultValue`, `defaultQuery`, and `defaultPages` for starting state. Change callbacks receive details; call `details.cancel()` to reject a change. `value` is the highlighted command, not a chosen one, and it changes as the highlight moves. `onAction` reports activation, so moving the highlight alone does not run a command.
+
+<ComponentExample
+  name="command/controlled"
+  caption="Search and go back from the theme page. The log shows each highlight, query and page change with its reason."
+/>
+
+## Controller
+
+Create a `createCommandController()` for one instance and pass it as `controller`. It can read and set the highlight, query, and page stack. Use `push()` and `pop()` to navigate pages, `run()` to run the highlighted command or a named one, and `focus()` to start editing the search.
+
+<ComponentExample
+  name="command/controller"
+  caption="Use the buttons to open pages, search, move the highlight and run it from outside. The log shows each command that runs."
+/>
+
+## Custom Rendering
+
+Every part takes `render`, an element or a function of the native props, the part's state and `{ pressed, hovered, focused }`. A command's children can also be a function of its state, to show more while it's highlighted.
+
+<ComponentExample
+  name="command/custom-rendering"
+  caption="Search for Installation. The highlighted command shows a return sign; press return to run it."
+/>
+
+## Focus
+
+Focus stays in the field while typing filters the list, so the keyboard stays up. While it does, VoiceOver and TalkBack say the highlighted command as typing moves it, where the web points `aria-activedescendant` at it. The list's first highlight isn't announced. A command that gets keyboard focus is highlighted.
+
+## Styling
+
+Style each part with a function of its state, like `(state) => [styles.item, state.highlighted && styles.highlighted]`. Each part receives the fields listed under [Part State](#part-state). Put a long list in a `ScrollView` with `keyboardShouldPersistTaps="handled"`, so the first tap on a command runs it instead of closing the keyboard.
+
+## Part State
+
+### Command [#part-state-command]
+
+<PartStateTable
+  component="command"
+  part="root"
+  path="../../packages/core/src/components/command/command.ts"
+  name="CommandState"
+/>
+
+### CommandInput [#part-state-commandinput]
+
+<PartStateTable
+  component="command"
+  part="input"
+  path="../../packages/core/src/components/command/command.ts"
+  name="CommandInputState"
+/>
+
+### CommandList [#part-state-commandlist]
+
+<PartStateTable
+  component="command"
+  part="list"
+  path="../../packages/core/src/components/command/command.ts"
+  name="CommandListState"
+/>
+
+### CommandItem [#part-state-commanditem]
+
+<PartStateTable
+  component="command"
+  part="item"
+  path="../../packages/core/src/components/command/command.ts"
+  name="CommandItemState"
+/>
+
+### CommandItemText [#part-state-commanditemtext]
+
+<PartStateTable
+  component="command"
+  part="item-text"
+  path="../../packages/core/src/components/command/command.ts"
+  name="CommandItemTextState"
+/>
+
+### CommandItemIcon [#part-state-commanditemicon]
+
+<PartStateTable
+  component="command"
+  part="item-icon"
+  path="../../packages/core/src/components/command/command.ts"
+  name="CommandItemIconState"
+/>
+
+### CommandEmpty [#part-state-commandempty]
+
+<PartStateTable
+  component="command"
+  part="empty"
+  path="../../packages/core/src/components/command/command.ts"
+  name="CommandEmptyState"
+/>
+
+### CommandStatus [#part-state-commandstatus]
+
+<PartStateTable
+  component="command"
+  part="status"
+  path="../../packages/core/src/components/command/command.ts"
+  name="CommandStatusState"
+/>
+
+## API Reference
+
+Props and callbacks are the same as below, as React Native props. Each part also takes its host's props.
+
+### Command
+
+<TypeTable
+  path="../../packages/core/src/components/command/command.ts"
+  name="CommandOptions"
+/>
+
+### CommandPage
+
+<TypeTable
+  path="../../packages/core/src/components/command/command.ts"
+  name="CommandPageProps"
+/>
+
+### CommandItem
+
+`shortcut` doesn't exist on native, and neither does `CommandShortcut`: React Native delivers no key events to views.
+
+<TypeTable
+  path="../../packages/core/src/components/command/command.ts"
+  name="CommandItemProps"
+  omit={["shortcut"]}
+/>
+
+### CommandItemIcon
+
+<TypeTable
+  path="../../packages/core/src/components/command/command.ts"
+  name="CommandItemIconProps"
+/>
+
+### Items as Data
+
+Each command in `items`, or a plain string. Groups are `{ type: "group", label, items }` and separators `{ type: "separator" }`.
+
+<TypeTable
+  path="../../packages/core/src/components/command/command.ts"
+  name="CommandDataItem"
+  omit={["shortcut"]}
+/>
+
+### Reasons
+
+Why the highlighted command changed. `"item-hover"` and `"shortcut"` never happen on native:
+
+<ReasonTable
+  path="../../packages/core/src/components/command/command.ts"
+  name="CommandValueChangeReason"
+/>
+
+Why the search text changed. `"shortcut"` never happens on native:
+
+<ReasonTable
+  path="../../packages/core/src/components/command/command.ts"
+  name="CommandQueryChangeReason"
+/>
+
+And why the stack of pages changed. `"shortcut"` never happens on native:
+
+<ReasonTable
+  path="../../packages/core/src/components/command/command.ts"
+  name="CommandPagesChangeReason"
+/>
+
+### Controller
+
+Create one with `createCommandController()` and pass it as `controller`. Its `focus()` starts editing the search.
+
+<ControllerTable
+  path="../../packages/core/src/components/command/command.ts"
+  name="CommandController"
+/>
+
+### Events
+
+| Prop            | On            | Receives                                                                              |
+| --------------- | ------------- | ------------------------------------------------------------------------------------- |
+| `onValueChange` | `Command`     | `(value, details)`: the highlighted command, the [reason](#reasons) and its `index`   |
+| `onQueryChange` | `Command`     | `(query, details)`: the new text, and the [reason](#reasons)                          |
+| `onPagesChange` | `Command`     | `(pages, details)`: the new stack, and the [reason](#reasons)                         |
+| `onAction`      | `Command`     | `(value, {})`: the command that ran. Return a Promise to mark it pending              |
+| `onLoadMore`    | `Command`     | `()`, when the highlight reaches the last command                                     |
+| `onSelect`      | `CommandItem` | `(event)`: before `onAction`. `preventDefault()` skips it. A Promise marks it pending |
+
+## Accessibility
+
+The field has the combobox role and is named by its own `aria-label` or a [Field](./field)'s label. TalkBack announces it as a combo box; React Native gives iOS no combo box trait, so VoiceOver reads it as a text field. On iOS it keeps the expanded state the web has, which VoiceOver doesn't say for a text field. On Android it has no expanded state: TalkBack would offer to collapse a list that never closes. Each command is its own element, a button selected while it's highlighted; React Native has no option role. A separator and an icon are hidden from screen readers.
+
+### Keyboard
+
+With a hardware keyboard, with iOS Full Keyboard Access or on Android:
+
+| Key       | Does                                                                                      |
+| --------- | ----------------------------------------------------------------------------------------- |
+| Typing    | Filters the commands and highlights the best match                                        |
+| Return    | In the field, runs the highlighted command                                                |
+| Backspace | In an empty search, goes back a page and restores its query                               |
+| Tab       | Moves from the field to the commands and the other controls; Android skips a disabled one |
+| Space     | Runs a command that has focus                                                             |
+
+Arrow keys don't move the highlight from the field and Escape doesn't clear it: React Native doesn't report them from a `TextInput`. On Android, Backspace goes back only once the app [turns on key events](/docs/react-native/forms#hardware-keyboards-on-android), outside a modal Dialog. Keyboard shortcuts don't exist on native.

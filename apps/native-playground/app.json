@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Native Playground",
+    "slug": "native-playground",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "dev.uisdk.nativeplayground"
+    },
+    "android": {
+      "package": "dev.uisdk.nativeplayground"
+    },
+    "plugins": ["./plugins/feature-flags"]
+  }
+}

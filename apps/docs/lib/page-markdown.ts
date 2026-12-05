@@ -10,6 +10,8 @@ import { dataAttributeTables } from "./data-attributes"
 import { readExampleSources } from "./example-sources"
 import { frameworks, type Framework } from "./frameworks"
 import { contentDir, docPage, docPages, readPage, withIncludes } from "./pages"
+import { partStateRows } from "./part-state"
+import { publishedNames } from "./published-names"
 import {
   controllerRows,
   reasonRows,
@@ -313,6 +315,19 @@ async function pageMarkdown(
         )
         return compact ? nameList(found) : rowList(found)
       })
+      .replace(tag("PartStateTable"), (_, attrs: string) => {
+        const { component, part, path: file, name, omit } = attributes(attrs)
+        const found = partStateRows({
+          component,
+          part,
+          path: file,
+          name,
+          omit: [...(omit ?? "").matchAll(/"([^"]*)"/g)].map(
+            ([, field]) => field
+          ),
+        })
+        return compact ? nameList(found) : rowList(found)
+      })
       .replace(tag("ReasonTable"), (_, attrs: string) => {
         const found = reasonRows(
           attributes(attrs) as { path: string; name: string }
@@ -342,6 +357,7 @@ async function pageMarkdown(
           type,
           types,
           descriptions,
+          omit,
         } = attributes(attrs)
         const tables = await typeRows({
           path: file,
@@ -352,6 +368,9 @@ async function pageMarkdown(
           examples: objectOf(examples),
           types: objectOf(types),
           descriptions: objectOf(descriptions),
+          omit: [...(omit ?? "").matchAll(/"([^"]*)"/g)].map(
+            ([, name]) => name
+          ),
         })
         return tables.map((table) => rows(table.rows)).join("\n\n")
       }
@@ -456,7 +475,10 @@ async function pageMarkdown(
 
   // A heading's custom anchor, like `### AccordionPanel [#styling-accordionpanel]`, is the site's.
   text = text.replace(/^(#{1,6} .*?)\s*\[#[\w-]+\]\s*$/gm, "$1")
-  return `# ${title}\n\n${description ? `${description}\n\n` : ""}${text.replace(/\n{3,}/g, "\n\n").trim()}\n`
+  return publishedNames(
+    `# ${title}\n\n${description ? `${description}\n\n` : ""}${text.replace(/\n{3,}/g, "\n\n").trim()}\n`,
+    framework
+  )
 }
 
 export { type LinkTarget, type PageLinks, pageMarkdown, type PageOptions }

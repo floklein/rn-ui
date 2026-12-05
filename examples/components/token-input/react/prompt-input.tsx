@@ -8,12 +8,10 @@ import {
   type TokenInputValue,
 } from "@ui-sdk/react/token-input"
 import {
-  type TriggerMenuDataItem,
   TriggerMenu,
   TriggerMenuContent,
   TriggerMenuEmpty,
   TriggerMenuHint,
-  TriggerMenuItem,
   TriggerMenuList,
 } from "@ui-sdk/react/trigger-menu"
 import {
@@ -154,20 +152,7 @@ function Example() {
         <TriggerMenuHint />
         <TriggerMenuContent>
           <TriggerMenuEmpty>No matches</TriggerMenuEmpty>
-          <TriggerMenuList>
-            {(state) =>
-              (state.items as TriggerMenuDataItem[]).map((item) => (
-                <TriggerMenuItem
-                  key={item.value}
-                  value={item.value}
-                  label={item.label}
-                  disabled={item.disabled}
-                >
-                  {item.label}
-                </TriggerMenuItem>
-              ))
-            }
-          </TriggerMenuList>
+          <TriggerMenuList />
         </TriggerMenuContent>
       </TriggerMenu>
     </TokenInput>

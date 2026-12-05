@@ -6,10 +6,8 @@ import {
   type TokenInputValue,
 } from "@ui-sdk/react/token-input"
 import {
-  type TriggerMenuDataItem,
   TriggerMenu,
   TriggerMenuContent,
-  TriggerMenuItem,
   TriggerMenuList,
 } from "@ui-sdk/react/trigger-menu"
 import * as React from "react"
@@ -53,19 +51,7 @@ function Example() {
         <TokenInputEditor />
         <TriggerMenu triggers={[{ char: "@", type: "file", items: files }]}>
           <TriggerMenuContent>
-            <TriggerMenuList>
-              {(state) =>
-                (state.items as TriggerMenuDataItem[]).map((item) => (
-                  <TriggerMenuItem
-                    key={item.value}
-                    value={item.value}
-                    label={item.label}
-                  >
-                    {item.label}
-                  </TriggerMenuItem>
-                ))
-              }
-            </TriggerMenuList>
+            <TriggerMenuList />
           </TriggerMenuContent>
         </TriggerMenu>
       </TokenInput>

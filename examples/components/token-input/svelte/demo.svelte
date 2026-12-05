@@ -8,10 +8,8 @@
     TokenInputTokenRemove,
   } from "@ui-sdk/svelte/token-input"
   import {
-    type TriggerMenuDataItem,
     TriggerMenu,
     TriggerMenuContent,
-    TriggerMenuItem,
     TriggerMenuList,
   } from "@ui-sdk/svelte/trigger-menu"
 
@@ -38,15 +36,7 @@
     <TokenInputEditor placeholder="Type @ to mention someone…" />
     <TriggerMenu triggers={[{ char: "@", type: "mention", items: people }]}>
       <TriggerMenuContent>
-        <TriggerMenuList>
-          {#snippet children(state)}
-            {#each state.items as TriggerMenuDataItem[] as item (item.value)}
-              <TriggerMenuItem value={item.value} label={item.label}>
-                {item.label}
-              </TriggerMenuItem>
-            {/each}
-          {/snippet}
-        </TriggerMenuList>
+        <TriggerMenuList />
       </TriggerMenuContent>
     </TriggerMenu>
   </TokenInput>

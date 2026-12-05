@@ -1,0 +1,403 @@
+---
+title: Navigation Menu
+description: A bar of links where some items open a panel of more links.
+---
+
+A navigation menu is a site's or an app's top bar: some items are plain links, and others are buttons that open a panel of links. A press on a trigger opens its panel, and a press anywhere else, Android's back or VoiceOver's escape gesture closes it.
+
+<ComponentExample
+  name="navigation-menu/basic"
+  caption="Tap Getting Started to open its panel, then Components to switch to its panel. Tap anywhere else to close it."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/react-native @ui-sdk/core
+```
+
+The panels render in the [`OverlayHost`](../installation#wrap-your-app) that wraps your app. Without one, they render in place and warn in development.
+
+## Composition
+
+Use the following composition to build a `NavigationMenu`:
+
+```text
+NavigationMenu
+├── NavigationMenuList
+│   ├── NavigationMenuItem
+│   │   ├── NavigationMenuTrigger
+│   │   └── NavigationMenuContent
+│   │       └── NavigationMenuLink
+│   │           └── NavigationMenuLinkIcon
+│   ├── NavigationMenuItem
+│   │   └── NavigationMenuLink
+│   └── NavigationMenuIndicator
+└── NavigationMenuViewport
+```
+
+`NavigationMenuTrigger` and `NavigationMenuLink` render a `Pressable`, and every other part a `View`. Each item holds a trigger and its panel, or a plain link. This follows the [disclosure navigation pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/): buttons show groups of ordinary links. Use a [Popover](./popover) for anything else a press opens.
+
+A link on native has no `href`: follow it in its `onPress`, with your router or `Linking`. The viewport and the panels render in the `OverlayHost`, so context from your own provider placed inside `NavigationMenu` doesn't reach them: put it above your app's `OverlayHost` or inside the content. The library's own context does reach them.
+
+## Usage
+
+Import the parts and put them together. Give the viewport a look, not a position:
+
+```tsx
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+  NavigationMenuViewport,
+} from "@ui-sdk/react-native/navigation-menu"
+import { Linking, StyleSheet, Text } from "react-native"
+
+function Example() {
+  return (
+    <NavigationMenu>
+      <NavigationMenuList style={styles.list}>
+        <NavigationMenuItem value="guides">
+          <NavigationMenuTrigger>
+            <Text>Guides</Text>
+          </NavigationMenuTrigger>
+          <NavigationMenuContent>
+            <NavigationMenuLink
+              onPress={() => Linking.openURL("https://example.com/docs")}
+            >
+              <Text>Introduction</Text>
+            </NavigationMenuLink>
+          </NavigationMenuContent>
+        </NavigationMenuItem>
+        <NavigationMenuItem>
+          <NavigationMenuLink
+            onPress={() => Linking.openURL("https://example.com/blog")}
+          >
+            <Text>Blog</Text>
+          </NavigationMenuLink>
+        </NavigationMenuItem>
+      </NavigationMenuList>
+      <NavigationMenuViewport style={styles.viewport} />
+    </NavigationMenu>
+  )
+}
+
+const styles = StyleSheet.create({
+  list: { flexDirection: "row", gap: 4 },
+  viewport: { width: 280, borderRadius: 12, backgroundColor: "#fff" },
+})
+
+export { Example }
+```
+
+## Links
+
+Pressing a link runs your `onPress`, then closes the menu with the `link-press` reason, and every menu it's nested in. With `closeOnSelect` set to false on the menu, it stays open, and a link's own `closeOnSelect` wins over the menu's. `current` marks the link to the screen you're on, and screen readers read it as selected.
+
+<ComponentExample
+  name="navigation-menu/link-component"
+  caption="Each link navigates in its onPress and the current one is marked. Open Guides and pick a page."
+/>
+
+## Icons
+
+A `NavigationMenuLinkIcon` inside a link is hidden from screen readers, so the link is named by its text. `mirror` flips an icon that points a way, like an arrow, when the app runs right to left.
+
+## Vertical
+
+`orientation="vertical"` is for a side bar: the panels open beside the triggers, at their end, instead of below them.
+
+<ComponentExample
+  name="navigation-menu/vertical"
+  caption="Tap Guides: its panel opens beside the list."
+/>
+
+## Pointer
+
+With a pointer, like a trackpad on an iPad, a panel opens when the pointer rests on its trigger for `delay`, 50 milliseconds by default, and another trigger takes an open panel over at once. It closes once the pointer has left the trigger and the panel for `closeDelay`, which is at least 100 ms on native, as Tooltip's is: the pointer can move from the trigger onto the panel within it. A press on a trigger a pointer opened keeps it open. React Native reports a pointer only once your app turns on its W3C pointer events: see [Hover Card](./hover-card#pointer). A finger's pointer events never open a panel.
+
+`openOnHover={false}` makes a menu that only opens on press.
+
+<ComponentExample
+  name="navigation-menu/click-only"
+  caption="A pointer resting on Guides doesn't open it. Tap it."
+/>
+
+## Nested
+
+A `NavigationMenu` inside another menu's content is a nested menu. Without a viewport of its own, each of its panels is its own popup beside its trigger. It closes when its parent moves to another item or closes, and back closes it before its parent.
+
+<ComponentExample
+  name="navigation-menu/nested"
+  caption="Open Components, then Overlays: its panel opens beside it. Tap Guides and both close."
+/>
+
+## Animation
+
+Each content leaves through `onExit`, as in [Dialog](./dialog#animation): it stays on screen until you call `done`, or two seconds pass, and the viewport stays with it. A content another item took over leaves the same way while the viewport stays. Its state's `motion` says which way it moves: `"from-end"` and `"from-start"` for the one coming in, `"to-start"` and `"to-end"` for the one leaving, or null when the menu opened or closed as a whole. The viewport's state has the open content's size as `viewportWidth` and `viewportHeight`, for animating its size. `onOpenChangeComplete` runs once the menu has finished opening or closing, not on a switch.
+
+<ComponentExample
+  name="navigation-menu/animation"
+  caption="Open a panel, switch to the other one and close it. The log shows each change, and when it finished."
+/>
+
+## Indicator
+
+`NavigationMenuIndicator` covers the open trigger, or the top-level link with `current` while every panel is closed. Render it inside the list: its state holds the box it covers from the list's edges, `activeItemLeft`, `activeItemRight`, `activeItemTop`, `activeItemBottom`, `activeItemWidth` and `activeItemHeight`, the web's `--active-item-*` variables. They're undefined while there's nothing to cover. Screen readers skip it.
+
+```tsx
+<NavigationMenuIndicator
+  style={(state) => ({
+    position: "absolute",
+    left: state.activeItemLeft,
+    bottom: state.activeItemBottom,
+    width: state.activeItemWidth,
+    height: 2,
+    opacity: state.activeItemWidth === undefined ? 0 : 1,
+    backgroundColor: "#18181b",
+  })}
+/>
+```
+
+## Viewport Placement
+
+The viewport opens below the open trigger, lined up with its start, or beside it in a vertical menu. `side` and `align` change that, `sideOffset` is the gap (4 points by default), `alignOffset` shifts it along the trigger, and `collisionPadding` keeps it from the edges of the space it may use. It flips and shifts to stay on screen, and its state's `side` says where it landed. `anchor` places it against something else: a view, like a ref's `current`, or a point in window coordinates. Anchoring to the whole bar gives one panel that stays put while its contents change.
+
+## Without a Viewport
+
+Leave the viewport out and each content is its own popup, placed against its trigger. Contents then take the same placement props as the viewport: `side`, `align`, `sideOffset`, `alignOffset`, `collisionPadding` and `anchor`, and their state the same placement fields. Style each content as a popup.
+
+## Controlled
+
+Pass `value` and `onValueChange` to control which item is open. `value` is the open item's `value`, or `null` while every panel is closed. Use `defaultValue` to start with a panel open without controlling it. Items take a `value`, which is generated when left out. Every change carries a [reason](#reasons). Call `details.cancel()` to stop it.
+
+A [controller](#controller), from `createNavigationMenuController()`, opens, closes and focuses the menu from anywhere, without controlling it. Pass it as `controller`.
+
+## Keep Mounted
+
+Closed contents leave by default. `keepMounted` keeps one in its item, hidden and out of screen readers' reach, and it moves into the viewport when it opens, mounting again there, as it does in React on the web: state inside it starts over. `hiddenUntilFound` does the same: native has no find in page.
+
+## Custom Rendering
+
+Every part takes `render`, an element or a function of the native props, the part's state and `{ pressed, hovered, focused }`. Spread the props on a `Pressable` so a trigger or a link keeps its role and its press.
+
+<ComponentExample
+  name="navigation-menu/custom-rendering"
+  caption="Each trigger draws its own sign, each panel says how it moved in, and Pricing is disabled."
+/>
+
+## Styling
+
+Style each part with a function of its state, like `(state, interaction) => [styles.trigger, state.open && styles.open]`. Each part receives the fields listed under [Part State](#part-state).
+
+## Part State
+
+### NavigationMenu [#part-state-navigationmenu]
+
+<PartStateTable
+  component="navigation-menu"
+  part="root"
+  path="../../packages/core/src/components/navigation-menu/navigation-menu.ts"
+  name="NavigationMenuState"
+/>
+
+### NavigationMenuList [#part-state-navigationmenulist]
+
+<PartStateTable
+  component="navigation-menu"
+  part="list"
+  path="../../packages/core/src/components/navigation-menu/navigation-menu.ts"
+  name="NavigationMenuListState"
+/>
+
+### NavigationMenuItem [#part-state-navigationmenuitem]
+
+<PartStateTable
+  component="navigation-menu"
+  part="item"
+  path="../../packages/core/src/components/navigation-menu/navigation-menu.ts"
+  name="NavigationMenuItemState"
+/>
+
+### NavigationMenuTrigger [#part-state-navigationmenutrigger]
+
+<PartStateTable
+  component="navigation-menu"
+  part="trigger"
+  path="../../packages/core/src/components/navigation-menu/navigation-menu.ts"
+  name="NavigationMenuTriggerState"
+/>
+
+### NavigationMenuContent [#part-state-navigationmenucontent]
+
+<PartStateTable
+  component="navigation-menu"
+  part="content"
+  path="../../packages/core/src/components/navigation-menu/navigation-menu.ts"
+  name="NavigationMenuContentState"
+/>
+
+With `startingStyle` and `endingStyle`, described under [Animation](#animation), and, for a content that is its own popup, the placement fields the viewport has.
+
+### NavigationMenuLink [#part-state-navigationmenulink]
+
+<PartStateTable
+  component="navigation-menu"
+  part="link"
+  path="../../packages/core/src/components/navigation-menu/navigation-menu.ts"
+  name="NavigationMenuLinkState"
+/>
+
+### NavigationMenuLinkIcon [#part-state-navigationmenulinkicon]
+
+<PartStateTable
+  component="navigation-menu"
+  part="link-icon"
+  path="../../packages/core/src/components/navigation-menu/navigation-menu.ts"
+  name="NavigationMenuLinkIconState"
+/>
+
+### NavigationMenuViewport [#part-state-navigationmenuviewport]
+
+<PartStateTable
+  component="navigation-menu"
+  part="viewport"
+  path="../../packages/core/src/components/navigation-menu/navigation-menu.ts"
+  name="NavigationMenuViewportState"
+/>
+
+With the open content's size and what placement measured, undefined until known:
+
+| Field             | Type                                     | Description                                                           |
+| ----------------- | ---------------------------------------- | --------------------------------------------------------------------- |
+| `viewportWidth`   | `number`                                 | The open content's width.                                             |
+| `viewportHeight`  | `number`                                 | The open content's height.                                            |
+| `side`            | `"top" \| "right" \| "bottom" \| "left"` | The side it opened on, after flipping.                                |
+| `align`           | `"start" \| "center" \| "end"`           | How it lines up with the trigger.                                     |
+| `anchorWidth`     | `number`                                 | The trigger's width, or the anchor's.                                 |
+| `anchorHeight`    | `number`                                 | The trigger's height, or the anchor's.                                |
+| `availableWidth`  | `number`                                 | The width it has before the edge of the space it may use.             |
+| `availableHeight` | `number`                                 | The height it has before that edge.                                   |
+| `transformOrigin` | `string`                                 | The point facing the trigger, as a `transformOrigin` style.           |
+| `arrowOffset`     | `number`                                 | Where the trigger's center falls along the edge facing it, in points. |
+
+### NavigationMenuIndicator [#part-state-navigationmenuindicator]
+
+<PartStateTable
+  component="navigation-menu"
+  part="indicator"
+  path="../../packages/core/src/components/navigation-menu/navigation-menu.ts"
+  name="NavigationMenuIndicatorState"
+/>
+
+With the box it covers, described under [Indicator](#indicator).
+
+## API Reference
+
+Props and callbacks are the same as below, as React Native props. `NavigationMenuTrigger` and `NavigationMenuLink` also take `Pressable`'s props, and the other parts `View`'s.
+
+### NavigationMenu
+
+`delay` and `closeDelay` apply to a [pointer](#pointer), and `closeDelay` is at least 100.
+
+<TypeTable
+  path="../../packages/core/src/components/navigation-menu/navigation-menu.ts"
+  name="NavigationMenuOptions"
+  omit={["container"]}
+  defaults={{ closeDelay: "100" }}
+/>
+
+### NavigationMenuItem
+
+<TypeTable
+  path="../../packages/core/src/components/navigation-menu/navigation-menu.ts"
+  name="NavigationMenuItemProps"
+/>
+
+### NavigationMenuTrigger
+
+<TypeTable
+  path="../../packages/core/src/components/navigation-menu/navigation-menu.ts"
+  name="NavigationMenuTriggerProps"
+/>
+
+### NavigationMenuContent
+
+`anchor` takes a view or a point, described under [Viewport Placement](#viewport-placement).
+
+<TypeTable
+  path="../../packages/core/src/components/navigation-menu/navigation-menu.ts"
+  name="NavigationMenuContentProps"
+  omit={["container"]}
+/>
+
+`onExit` is described under [Animation](#animation).
+
+### NavigationMenuLink
+
+<TypeTable
+  path="../../packages/core/src/components/navigation-menu/navigation-menu.ts"
+  name="NavigationMenuLinkProps"
+/>
+
+### NavigationMenuLinkIcon
+
+<TypeTable
+  path="../../packages/core/src/components/navigation-menu/navigation-menu.ts"
+  name="NavigationMenuLinkIconProps"
+/>
+
+### NavigationMenuViewport
+
+<TypeTable
+  path="../../packages/core/src/components/navigation-menu/navigation-menu.ts"
+  name="NavigationMenuViewportProps"
+  omit={["container"]}
+/>
+
+`NavigationMenuList` and `NavigationMenuIndicator` take no props of their own.
+
+### Reasons
+
+`details.reason` says why an item opened or closed. `"focus-out"` and `"find-in-page"` never happen on native, and Android's back closes with `"back"`.
+
+<ReasonTable
+  path="../../packages/core/src/components/navigation-menu/navigation-menu.ts"
+  name="NavigationMenuValueChangeReason"
+/>
+
+### Controller
+
+Create one with `createNavigationMenuController()` and pass it as `controller`. `focus()` asks the screen reader to move to a trigger.
+
+<ControllerTable
+  path="../../packages/core/src/components/navigation-menu/navigation-menu.ts"
+  name="NavigationMenuController"
+/>
+
+### Events
+
+| Prop                   | On               | Receives                                                      |
+| ---------------------- | ---------------- | ------------------------------------------------------------- |
+| `onValueChange`        | `NavigationMenu` | `(value, details)`: the open item, and the [reason](#reasons) |
+| `onOpenChangeComplete` | `NavigationMenu` | `(open)`, as described under [Animation](#animation)          |
+
+## Accessibility
+
+Each trigger is a button whose expanded state says whether its panel is open, and each link has the link role, named by its text. React Native has no navigation landmark, so the menu itself is a plain view. A panel is a plain view that renders in the `OverlayHost`, after the rest of the screen, which stays reachable. So a screen reader's press on a trigger moves VoiceOver or TalkBack into the panel, and back or VoiceOver's escape gesture closes it and returns to the trigger; a touch open leaves the screen reader where it is. TalkBack's expand and collapse actions on a trigger open and close its panel. The indicator is hidden from screen readers.
+
+### Keyboard
+
+With a hardware keyboard, with iOS Full Keyboard Access or on Android:
+
+| Key    | Does                                                                                                     |
+| ------ | -------------------------------------------------------------------------------------------------------- |
+| Tab    | Moves through the triggers and links; on Android an open panel's links come after the rest of the screen |
+| Space  | Opens or closes a trigger's panel, and presses a link                                                    |
+| Enter  | Does the same, on Android only                                                                           |
+| Escape | Closes the open panel where the OS routes it, like Android's                                             |
+
+The arrow keys, Home and End don't move between items on native.

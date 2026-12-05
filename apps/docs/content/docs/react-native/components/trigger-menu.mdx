@@ -1,0 +1,393 @@
+---
+title: Trigger Menu
+description: "Opens suggestions against the field when you type a trigger such as @, /, or #."
+---
+
+A trigger menu suggests what to insert when someone types a trigger character, like `@` for people or `/` for commands. It opens against the field, narrows as they type, and inserts the choice into the text.
+
+<ComponentExample
+  name="trigger-menu/demo"
+  caption="Type @, narrow the list with a name, and tap a person to insert them."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/react-native @ui-sdk/core
+```
+
+The suggestions render in the [`OverlayHost`](../installation#wrap-your-app) that wraps your app, so the keyboard stays up while they show; without one, they render in place and warn in development.
+
+## Composition
+
+Use the following composition to build a `TriggerMenu`:
+
+```text
+TriggerMenu
+├── TriggerMenuInput
+└── TriggerMenuContent
+    ├── TriggerMenuEmpty
+    └── TriggerMenuList
+        ├── TriggerMenuItem
+        └── TriggerMenuItem
+```
+
+`TriggerMenu` holds the triggers and what each one lists. `TriggerMenuInput` renders a `TextInput`, `TriggerMenuItem` a `Pressable`, `TriggerMenuHint` and `TriggerMenuGroupLabel` a `Text`, and the other parts a `View`. Text inside a `Pressable` or `View` part goes in a `Text` you write. Without a `TriggerMenuContent` among its direct children, the menu renders the current trigger's items for you, with no look of its own. The content renders in the `OverlayHost`, so context from your own provider placed between `TriggerMenu` and `TriggerMenuContent` doesn't reach it: put it above your app's `OverlayHost` or inside the content.
+
+## Usage
+
+Import the parts and put them together. The content is placed for you, so give it a size and a look, not a position:
+
+```tsx
+import {
+  TriggerMenu,
+  TriggerMenuContent,
+  TriggerMenuInput,
+  TriggerMenuItem,
+  TriggerMenuList,
+} from "@ui-sdk/react-native/trigger-menu"
+import { StyleSheet, Text } from "react-native"
+
+function Example() {
+  return (
+    <TriggerMenu triggers={[{ char: "@" }]}>
+      <TriggerMenuInput
+        aria-label="Message"
+        placeholder="Type @ to mention someone…"
+        style={styles.input}
+      />
+      <TriggerMenuContent style={styles.content}>
+        <TriggerMenuList>
+          <TriggerMenuItem value="hollis" label="Hollis Grant">
+            <Text>Hollis Grant</Text>
+          </TriggerMenuItem>
+          <TriggerMenuItem value="ines" label="Inès Moreau">
+            <Text>Inès Moreau</Text>
+          </TriggerMenuItem>
+        </TriggerMenuList>
+      </TriggerMenuContent>
+    </TriggerMenu>
+  )
+}
+
+const styles = StyleSheet.create({
+  input: { minHeight: 44, paddingHorizontal: 12, borderWidth: 1 },
+  content: { width: 240, padding: 4, backgroundColor: "#ffffff" },
+})
+
+export { Example }
+```
+
+`label` is the text an item is matched by and inserts. Choosing Hollis Grant replaces `@` and what was typed after it with `@Hollis Grant `, with the caret after it.
+
+## The Field
+
+`TriggerMenuInput` is a multiline `TextInput` by default, like the web's `<textarea>`. It holds its own text: pass `defaultValue` to start with some, or `value` with `onChangeText` to own it. What the menu inserts comes through `onChangeText` too. The trigger is found by comparing each new text with the last one, as the web does, since a `TextInput` reports text, not keys.
+
+## Triggers as Data
+
+Give each trigger a `char` and its `items`. Items can be strings, objects, groups or a loader, and they render themselves when the content has no children. The same field can offer people after `@`, commands after `/` and channels after `#`.
+
+<ComponentExample
+  name="trigger-menu/data"
+  caption="Type @ for people, / at the start for commands, or # to load channels."
+/>
+
+Without children, `TriggerMenuList` renders the items the same way, with no look of their own. To style them, pass it a function: it gets them as `state.items`, filtered and in the shape you gave them, so plain strings, groups and separators come through as well as objects. A command's argument suggestions are often plain strings. Handle every kind, as the demo does: a plain string is both the value and the label, and `<TriggerMenuItems items={[entry]} />` renders a group or a separator.
+
+## Commands with Arguments
+
+A trigger with `boundary: "start"` matches only at the start of the text, so a leading space escapes it. An item with `arguments` asks for each one in order: tapping a suggestion accepts it, the return key accepts the highlighted one or the typed text and finishes once only optional arguments remain, and Backspace past an argument's start goes back. An argument without `items` is free text. `after: "submit"` runs `TriggerMenuInput`'s `onSubmit` once the item is inserted.
+
+`TriggerMenuHint` shows the arguments still to type. A `TextInput` reports no caret position, so it's a `Text` that shows where you render it, like under the field.
+
+<ComponentExample
+  name="trigger-menu/commands"
+  caption="Type /status, tap a status, then press return to finish. Choose /away to send it at once. The log shows each command."
+/>
+
+## Icons
+
+Put an item's icon in a `TriggerMenuItemIcon`, before its text. Screen readers skip it, and filtering and the text a choice inserts ignore it. Icons that point a way flip when the app runs right to left with `mirror`.
+
+<ComponentExample
+  name="trigger-menu/icons"
+  caption="Type / to open the commands, then type re to narrow them."
+/>
+
+## Loading Items
+
+A trigger's `items` can be a loader, called with the query and an `AbortSignal` once typing pauses. A newer query aborts the older load, so only its results land, and the last results stay while the next ones load. `TriggerMenuStatus` and `TriggerMenuEmpty` get `loading`.
+
+<ComponentExample
+  name="trigger-menu/async"
+  caption="Type # and a channel name. The list says it's loading until the channels arrive."
+/>
+
+## Custom Items
+
+Compose `TriggerMenuItem`s with any content, in groups. `label` is what's matched and inserted, `keywords` adds words to match, and `disabled` keeps an item in the list without letting it be chosen. A trigger's `spaces`, `pattern` and `maxLength` decide what its query may hold, `filter` how it narrows the items, and `insert` what replaces the trigger and query. An item's own `onSelect` runs first and can insert something else with `details.insert()`.
+
+<ComponentExample
+  name="trigger-menu/custom-items"
+  caption="Type @ and the start of a first name to insert it, or choose Notify everyone here to insert @here. Deactivated people can't be chosen."
+/>
+
+## Single Line
+
+`multiline={false}` makes the field a single line with the combobox role and an expanded state. Its return key chooses the highlighted suggestion while the list is open, and otherwise runs `onSubmit` with the text. This example sets `autoHighlight={false}`, so return sends the text unless a suggestion was chosen.
+
+<ComponentExample
+  name="trigger-menu/input"
+  caption="Type @ in the task field and tap a person to assign them."
+/>
+
+In a multiline field, return adds a line, except while the list is open or an argument is being typed: then it does what it does in a single line, and the line isn't added.
+
+## Long Lists
+
+Cap the content's height with its state's `availableHeight` and put the list in a `ScrollView` with `keyboardShouldPersistTaps="handled"`, so the first tap on a suggestion chooses it instead of closing the keyboard.
+
+## Placement
+
+A `TextInput` reports no caret position, so the list is placed against the field's box rather than at the caret. It opens on `side` of the field, `"bottom"` by default, lined up with its start by `align`, and flips above it when there isn't room below, as for a field above the keyboard. `sideOffset`, 4 by default, sets the gap. It's placed before its first frame and measured again while open, so it follows the keyboard and a field in a scroll view. `anchor` places it against another view. [Popover](./popover#placement) describes placement in full.
+
+<ComponentExample
+  name="trigger-menu/positioning"
+  caption="Type @. The list opens above the card, which it's anchored to."
+/>
+
+## Closing
+
+Choosing an item closes the list with the `"item-press"` reason, and moving the caret out of the match with `"caret-move"`. It also closes when:
+
+- something outside it is pressed, with `"outside-press"`;
+- Android's back button or gesture is used, or VoiceOver's escape gesture, a two-finger Z, is made, with `"escape-key"`. Like Escape on the web, they dismiss the match, so typing on doesn't reopen it until the trigger is typed again. While the keyboard is up, Android's back closes the keyboard first.
+
+Set `dismissible={false}` to refuse those, and ask in `onDismissAttempt`. Focus leaving the field doesn't close the list on native, so a keyboard or a screen reader can move into it.
+
+## Focus
+
+Focus stays in the field while the suggestions open and change, so the keyboard stays up. A keyboard or a screen reader reaches the suggestions as elements of their own, and choosing one or the escape gesture moves focus back to the field. The controller's `focus()` starts editing the field.
+
+## Controlled
+
+Use `open` with `onOpenChange` to own the list. It shows only while there's a match. `onQueryChange` reports the text after the trigger.
+
+<ComponentExample
+  name="trigger-menu/controlled"
+  caption="Type @ or /status. The log shows each change and its reason."
+/>
+
+## Controller
+
+`createTriggerMenuController()` opens the menu, inserts text and reads the match from outside it. `open({ trigger })` types the trigger at the caret first.
+
+<ComponentExample
+  name="trigger-menu/controller"
+  caption="Tap the field, then Mention to type @ and open the list, or Insert Date to insert today's date."
+/>
+
+## Any Editor
+
+`TriggerMenuInput` builds the editor the menu reads and writes. For another text editor, pass your own `TextEditorAdapter` as `editor`. The web's `textFieldAdapter` reads a DOM field, which native doesn't have.
+
+## Custom Rendering
+
+Every part takes `render`, an element or a function of the native props, the part's state and `{ pressed, hovered, focused }`.
+
+## Styling
+
+Style each part with a function of its state, like `(state) => [styles.item, state.highlighted && styles.highlighted]`. Each part receives the fields listed under [Part State](#part-state).
+
+## Part State
+
+### TriggerMenuInput [#part-state-triggermenuinput]
+
+<PartStateTable
+  component="trigger-menu"
+  part="input"
+  path="../../packages/core/src/components/trigger-menu/trigger-menu.ts"
+  name="TriggerMenuInputState"
+/>
+
+### TriggerMenuContent [#part-state-triggermenucontent]
+
+<PartStateTable
+  component="trigger-menu"
+  part="content"
+  path="../../packages/core/src/components/trigger-menu/trigger-menu.ts"
+  name="TriggerMenuContentState"
+/>
+
+With `startingStyle` and `endingStyle`, as in [Dialog's animation](./dialog#animation), and what placement measured, undefined until it's first placed: `side`, `align`, `anchorWidth`, `anchorHeight`, `availableWidth`, `availableHeight` and `transformOrigin`, as on [Popover's content](./popover#part-state-popovercontent).
+
+### TriggerMenuList [#part-state-triggermenulist]
+
+<PartStateTable
+  component="trigger-menu"
+  part="list"
+  path="../../packages/core/src/components/trigger-menu/trigger-menu.ts"
+  name="TriggerMenuContentState"
+/>
+
+### TriggerMenuItem [#part-state-triggermenuitem]
+
+<PartStateTable
+  component="trigger-menu"
+  part="item"
+  path="../../packages/core/src/components/trigger-menu/trigger-menu.ts"
+  name="TriggerMenuItemState"
+/>
+
+### TriggerMenuItemIcon [#part-state-triggermenuitemicon]
+
+<PartStateTable
+  component="trigger-menu"
+  part="item-icon"
+  path="../../packages/core/src/components/trigger-menu/trigger-menu.ts"
+  name="TriggerMenuItemIconState"
+/>
+
+### TriggerMenuEmpty [#part-state-triggermenuempty]
+
+<PartStateTable
+  component="trigger-menu"
+  part="empty"
+  path="../../packages/core/src/components/trigger-menu/trigger-menu.ts"
+  name="TriggerMenuEmptyState"
+/>
+
+### TriggerMenuStatus [#part-state-triggermenustatus]
+
+<PartStateTable
+  component="trigger-menu"
+  part="status"
+  path="../../packages/core/src/components/trigger-menu/trigger-menu.ts"
+  name="TriggerMenuStatusState"
+/>
+
+### TriggerMenuHint [#part-state-triggermenuhint]
+
+<PartStateTable
+  component="trigger-menu"
+  part="hint"
+  path="../../packages/core/src/components/trigger-menu/trigger-menu.ts"
+  name="TriggerMenuHintState"
+/>
+
+## API Reference
+
+Props and callbacks are the same as below, as React Native props. Each part also takes its host's props.
+
+### TriggerMenu
+
+`container` doesn't exist on native, which has no DOM containers, and neither does `shortcut`: a `TextInput` reports no modifier keys, so a dismissed match comes back by typing its trigger again, or through the controller.
+
+<TypeTable
+  path="../../packages/core/src/components/trigger-menu/trigger-menu.ts"
+  name="TriggerMenuOptions"
+  omit={["container", "shortcut"]}
+/>
+
+### Triggers
+
+<TypeTable
+  path="../../packages/core/src/components/trigger-menu/trigger-menu.ts"
+  name="TriggerDefinition"
+/>
+
+### Items as Data
+
+<TypeTable
+  path="../../packages/core/src/components/trigger-menu/trigger-menu.ts"
+  name="TriggerMenuDataItem"
+/>
+
+### Arguments
+
+<TypeTable
+  path="../../packages/core/src/components/trigger-menu/trigger-menu.ts"
+  name="TriggerArgument"
+/>
+
+### TriggerMenuInput
+
+A `TextInput`, multiline unless `multiline={false}`. It takes `value`, `defaultValue` and `onChangeText` for its text, and `onSubmit(text)`, which runs when a single-line field's return key sends the text and for an item with `after: "submit"`.
+
+### TriggerMenuContent
+
+`anchor` takes a view or a point in window coordinates.
+
+<TypeTable
+  path="../../packages/core/src/components/trigger-menu/trigger-menu.ts"
+  name="TriggerMenuContentProps"
+  omit={["container", "arrowPadding"]}
+/>
+
+### TriggerMenuItem
+
+<TypeTable
+  path="../../packages/core/src/components/trigger-menu/trigger-menu.ts"
+  name="TriggerMenuItemProps"
+/>
+
+### TriggerMenuItemIcon
+
+<TypeTable
+  path="../../packages/core/src/components/trigger-menu/trigger-menu.ts"
+  name="TriggerMenuItemIconProps"
+/>
+
+### Reasons
+
+`details.reason` says why the menu opened or closed. `"focus-out"`, `"window-blur"` and `"shortcut"` never happen on native:
+
+<ReasonTable
+  path="../../packages/core/src/components/trigger-menu/trigger-menu.ts"
+  name="TriggerMenuOpenChangeReason"
+/>
+
+Why the query changed:
+
+<ReasonTable
+  path="../../packages/core/src/components/trigger-menu/trigger-menu.ts"
+  name="TriggerMenuQueryChangeReason"
+/>
+
+### Controller
+
+Create one with `createTriggerMenuController()` and pass it as `controller`. Its `focus()` starts editing the field.
+
+<ControllerTable
+  path="../../packages/core/src/components/trigger-menu/trigger-menu.ts"
+  name="TriggerMenuController"
+/>
+
+### Events
+
+| Prop                   | On                               | Receives                                                                         |
+| ---------------------- | -------------------------------- | -------------------------------------------------------------------------------- |
+| `onOpenChange`         | `TriggerMenu`                    | `(open, details)`: the new state, the [reason](#reasons) and the `trigger`       |
+| `onOpenChangeComplete` | `TriggerMenu`                    | `(open)`, after the content leaves                                               |
+| `onQueryChange`        | `TriggerMenu`                    | `(query, details)`: the text after the trigger, and the `argument` being typed   |
+| `onDismissAttempt`     | `TriggerMenu`                    | `({ reason })`, when a dismissal was refused                                     |
+| `onSelect`             | `TriggerMenu`, `TriggerMenuItem` | `(value, details)`: the item, its `arguments`, `insert()` and `preventDefault()` |
+| `onSubmit`             | `TriggerMenuInput`               | `(text)`, when the text is sent                                                  |
+
+## Accessibility
+
+A multiline field is a text field. A single-line one has the combobox role and an expanded state, which TalkBack can expand, opening the match at the caret or typing the first trigger, and collapse; React Native gives iOS no combo box trait, so VoiceOver reads it as a text field. Name the field with a [Field](./field)'s label or its own `aria-label`. Each suggestion is its own element, a button selected while it's highlighted; React Native has no option role. The highlight that typing moves isn't announced, as on the web, where only the arrow keys announce it. The number of suggestions is announced as it changes; `TriggerMenuStatus` renders your own text for it. The hint, a separator and an icon are hidden from screen readers.
+
+### Keyboard
+
+With a hardware keyboard, with iOS Full Keyboard Access or on Android:
+
+| Key       | Does                                                                                                             |
+| --------- | ---------------------------------------------------------------------------------------------------------------- |
+| Tab       | Moves from the field to the suggestions and the other controls; Android skips a disabled one                     |
+| Return    | In the field, chooses the highlighted item or accepts an argument; otherwise sends a single line, or adds a line |
+| Space     | Chooses a suggestion that has focus                                                                              |
+| Backspace | Past an argument's start, goes back to the previous argument                                                     |
+
+Arrow keys don't move the highlight and Tab doesn't choose from the field, and there's no shortcut to reopen a dismissed match: React Native doesn't report those keys from a `TextInput`.

@@ -5,7 +5,7 @@ A map of every test in the repo: what each kind covers, where it runs, and the e
 ## Before you run anything
 
 - **Run Playwright and vitest through `scripts/test-slot.sh`.** It waits for one of two machine-wide slots (`UI_SDK_TEST_SLOTS` changes the count), so parallel sessions don't slow each other down.
-- **Set your own port on every command that starts a server.** Locally, the configs reuse a server already listening on their port, so a shared port can test someone else's checkout. The ports and their defaults: `PLAYGROUND_PORT` (5300) for the playground, `DOCS_PORT` (5400) for the docs site. The examples below use 5310 and 5410. Pick ones nobody else uses.
+- **Set your own port on every command that starts a server.** Locally, the configs reuse a server already listening on their port, so a shared port can test someone else's checkout. The ports and their defaults: `PLAYGROUND_PORT` (5300) for the playground, `DOCS_PORT` (5400) for the docs site, `NATIVE_PLAYGROUND_PORT` (8090) for the native playground's Metro server, and `APPIUM_PORT` (a free port when unset) for the device specs' Appium server. The examples below use 5310 and 5410. Pick ones nobody else uses.
 - **Check the exit code, not the output.** `echo $?` after the command, or `&& echo passed`.
 
 Run from `tests/`:
@@ -35,6 +35,7 @@ A file filter is a regular expression matched against the path, so `specs/menu` 
 | [Count gates](#count-gates)           | `<name>.counts.spec.ts`                                           | `react`, `vue`, `web`, engines                                                       | `pr`      |
 | [Leak specs](#leak-specs)             | `leaks.spec.ts`                                                   | Every framework. Chromium only                                                       | `pr`      |
 | [One-off specs](#one-off-specs)       | `<name>.<topic>.spec.ts`, like `combobox.virtual.spec.ts`         | Like behavior, without the sheet projects                                            | `pr`      |
+| [Device specs](#device-specs)         | `tests/native/<name>.spec.ts`, `<name>.a11y.spec.ts`              | An iOS simulator and an Android emulator, through Appium                             | `pr`      |
 | [Unit tests](#unit-tests)             | `packages/*/test/*.test.ts(x)`                                    | Node, vitest                                                                         | `pr`      |
 | [Docs tests](#docs-tests)             | `tests/docs/*.spec.ts`                                            | Chromium, against the docs site                                                      | `nightly` |
 | [Bundle size](#bundle-size)           | `scripts/size.mjs`, `size-budget.json`                            | Node                                                                                 | `pr`      |
@@ -75,6 +76,8 @@ From `.github/workflows`:
 Pushes to main that change only Markdown files or `.claude/` skip CI, unless one of them is `tests/perf/README.md`, which `pnpm docs:perf --check` reads. Pull requests always run it, so each one reports `CI passed`, the check the main ruleset requires; Markdown alone runs no specs.
 
 The affected tiers size themselves. The Plan affected specs job lists the plan's tests with `pnpm test:pr --shards`, estimates their time on one runner and asks for a runner per 6 minutes of it, up to 12. Each runner then takes its share of every command with `--shard <n>/<count>`. A component change runs on one runner. A change to shared code, which runs a framework's whole project, takes a few. The estimate counts a leak test as 16 tests and a WebKit or Firefox test as 2; retune `testSeconds` in `scripts/affected-specs.mjs` from the runners' durations.
+
+A native-only change plans no browser spec: the React Native adapter and playground, core's `.native.ts` twins, and core modules named native that no web adapter imports. The planner's tests are in `scripts/native/test/affected-specs.test.mjs` (`node --test scripts/native/test/affected-specs.test.mjs`).
 
 To run a CI shard locally:
 
@@ -228,6 +231,28 @@ cd tests && PLAYGROUND_PORT=5310 PERF_REPORT=1 ../scripts/test-slot.sh npx playw
 cd tests && PLAYGROUND_PORT=5310 ../scripts/test-slot.sh npx playwright test specs/combobox.virtual --project react
 ```
 
+## Device specs
+
+`tests/native/`, for React Native. They're written apart from the Playwright specs, with the same kinds of file and the same scenario names where the scenario exists: `<name>.spec.ts` for behavior, `<name>.a11y.spec.ts` for the platform's accessibility tree per state and, on iOS, Apple's audit. Each file opens one Appium session (`tests/native/device.ts`) on the native playground's standalone release build, which carries its JavaScript bundle, so no Metro server runs. The specs open fixtures of their own from `apps/native-playground/fixtures/<name>.tsx` and press with real touches, and each example in `examples/components/<name>/react-native/` is opened once. The timeouts Appium's measurement had to raise, [issue #29](https://github.com/floklein/rn-ui/issues/29), are in `device.ts`.
+
+`scripts/device-specs.mjs` plans and runs them on one device. A component's specs run when its native entry or anything that entry imports changes, in the adapter or in core, or its example, fixture or spec does. The harness, the playground's app and build files and the lockfile run every spec.
+
+```bash
+pnpm test:device --dry                                  # The plan against origin/main, without running it.
+pnpm test:device --platform ios --base feat/react-native-support
+pnpm test:device:sweep --platform android               # Every device spec.
+SIMULATOR_UDID=<udid> APPIUM_PORT=4791 pnpm test:device:sweep --platform ios
+ANDROID_SERIAL=emulator-5556 APPIUM_PORT=4792 pnpm test:device:sweep --platform android
+```
+
+- **The device.** Boot one first. iOS needs `SIMULATOR_UDID`, plus `SIMULATOR_DEVICE_SET` for a simulator outside Xcode's own set, like a Simlock lease's `SIMLOCK_IOS_DEVICE_SET`. Android takes `ANDROID_SERIAL` when more than one device is attached. `WDA_PATH` points at a prebuilt WebDriverAgent (`appium driver run xcuitest download-wda`); without it the driver builds its own.
+- **The app.** The script builds it when `apps/native-playground/.native-build/<platform>/` is empty, with `apps/native-playground/scripts/build-app.sh <platform>`: `expo prebuild` generates the native folders, which are never committed, then Xcode or Gradle builds a release app. After a change to JavaScript only, `scripts/embed-bundle.sh <platform>` puts the new bundle into the built app in seconds. `APP_PATH` runs another build.
+- **Appium.** Version and drivers are in `tests/native/appium.json`. The script runs it with `npx` and installs the platform's driver when missing, or uses `APPIUM_BIN`. Its log, and the trees the specs save, go to `tests/test-results/native/` (`DEVICE_SPEC_OUTPUT` changes it).
+- **One spec file.** With Appium already running: `DEVICE_PLATFORM=ios APP_PATH=<app> APPIUM_PORT=4791 SIMULATOR_UDID=<udid> node --test tests/native/switch.spec.ts`.
+- **CI.** The Device specs jobs in `ci.yml` run the plan on a pull request and every spec on a `main` or `full` run, each on its own runner. The Android job blocks: `CI passed` reads it. The iOS job reports without blocking, since 3 of 20 measured runs failed with no real fault ([issue #119](https://github.com/floklein/rn-ui/issues/119)). Rerun a red iOS job once by hand (`gh run rerun <run> --failed`); its first result stays on the pull request, and a failure that repeats holds the merge until it's diagnosed. The built app is cached on the native dependencies and the build script, so a change to JavaScript alone takes about 3 minutes on Android and 9 on iOS.
+
+The planner's own tests are in `apps/native-playground/test/device-plan.test.mjs` (`cd apps/native-playground && node --test test/device-plan.test.mjs`).
+
 ## Unit tests
 
 `packages/*/test/*.test.ts` and `.test.tsx`, run by vitest in Node, with no browser:
@@ -263,7 +288,7 @@ cd tests && DOCS_PORT=5410 ../scripts/test-slot.sh npx playwright test --config 
 
 ## Bundle size
 
-`pnpm size` (`scripts/size.mjs`) bundles every React, Vue, Svelte, Solid and web components entry from source the way an app's production build would: minified, core included, and `#dev` resolved without the `development` condition. React stays external. Svelte, Vue and Solid rows count the part of their runtime the entry adds to a bare app. Svelte rows compile components as `@sveltejs/vite-plugin-svelte` does, and Solid rows as `@solidjs/vite-plugin` does. A web components row imports the whole entry, since importing it defines its elements. A row is what a page loads up front: the entry's chunk and the chunks it imports statically. Code it loads with `import()`, like the sheet, gets its own `(lazy)` row and budget. An `import()` in code the build shakes out counts for nothing, as in Vite. The `(perf pages)` rows bundle every part the perf pages use in one entry, so shared code counts once, as in an app.
+`pnpm size` (`scripts/size.mjs`) bundles every React, Vue, Svelte, Solid and web components entry from source the way an app's production build would: minified, core included, and `#dev` resolved without the `development` condition. React stays external. Svelte, Vue and Solid rows count the part of their runtime the entry adds to a bare app. Svelte rows compile components as `@sveltejs/vite-plugin-svelte` does, and Solid rows as `@solidjs/vite-plugin` does. A web components row imports the whole entry, since importing it defines its elements. A row is what a page loads up front: the entry's chunk and the chunks it imports statically. Code it loads with `import()`, like the sheet, gets its own `(lazy)` row and budget. An `import()` in code the build shakes out counts for nothing, as in Vite. The `(perf pages)` rows bundle every part the perf pages use in one entry, so shared code counts once, as in an app. A React Native row bundles the entry with `react` and `react-native` external and core included, each module's `.native.ts` twin in its place, as Metro resolves it. Only the native entries written so far are measured, with no perf pages row, and a native entry whose component is still in the `pending` list of `packages/react-native/registry.json` needs no budget.
 
 It compares each row's gzip size with `size-budget.json` and reports each row that grows more than 3% past its budget, or has none, in the CI job summary too. For now this is a report, not a failure; `pnpm size --strict` fails on it, and CI will run that again once sizes settle. It does fail, in every framework including web components, when production code contains strings only development code has, when an entry other than Field bundles Field code, and when an entry bundles a module it should never need, like a page with a component's basic parts bundling code for a part it doesn't render (`absent` and `minimalPages` in the script). The CI packages job runs it. After a change that shrinks or grows an entry on purpose, `pnpm size --update` writes the new budgets.
 

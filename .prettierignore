@@ -5,3 +5,6 @@ eslint-suppressions.json
 **/.nuxt
 **/.output
 apps/docs/public/design/index.html
+apps/native-playground/ios
+apps/native-playground/android
+**/.native-build

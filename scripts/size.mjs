@@ -23,6 +23,10 @@ const foundation = new Set(
 const coreFile = (module) =>
   `packages/core/src/${foundation.has(module.split("/")[0]) ? "foundation" : "components"}/${module}.ts`
 const budgetFile = path.join(root, "size-budget.json")
+// Components the native adapter doesn't ship yet. Their entries need no budget.
+const nativePending = new Set(
+  readJson(path.join(root, "packages/react-native/registry.json")).pending
+)
 const tolerance = 0.03
 
 const { values: flags } = parseArgs({
@@ -144,6 +148,25 @@ const adapters = [
     options: {},
     defines: true,
   },
+  {
+    name: "react-native",
+    // Core is bundled with each module's `.native.ts` twin in its place, as
+    // Metro resolves it. Only the entries written so far are measured.
+    // Gesture Handler, Drawer's optional peer, is the app's, like React Native.
+    options: {
+      external: [
+        "react",
+        "react/*",
+        "react-native",
+        "react-native/*",
+        "react-native-gesture-handler",
+      ],
+      resolveExtensions: [".native.tsx", ".native.ts", ".tsx", ".ts", ".js"],
+      conditions: ["react-native"],
+      jsx: "automatic",
+    },
+    partial: true,
+  },
 ]
 
 // Field ships only with a Field: a control joins a field through a small
@@ -207,6 +230,13 @@ const absent = {
   "@ui-sdk/vue/switch": switchOnly,
 }
 
+// Gesture Handler, which only Drawer's entry and the sheet entry may import,
+// so an app without it can use every popup.
+const gestureHandlerEntries = [
+  "@ui-sdk/react-native/drawer",
+  "@ui-sdk/react-native/sheet",
+]
+
 const budgets = flags.update ? {} : readJson(budgetFile)
 const rows = []
 const leaks = []
@@ -222,10 +252,13 @@ for (const adapter of adapters) {
         ).code
       )
     : 0
-  const entries = adapter.defines
-    ? entriesOf(adapter.name)
-    : adapterEntries(adapter.name)
-  for (const entry of [...entries, perfPagesEntry(adapter)]) {
+  const entries =
+    adapter.defines || adapter.partial
+      ? entriesOf(adapter.name)
+      : adapterEntries(adapter.name)
+  // The perf pages are web pages, with no native counterpart.
+  const perfEntries = adapter.partial ? [] : [perfPagesEntry(adapter)]
+  for (const entry of [...entries, ...perfEntries]) {
     // With the framework external, the code is the entry's alone, so the leak
     // check reads it: the Svelte runtime keeps its warnings in production.
     const own = await bundleForProduction(entry, adapter.options)
@@ -255,7 +288,11 @@ for (const adapter of adapters) {
         `${entry.name} contains ${marker}, which only development code has.`
       )
     }
-    strays.push(...fieldIn(entry, own.modules), ...absentIn(entry, own.modules))
+    strays.push(
+      ...fieldIn(entry, own.modules),
+      ...absentIn(entry, own.modules),
+      ...gestureHandlerIn(entry, own)
+    )
   }
 }
 for (const adapter of adapters.filter(({ name }) =>
@@ -299,10 +336,11 @@ if (failures.length) {
 function adapterEntries(adapter) {
   const adapterExports = readManifest(`packages/${adapter}`).exports
   const missing = Object.keys(coreManifest.exports).filter(
-    // `renderer` is for the renderers themselves and `testing` for tests, so neither ships in an app.
+    // `renderer` and `native` are for the renderers themselves and `testing` for tests, so none ships in an app.
     (key) =>
       key !== "." &&
       key !== "./renderer" &&
+      key !== "./native" &&
       key !== "./testing" &&
       !key.endsWith(".css") &&
       !key.includes("*") &&
@@ -337,6 +375,19 @@ function fieldIn(entry, modules) {
     .map(
       (module) => `${entry.name} bundles ${module}, which only a Field needs.`
     )
+}
+
+function gestureHandlerIn(entry, { code, lazy }) {
+  if (
+    !entry.name.startsWith("@ui-sdk/react-native/") ||
+    gestureHandlerEntries.includes(entry.name) ||
+    !`${code}\n${lazy}`.includes("react-native-gesture-handler")
+  ) {
+    return []
+  }
+  return [
+    `${entry.name} imports react-native-gesture-handler, which only Drawer's entry and the sheet entry may.`,
+  ]
 }
 
 // The core modules an entry bundles that `absent` says it must not.
@@ -606,8 +657,23 @@ render(() => <button onClick={() => {}}>App</button>, document.body)`
   }
 }
 
+function isPending(name) {
+  return (
+    name.startsWith("@ui-sdk/react-native/") &&
+    nativePending.has(
+      name
+        .split("/")
+        .pop()
+        .replace(/ \(lazy\)$/, "")
+    )
+  )
+}
+
 function findBudgetFailures(rows) {
   return rows.flatMap(({ name, size, budget }) => {
+    if (budget === undefined && isPending(name)) {
+      return []
+    }
     if (budget === undefined) {
       return [`${name} has no budget. Run \`pnpm size --update\`.`]
     }
@@ -645,7 +711,9 @@ function printTable(rows) {
   for (const { name, size, budget } of rows) {
     const change =
       budget === undefined
-        ? "new"
+        ? isPending(name)
+          ? "pending"
+          : "new"
         : `${(((size - budget) / budget) * 100).toFixed(1)}%`
     const budgetText = budget === undefined ? "-" : formatBytes(budget)
     console.log(

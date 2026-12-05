@@ -2,9 +2,11 @@
 
 What's already decided about `@ui-sdk/react`, and what's known and open. The expert never re-raises a **Settled** item as a finding.
 
-Last reviewed: PRs 86 to 92 (2026-10-30, the audit fixes), 158 and 159 (2026-11-01, follow-ups to 89 and 90), and 160 and 161 (2026-11-01, the focus trap fixes), and 175 to 186 (2026-11-02, the pre-launch audit fixes), and 213 (2026-11-03, field control ids on the server), and 214 (2026-11-03, the toast motion fix), and 218 (2026-11-04, the examples and docs review: textarea submitShortcut, token-input custom render, toast swipe from unselectable text, navigation-menu link timing, web shared-element data-slot), and 243 to 249 (2026-11-05, the new components: Label, Segmented Control, Rating, color, Color Picker, image, Image Cropper), and 241 (2026-11-05, date input and time input), and 321 (2026-11-09, `web.css`, the drop-in stylesheet), and 326 (2026-11-09, button attributes before bind), and the Timeline branch (2026-11-10, a timeline of dated events), and the Waterfall branch (2026-11-10, the new component), and the bindRepeat branch (2026-11-11, press-and-hold repeat), and the scroll picker branch (2026-11-11, `bindScrollPicker` and Listbox's `keepInView`), and the button router link branch (2026-11-12, a disabled or pending Button rendered as Next.js's `Link`).
+Last reviewed: the ticket 154 branch (2026-12-02, shared core only: native `keyCommand` in command-native; nothing reaches web bundles). Before it: the ticket 152 branch (2026-12-01, shared core only: native-twin `keyEvent` on date-input's `NativeField` type and token-input-native; nothing reaches web bundles).
 
 ## Settled
+
+- **A native port's methods stay out of the web bundle** (#106 review): OTP Input's native-only api methods first cost about 0.28 kB gzip on `@ui-sdk/react/otp-input`; they moved to a twin. Measure the web entry when reviewing a native port that touches a shared api.
 
 - **A handle has no `slot` or `present`.** A custom part renders through `usePart` or `renderElement`; the package's own markup uses the internal `slotIn` and `presentIn`.
 - **`render` is the only way to render your own element.** No `as`, no `asChild`.
@@ -26,6 +28,9 @@ Last reviewed: PRs 86 to 92 (2026-10-30, the audit fixes), 158 and 159 (2026-11-
 - **Timeline's server markup holds the tab stop on the first event**, not the current one, until it hydrates. An earlier item can't know a later item is current, so a claim can't move it there without leaving some lists with no stop; the docs say so.
 - **The Timeline feed example doesn't clear its load timeout on unmount.** React 19 ignores the late state update, and the example stays short.
 - **`web.css` with Tailwind v4 is imported as `@import "@ui-sdk/core/web.css" layer(components);` after `@import "tailwindcss"`.** Injected behavior styles go first in `<head>`, so `ui-sdk` is always the first layer declared and loses to Tailwind's preflight. A layer order statement can't come before them, and a nested `components.ui-sdk` layer sits above `base` and below `utilities`. Checked in Vite and Nuxt with a dialog mounted.
+
+- **Native-only api methods move to a twin above about 0.1 kB gzip on the web entry** (ticket 71b): OTP Input's (0.28 kB) did; Slider's `internal.cancel()` (37 B) stays inline until more native-only methods join it.
+- Closing and reopening a searchable list within 500 ms of typing says no result count: the wait stops when the list hides and only typing restarts it (ticket 136). Keeping it would mean re-announcing on every reopen with text; a reopen without new typing staying silent is fine.
 
 ## Known and open (don't report again, check whether fixed)
 

@@ -1,0 +1,132 @@
+name: Native release
+
+# The fork's release of @rn-ui-sdk/core, @rn-ui-sdk/react and
+# @rn-ui-sdk/react-native at the version in scripts/native/version.json. It runs
+# only when someone starts it. See contributing/native-releasing.md.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to npm and create the GitHub release, from main only. Unchecked, the run checks and packs only.
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check
+    if: github.repository == 'floklein/rn-ui'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      # Full history, so the check compares the shared packages with the
+      # upstream commit the registry records.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/native/release.mjs check
+      - id: version
+        run: echo "version=$(node -p 'require("./scripts/native/version.json").version')" >> "$GITHUB_OUTPUT"
+      - name: The version isn't released yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: rn-ui-sdk@${{ steps.version.outputs.version }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::$TAG is already released. Raise scripts/native/version.json and add its section to scripts/native/CHANGELOG.md."
+            exit 1
+          fi
+
+  suite:
+    name: Full suite
+    needs: check
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      suite: full
+
+  pack:
+    name: Pack
+    needs: [check, suite]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - run: node --test --test-concurrency=1 scripts/native/test/pack.test.mjs scripts/native/test/release.test.mjs
+      - run: node scripts/native/pack.mjs packed
+      - run: node scripts/native/release.mjs notes > packed/notes.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rn-ui-sdk-${{ needs.check.outputs.version }}
+          path: |
+            packed/*.tgz
+            packed/notes.md
+          if-no-files-found: error
+
+  # With the NPM_TOKEN secret, npm publishes with that token. Without it, npm
+  # uses trusted publishing, which works only once each package exists on npm.
+  # A rerun skips the packages already published.
+  publish:
+    name: Publish
+    needs: [check, pack]
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rn-ui-sdk-${{ needs.check.outputs.version }}
+          path: packed
+      - name: Publish to npm
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then
+            echo "//registry.npmjs.org/:_authToken=$NPM_TOKEN" > "$RUNNER_TEMP/.npmrc"
+            export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/.npmrc"
+          fi
+          for name in core react react-native; do
+            if npm view "@rn-ui-sdk/$name@$VERSION" version > /dev/null 2>&1; then
+              echo "@rn-ui-sdk/$name@$VERSION is already on npm."
+            else
+              npm publish "packed/rn-ui-sdk-$name-$VERSION.tgz" --access public --provenance
+            fi
+          done
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "rn-ui-sdk@$VERSION" packed/*.tgz \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "@rn-ui-sdk $VERSION" \
+            --notes-file packed/notes.md

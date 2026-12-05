@@ -2,7 +2,7 @@
 
 What the Solid expert knows. Part 1 is Solid 2 itself, part 2 is how `@ui-sdk/solid` is built, part 3 is the checklist a review walks. Pinned to what the repo installs: `solid-js` 2.0.0-rc.14 with `@solidjs/web` and `@solidjs/signals` (peer range `>=2.0.0-rc.14 <3`). Solid 2 isn't final: when an rc changes an API, update this file.
 
-Last checked: 2026-10-28, against `node_modules/solid-js` 2.0.0-rc.14 (exports and `.d.ts` JSDoc read; Solid 2's own docs are thin, so the types are the source).
+Last checked: 2026-11-30 (`<For>` child arguments), 2026-10-28, against `node_modules/solid-js` 2.0.0-rc.14 (exports and `.d.ts` JSDoc read; Solid 2's own docs are thin, so the types are the source).
 
 ## 1. Solid 2, as its types and docs write it
 
@@ -49,7 +49,7 @@ Solid 1 habits are the main thing to catch. These changed:
 
 ### Control flow and rendering
 
-- `<Show when>`, `<For each>` (keyed by item), `<Repeat count>` (by index), `<Switch>`/`<Match>`, `<Portal mount>`, `<Dynamic component>` or `dynamic(() => tag)`.
+- `<Show when>`, `<For each>` (keyed by item; its child gets the item as a plain value and the index as an accessor, while `keyed={false}` or a `keyed` function hands an item accessor), `<Repeat count>` (by index), `<Switch>`/`<Match>`, `<Portal mount>`, `<Dynamic component>` or `dynamic(() => tag)`.
 - Refs: `ref={(el) => ...}` runs when the element is created, before it's in the document; `ref={[a, b]}` calls each. Solid never calls a ref with `null`; use `onCleanup` for unbinding.
 - Events: `onClick={fn}` is delegated for common events; `onClick={[handler, data]}` calls `handler(data, event)`; `on:click` attaches natively.
 - `createUniqueId()` gives ids stable across server and client.

@@ -65,6 +65,7 @@ export {
 } from "./foundation/forms/form-internals"
 export { writeFromScript } from "./foundation/forms/value"
 export { canceledAction } from "./foundation/kernel/action"
+export { withSource } from "./foundation/kernel/details"
 export { createListSnapshots } from "./foundation/kernel/controlled-lists"
 export { on } from "./foundation/kernel/events"
 export {
@@ -74,6 +75,11 @@ export {
 } from "./foundation/kernel/live"
 export { inDocumentOrder } from "./foundation/kernel/order"
 export {
+  createPresence,
+  onSettled,
+  type PresenceState,
+} from "./foundation/motion/presence-native"
+export {
   attrs,
   bind,
   commit,
@@ -82,6 +88,7 @@ export {
   directNames,
   followed,
   handlers,
+  liveAttrs,
   partState,
   present,
   press,

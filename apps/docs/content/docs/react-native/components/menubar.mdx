@@ -1,0 +1,212 @@
+---
+title: Menubar
+description: Put an application's menus in one row, with one menu open at a time.
+---
+
+Wrap a few [Menus](./menu) in a Menubar to connect their triggers. One menu is open at a time, and while one is open, a press on another trigger switches to its menu.
+
+<ComponentExample
+  name="menubar/demo"
+  caption="Tap File, then tap Edit while File is open: Edit's menu replaces it. View has checkboxes and an appearance choice. The log shows each choice."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/react-native @ui-sdk/core
+```
+
+Its menus render as [Menu's](./menu#installation) do: in a `Modal` by default, or in the `OverlayHost` that wraps your app.
+
+## Composition
+
+Use the following composition to build a `Menubar`:
+
+```text
+Menubar
+├── Menu
+│   ├── MenuTrigger
+│   └── MenuContent
+│       ├── MenuItem
+│       └── MenuItem
+└── Menu
+    ├── MenuTrigger
+    └── MenuContent
+        ├── MenuItem
+        └── MenuItem
+```
+
+`Menubar` renders a `View`. Each Menu inside joins it, with no separate menubar trigger or item parts. A menu inside another menu's content doesn't join it. Name the bar with `aria-label` when a screen has more than one.
+
+## Usage
+
+Import the parts and put them together. Lay the bar out as a row yourself:
+
+```tsx
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+} from "@ui-sdk/react-native/menu"
+import { Menubar } from "@ui-sdk/react-native/menubar"
+import { StyleSheet, Text } from "react-native"
+
+function Example() {
+  return (
+    <Menubar aria-label="Application" style={styles.bar}>
+      <Menu>
+        <MenuTrigger style={styles.trigger}>
+          <Text>File</Text>
+        </MenuTrigger>
+        <MenuContent style={styles.content}>
+          <MenuItem value="new" style={styles.item}>
+            <Text>New file</Text>
+          </MenuItem>
+        </MenuContent>
+      </Menu>
+      <Menu>
+        <MenuTrigger style={styles.trigger}>
+          <Text>Edit</Text>
+        </MenuTrigger>
+        <MenuContent style={styles.content}>
+          <MenuItem value="undo" style={styles.item}>
+            <Text>Undo</Text>
+          </MenuItem>
+        </MenuContent>
+      </Menu>
+    </Menubar>
+  )
+}
+
+const styles = StyleSheet.create({
+  bar: { flexDirection: "row", gap: 4 },
+  trigger: { minHeight: 44, justifyContent: "center", paddingHorizontal: 12 },
+  content: { width: 200, padding: 4, backgroundColor: "#ffffff" },
+  item: { minHeight: 44, justifyContent: "center", paddingHorizontal: 10 },
+})
+
+export { Example }
+```
+
+## Switching Menus
+
+Opening one menu closes the open one with the `"submenu-switch"` reason. A press on another trigger while a menu is open opens that trigger's menu, even when the open menu's `Modal` covers the bar: the press is handed to the trigger under it instead of closing the menu. A press on a disabled trigger leaves the open menu open, and a press anywhere else closes it.
+
+## Submenu
+
+A submenu uses Menu's [`MenuSub`, `MenuSubTrigger` and `MenuSubContent`](./menu#submenus), and opens beside its trigger.
+
+<ComponentExample
+  name="menubar/submenu"
+  caption="Tap File, then Share. Choose an action and both levels close."
+/>
+
+## Vertical
+
+With `orientation="vertical"`, its menus open to the side of their triggers, to the right, or to the left when the app runs right to left. Lay the bar out as a column yourself.
+
+<ComponentExample
+  name="menubar/vertical"
+  caption="Tap Inbox, Drafts or Archive. Its menu opens beside it."
+/>
+
+## Disabled
+
+A disabled trigger reads as disabled and opens nothing. Set `disabled` on the bar to disable every trigger.
+
+```tsx
+<Menubar disabled />
+```
+
+## Modal
+
+The bar gives `modal` to the menus that don't set their own. With the default, `"pointer"`, or `true`, each menu renders in a `Modal`, and a press outside it only closes it. With `false`, they render in the `OverlayHost`, and a press outside reaches what's under it.
+
+```tsx
+<Menubar modal={false} />
+```
+
+## Controller
+
+Create one with `createMenubarController()` and pass it to the bar. `focus()` moves the screen reader's focus to the trigger used last, or the first; `close()` closes the open menu. Each menu keeps its own open state and controller.
+
+```tsx
+const [menubar] = React.useState(() => createMenubarController())
+
+<Menubar controller={menubar} />
+```
+
+## Shared Menu Features
+
+[Checkboxes](./menu#checkboxes), [radio groups](./menu#radio-group) and [icons](./menu#icons) work as they do in Menu. A menu in a menubar always uses the popover presentation.
+
+<ComponentExample
+  name="menubar/checkbox"
+  caption="Tap View and toggle Status Bar. The text below follows it."
+/>
+
+<ComponentExample
+  name="menubar/radio"
+  caption="Tap Theme and choose one. The text below shows it."
+/>
+
+<ComponentExample
+  name="menubar/icons"
+  caption="Tap a menu. Screen readers read each item by its text, not its icon."
+/>
+
+## Styling
+
+Style the bar with a function of its state, like `(state) => [styles.bar, state.open && styles.active]`: `open` is true while any of its menus is open. A trigger's own `open` is true only for its menu. Style the menus and their items as [Menu](./menu#styling) describes.
+
+## Part State
+
+### Menubar [#part-state-menubar]
+
+<PartStateTable
+  component="menubar"
+  part="root"
+  path="../../packages/core/src/components/menubar/menubar.ts"
+  name="MenubarState"
+/>
+
+## API Reference
+
+Props and callbacks are the same as below, as React Native props. The bar also takes a `View`'s props. Menus and their parts take the props on the [Menu](./menu#api-reference) page.
+
+### Menubar
+
+`modal` takes `"pointer"`, `true` or `false`. `loop` changes nothing on native, which has no arrow keys between triggers.
+
+<TypeTable
+  path="../../packages/core/src/components/menubar/menubar.ts"
+  name="MenubarOptions"
+/>
+
+### Reasons
+
+A menu another menu of the menubar replaces closes with `"submenu-switch"`. See [Menu](./menu#reasons) for every reason.
+
+### Controller
+
+<ControllerTable
+  path="../../packages/core/src/components/menubar/menubar.ts"
+  name="MenubarController"
+/>
+
+## Accessibility
+
+The bar has the menubar role. Each trigger is its own element with the menu item role, as in a web menubar, and an expanded state that TalkBack can expand and collapse; VoiceOver says "expanded" on an open one but no role, since iOS gives the menu item role no trait. A disabled trigger, or every trigger of a disabled bar, reads as disabled. The menus read as [Menu's](./menu#accessibility) do.
+
+### Keyboard
+
+With a hardware keyboard, with iOS Full Keyboard Access or on Android:
+
+| Key   | Does                                                         |
+| ----- | ------------------------------------------------------------ |
+| Tab   | Moves through the triggers, and through an open menu's items |
+| Space | Opens or closes a menu from its trigger, or chooses an item  |
+| Enter | Does the same, on Android only                               |
+
+Arrow keys, Home, End and typeahead don't move between the triggers or through a menu: React Native doesn't report them.

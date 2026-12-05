@@ -13,6 +13,9 @@ const react = [
   "examples/*/react/**/*.tsx",
   "examples/components/*/react/**/*.tsx",
   "apps/playground/src/fixtures/**/react*.tsx",
+  "packages/react-native/src/**/*.{ts,tsx}",
+  "examples/components/*/react-native/**/*.tsx",
+  "apps/native-playground/**/*.{ts,tsx}",
 ]
 const solidFiles = [
   "packages/solid/src/**/*.{ts,tsx}",
@@ -34,7 +37,14 @@ const svelteFiles = [
 ]
 
 const config = [
-  { ignores: ["**/dist/**", "**/node_modules/**", "**/.svelte-kit/**"] },
+  {
+    ignores: [
+      "**/dist/**",
+      "**/node_modules/**",
+      "**/.svelte-kit/**",
+      "apps/native-playground/{ios,android,.native-build}/**",
+    ],
+  },
   {
     files: [...react, ...solidFiles],
     languageOptions: { parser: tseslint.parser },

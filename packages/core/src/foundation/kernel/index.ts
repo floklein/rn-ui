@@ -50,6 +50,16 @@ export {
   trackInput,
   trackModality,
 } from "./modality"
+export { nativeElement, partOf } from "./native-element"
+export {
+  type NativeBehavior,
+  type NativeDrag,
+  nativeHost,
+  type NativeHost,
+  type NativeInput,
+  type NativeSeen,
+  type NativeTouch,
+} from "./native-host"
 export { createOrder, documentOrder, inDocumentOrder, isAfter } from "./order"
 export {
   aliasReferences,
@@ -60,6 +70,7 @@ export {
   onProps,
   partState,
   present,
+  press,
   subscribe,
 } from "./part"
 export { definePrimitive, schemaOf } from "./primitive"
@@ -88,4 +99,5 @@ export type {
 export { select, selects } from "./selects"
 export { heldState, sameValue, type Store, subscribeSkipping } from "./store"
 export { trusted, trustSent } from "./trusted"
+export type { Twin } from "./twin"
 export { watchEarlier, watchers } from "./watchers"

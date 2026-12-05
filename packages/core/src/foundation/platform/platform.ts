@@ -1,4 +1,4 @@
-import { isBrowser } from "./env"
+import { isBrowser, prefersReducedMotion } from "./env"
 
 /**
  * The top layer (the popover attribute) keeps popups above everything without
@@ -67,14 +67,6 @@ function composedClosest<T extends Element>(node: Node, selector: string) {
     }
   }
   return null
-}
-
-// Whether the user asked for less motion. Animations jump instead.
-function prefersReducedMotion() {
-  return (
-    typeof matchMedia === "function" &&
-    matchMedia("(prefers-reduced-motion: reduce)").matches
-  )
 }
 
 let platformOverride: "apple" | "other" | undefined

@@ -135,15 +135,21 @@ async function typeRows({
   type,
   types,
   descriptions,
+  defaults,
+  omit = [],
 }: {
   path: string
   name: string
+  /** Fields the table leaves out, like options a framework's types drop. */
+  omit?: string[]
   /** A type to document in place of the export `name`, like `Parameters<typeof definePrimitive>[0]`, which `name` then labels. */
   type?: string
   /** Each field's type as the table shows it, where the declared one reads worse, like a generic's. */
   types?: Record<string, string>
   /** Each field's description as the table shows it, where the declared one fits another part, like a submenu's `controller`. */
   descriptions?: Record<string, string>
+  /** Each field's default as the table shows it, where a framework changes it, like native Tooltip's floored `closeDelay`. */
+  defaults?: Record<string, string>
   framework?: Framework
   events?: boolean
   /**
@@ -156,8 +162,13 @@ async function typeRows({
   return docs.map((doc) => ({
     id: doc.id,
     label: doc.name,
-    rows: doc.entries.map((entry) => {
-      const fallback = entry.tags.find((tag) => tag.name === "default")?.text
+    rows: nativeEntries(
+      doc.entries.filter((entry) => !omit.includes(entry.name)),
+      framework
+    ).map((entry) => {
+      const fallback =
+        defaults?.[entry.name] ??
+        entry.tags.find((tag) => tag.name === "default")?.text
       const isEvent = events && isCallback(entry.name)
       return {
         name: rowName(entry, framework, isEvent),
@@ -185,6 +196,32 @@ async function typeRows({
       }
     }),
   }))
+}
+
+// What `@ui-sdk/react-native`'s types leave out: options with no native
+// meaning, and `modal="trap-focus"`, which the `Modal`'s isolation replaces.
+function nativeEntries<Entry extends { name: string; type: string }>(
+  entries: Entry[],
+  framework: Framework
+) {
+  if (framework !== "react-native") {
+    return entries
+  }
+  return entries
+    .filter(
+      (entry) => !["container", "shortcut", "name", "form"].includes(entry.name)
+    )
+    .map((entry) =>
+      entry.name === "modal"
+        ? {
+            ...entry,
+            type: entry.type
+              .split(" | ")
+              .filter((member) => member !== '"trap-focus"')
+              .join(" | "),
+          }
+        : entry
+    )
 }
 
 // The declared type, without the `undefined` that optional props add. A
