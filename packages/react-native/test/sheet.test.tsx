@@ -854,7 +854,7 @@ describe("with the sheet entry", () => {
     expect(detector().props.handlerTags).toBeDefined()
     expect(StyleSheet.flatten(content()!.props.style)?.position).toBeUndefined()
     await fireEvent.press(
-      screen.getByRole("menuitem", {
+      screen.getByRole(Platform.OS === "ios" ? "button" : "menuitem", {
         name: "Paste",
         includeHiddenElements: true,
       })

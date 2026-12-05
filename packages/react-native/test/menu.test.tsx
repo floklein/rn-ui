@@ -37,6 +37,7 @@ import { OverlayHost } from "../src/overlays"
 import { checkPattern } from "../src/testing"
 
 const os = Platform.OS as "ios" | "android"
+const itemRole = (role: string) => (os === "ios" ? "button" : role)
 
 type Rect = [x: number, y: number, width: number, height: number]
 
@@ -84,7 +85,7 @@ function Edit(props: MenuProps) {
 }
 
 const item = (name: string) =>
-  screen.getByRole("menuitem", { name, includeHiddenElements: true })
+  screen.getByRole(itemRole("menuitem"), { name, includeHiddenElements: true })
 const expanded = () =>
   screen.getByTestId("trigger").props.accessibilityState?.expanded
 
@@ -187,7 +188,7 @@ function View_() {
 test("a checkbox item toggles its checked state and leaves the menu open", async () => {
   await render(<View_ />)
   const grid = () =>
-    screen.getByRole("checkbox", {
+    screen.getByRole(itemRole("checkbox"), {
       name: "Show grid",
       includeHiddenElements: true,
     })
@@ -206,7 +207,7 @@ test("a checkbox item toggles its checked state and leaves the menu open", async
 test("a radio item checks its value in its group", async () => {
   await render(<View_ />)
   const radio = (name: string) =>
-    screen.getByRole("radio", { name, includeHiddenElements: true })
+    screen.getByRole(itemRole("radio"), { name, includeHiddenElements: true })
   expect(radio("Name").props.accessibilityState).toMatchObject({
     checked: true,
   })
@@ -252,7 +253,7 @@ test("a submenu opens beside its trigger item, and its item closes the whole men
   await render(<Share onAction={onAction} />)
   await fireEvent.press(screen.getByTestId("trigger"))
   const sub = screen.getByTestId("sub-trigger")
-  expect(sub.props.accessibilityRole).toBe("menuitem")
+  expect(sub.props.accessibilityRole).toBe(itemRole("menuitem"))
   expect(sub.props.accessibilityState).toMatchObject({ expanded: false })
   await fireEvent.press(sub)
   expect(
@@ -457,7 +458,7 @@ test("data items render their parts", async () => {
   expect(item("Cut")).toBeTruthy()
   expect(item("More")).toBeTruthy()
   expect(
-    screen.getByRole("checkbox", {
+    screen.getByRole(itemRole("checkbox"), {
       name: "Wrap lines",
       includeHiddenElements: true,
     })
@@ -476,6 +477,37 @@ test("passes the menu pattern with a submenu", async () => {
   await expect(
     checkPattern(screen.container, "menu", { os, act })
   ).resolves.toBeUndefined()
+})
+
+test("passes the menu pattern with checkbox and radio items", async () => {
+  await render(<View_ />)
+  await expect(
+    checkPattern(screen.container, "menu", { os, act })
+  ).resolves.toBeUndefined()
+})
+
+test("the menu pattern fails on a checkbox item that stays unchecked", async () => {
+  await render(
+    <OverlayHost>
+      <Menu>
+        <MenuTrigger>
+          <Text>View</Text>
+        </MenuTrigger>
+        <MenuContent>
+          <MenuCheckboxItem value="grid" checked={false}>
+            <Text>Show grid</Text>
+          </MenuCheckboxItem>
+        </MenuContent>
+      </Menu>
+    </OverlayHost>
+  )
+  await expect(
+    checkPattern(screen.container, "menu", { os, act })
+  ).rejects.toThrow(
+    os === "ios"
+      ? "a menu checkbox or radio checks itself"
+      : "a menu checkbox toggles"
+  )
 })
 
 test("passes the menu pattern without a Modal", async () => {

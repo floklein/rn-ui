@@ -420,7 +420,8 @@ describe.each<OS>(["ios", "android"])("the translation on %s", (os) => {
 
   test.each(
     Object.entries(roles).filter(
-      ([role]) => role !== "tablist" && role !== "region"
+      ([role]) =>
+        role !== "tablist" && role !== "region" && !role.startsWith("menuitem")
     )
   )("role %s becomes %s", (role, native) => {
     expect(toNativeProps({ role }, os)).toEqual(
@@ -443,6 +444,24 @@ describe.each<OS>(["ios", "android"])("the translation on %s", (os) => {
   test("a tab list is a tab bar on iOS and stays a tab list on Android", () => {
     expect(toNativeProps({ role: "tablist" }, os)).toEqual({
       accessibilityRole: os === "ios" ? "tabbar" : "tablist",
+    })
+  })
+
+  test.each(["menuitem", "menuitemcheckbox", "menuitemradio"])(
+    "%s is a button on iOS and keeps its own role on Android",
+    (role) => {
+      expect(
+        toNativeProps({ role, "aria-checked": "true" }, os).accessibilityRole
+      ).toBe(os === "ios" ? "button" : roles[role])
+    }
+  )
+
+  test("a checked menu item keeps its checked state on iOS", () => {
+    expect(
+      toNativeProps({ role: "menuitemcheckbox", "aria-checked": "true" }, os)
+    ).toEqual({
+      accessibilityRole: os === "ios" ? "button" : "checkbox",
+      accessibilityState: { checked: true },
     })
   })
 

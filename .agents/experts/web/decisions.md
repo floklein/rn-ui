@@ -2,7 +2,7 @@
 
 What's already decided about `@ui-sdk/web`, and what's known and open. The expert never re-raises a **Settled** item as a finding.
 
-Last reviewed: the ticket 152 branch (2026-12-01, shared core only: native-twin `keyEvent` on date-input's `NativeField` type and token-input-native; nothing reaches web bundles).
+Last reviewed: the ticket 162 branch (2026-12-05, shared core only: carousel `internal.stopDefaultRotation()`, called by the native host; no web change).
 
 ## Settled
 
