@@ -233,7 +233,12 @@ const rows: [Record<string, string | undefined>, object, object][] = [
       "aria-valuetext": "Half",
     },
     { accessibilityValue: { now: 5, min: 0, max: 10, text: "Half" } },
-    { accessibilityValue: { now: 5, min: 0, max: 10, text: "Half" } },
+    { accessibilityValue: { text: "Half" } },
+  ],
+  [
+    { "aria-valuenow": "5", "aria-valuemin": "0", "aria-valuemax": "10" },
+    { accessibilityValue: { now: 5, min: 0, max: 10 } },
+    { accessibilityValue: { now: 5, min: 0, max: 10 } },
   ],
   [
     {
@@ -263,7 +268,7 @@ const rows: [Record<string, string | undefined>, object, object][] = [
     {
       accessibilityRole: "progressbar",
       collapsable: false,
-      accessibilityValue: { now: 40, text: "40%" },
+      accessibilityValue: { text: "40%" },
     },
   ],
   [{ "aria-modal": "true" }, { accessibilityViewIsModal: true }, {}],
@@ -499,7 +504,38 @@ describe.each<OS>(["ios", "android"])("the translation on %s", (os) => {
         },
         os
       ).accessibilityValue
-    ).toEqual({ min: 0, max: 80, now: 20, text: "20%" })
+    ).toEqual(
+      os === "ios" ? { min: 0, max: 80, now: 20, text: "20%" } : { text: "20%" }
+    )
+  })
+
+  test("a slider with a value text keeps its adjust actions", () => {
+    expect(
+      toNativeProps(
+        {
+          role: "slider",
+          "aria-valuenow": "50",
+          "aria-valuemin": "0",
+          "aria-valuemax": "100",
+          "aria-valuetext": "$50",
+        },
+        os
+      )
+    ).toEqual({
+      accessibilityRole: "adjustable",
+      accessibilityActions: [{ name: "increment" }, { name: "decrement" }],
+      accessibilityValue:
+        os === "ios"
+          ? { now: 50, min: 0, max: 100, text: "$50" }
+          : { text: "$50" },
+    })
+  })
+
+  test("a window splitter reads its share as a percent", () => {
+    expect(
+      toNativeProps({ role: "separator", "aria-valuenow": "25" }, os)
+        .accessibilityValue
+    ).toEqual(os === "ios" ? { now: 25, text: "25%" } : { text: "25%" })
   })
 
   test("an undefined attribute is ignored", () => {

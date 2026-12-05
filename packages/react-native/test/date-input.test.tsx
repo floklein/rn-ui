@@ -212,12 +212,11 @@ describe("DateInput", () => {
     await render(<DateInput locale="en-US" defaultValue="2026-11-04" />)
     const day = segment("day")
     expect(day.props.accessibilityRole).toBe("spinbutton")
-    expect(day.props.accessibilityValue).toEqual({
-      min: 1,
-      max: 30,
-      now: 4,
-      text: "04",
-    })
+    expect(day.props.accessibilityValue).toEqual(
+      Platform.OS === "ios"
+        ? { min: 1, max: 30, now: 4, text: "04" }
+        : { text: "04" }
+    )
     expect(day.props.inputMode).toBe("numeric")
     expect(day.props.autoCorrect).toBe(false)
     expect(day.props.placeholder).toBe("––")

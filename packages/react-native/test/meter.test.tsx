@@ -29,12 +29,11 @@ describe("Meter", () => {
     const meter = screen.getByTestId("meter")
     expect(meter.props.accessibilityRole).toBe("progressbar")
     expect(meter.props.accessible).toBe(Platform.OS === "ios" || undefined)
-    expect(meter.props.accessibilityValue).toEqual({
-      min: 0,
-      max: 256,
-      now: 64,
-      text: "25%",
-    })
+    expect(meter.props.accessibilityValue).toEqual(
+      Platform.OS === "ios"
+        ? { min: 0, max: 256, now: 64, text: "25%" }
+        : { text: "25%" }
+    )
     expect(meter.props.accessibilityLabel).toBe("Storage used")
   })
 
@@ -56,7 +55,9 @@ describe("Meter", () => {
       start: 0,
       width: "100%",
     })
-    expect(screen.getByTestId("meter").props.accessibilityValue.now).toBe(256)
+    expect(screen.getByTestId("meter").props.accessibilityValue.text).toBe(
+      "100%"
+    )
   })
 
   test("its parts' styles receive the value as given and its percent", async () => {

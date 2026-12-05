@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native"
-import { Text, View } from "react-native"
+import { Platform, Text, View } from "react-native"
 import {
   createResizableController,
   Resizable,
@@ -46,12 +46,11 @@ describe("Resizable", () => {
     await laidOut(<Editor />)
     expect(handle().props.accessibilityRole).toBe("adjustable")
     expect(handle().props.accessible).toBe(true)
-    expect(handle().props.accessibilityValue).toEqual({
-      min: 20,
-      max: 100,
-      now: 50,
-      text: "50%",
-    })
+    expect(handle().props.accessibilityValue).toEqual(
+      Platform.OS === "ios"
+        ? { min: 20, max: 100, now: 50, text: "50%" }
+        : { text: "50%" }
+    )
   })
 
   test("panels share the group's length by their sizes", async () => {
@@ -112,7 +111,7 @@ describe("Resizable", () => {
     await fireEvent(target, "responderGrant", at(100))
     await fireEvent(target, "responderMove", at(120))
     await fireEvent(target, "responderMove", at(140))
-    expect(handle().props.accessibilityValue.now).toBe(70)
+    expect(handle().props.accessibilityValue.text).toBe("70%")
     expect(onLayoutChange).toHaveBeenLastCalledWith(
       [70, 30],
       expect.objectContaining({ reason: "drag", source: "touch" })
@@ -133,7 +132,7 @@ describe("Resizable", () => {
     await fireEvent(handle(), "accessibilityAction", {
       nativeEvent: { actionName: "increment" },
     })
-    expect(handle().props.accessibilityValue.now).toBe(55)
+    expect(handle().props.accessibilityValue.text).toBe("55%")
     expect(onLayoutCommit).toHaveBeenLastCalledWith(
       [55, 45],
       expect.objectContaining({ reason: "step-key", source: "virtual" })
@@ -141,7 +140,7 @@ describe("Resizable", () => {
     await fireEvent(handle(), "accessibilityAction", {
       nativeEvent: { actionName: "decrement" },
     })
-    expect(handle().props.accessibilityValue.now).toBe(50)
+    expect(handle().props.accessibilityValue.text).toBe("50%")
     expect(onLayoutCommit).toHaveBeenCalledTimes(2)
   })
 
@@ -152,7 +151,7 @@ describe("Resizable", () => {
     await fireEvent(target, "responderGrant", at(100))
     await fireEvent(target, "responderMove", at(140))
     await fireEvent(target, "responderTerminate", at(140))
-    expect(handle().props.accessibilityValue.now).toBe(50)
+    expect(handle().props.accessibilityValue.text).toBe("50%")
     expect(onLayoutCommit).not.toHaveBeenCalled()
   })
 
@@ -165,7 +164,7 @@ describe("Resizable", () => {
     await fireEvent(target, "responderGrant", at(0, 50))
     await fireEvent(target, "responderMove", at(0, 60))
     await fireEvent(target, "responderRelease", at(0, 60))
-    expect(handle().props.accessibilityValue.now).toBe(60)
+    expect(handle().props.accessibilityValue.text).toBe("60%")
   })
 
   test("a disabled handle takes no touch and no adjustment", async () => {
@@ -183,7 +182,7 @@ describe("Resizable", () => {
     await fireEvent(handle(), "accessibilityAction", {
       nativeEvent: { actionName: "increment" },
     })
-    expect(handle().props.accessibilityValue.now).toBe(50)
+    expect(handle().props.accessibilityValue.text).toBe("50%")
   })
 
   test("a panel collapsed to nothing leaves the screen reader's reach", async () => {
