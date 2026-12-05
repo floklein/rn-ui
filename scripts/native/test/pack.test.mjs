@@ -168,7 +168,7 @@ test("the packed skill pairs no upstream-only package with @rn-ui-sdk", () => {
   )
   assert.match(
     packedSkill("references/create-component.md"),
-    /its own adapter package at the same version as `@ui-sdk\/core`/
+    /`@rn-ui-sdk\/core` for React and React Native, upstream `@ui-sdk\/core` for the rest/
   )
 })
 

@@ -38,7 +38,7 @@ const skillEdits = {
   "skills/ui-sdk/references/create-component.md": [
     [
       "its own adapter package at the same version as `@rn-ui-sdk/core`.",
-      "its own adapter package at the same version as `@ui-sdk/core`.",
+      "its own adapter package at the same version as the core it pairs with: `@rn-ui-sdk/core` for React and React Native, upstream `@ui-sdk/core` for the rest.",
     ],
   ],
 }

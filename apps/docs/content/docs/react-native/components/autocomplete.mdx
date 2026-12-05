@@ -214,7 +214,7 @@ The content opens on `side` of the field, `"bottom"` by default, lined up with i
 
 ## Presentation
 
-`presentation="sheet"` presents the suggestions as a sheet that rises from the bottom of the screen instead of under the field. While it's open, the field moves into a header at the top of the sheet, so the sheet never covers it; it keeps its text, and the keyboard if it had it. The sheet stays out of a `Modal`, so typing still filters it. `"auto"` picks the sheet on a phone, and the field's state doesn't say which one it picked; the content's `presentation` does. The header is the top of the content, so style what surrounds the field there from the content's style, and give the field a style that suits both. Both need your app to import `@ui-sdk/react-native/sheet` once; [Present as a Sheet](../sheet) covers it.
+`presentation="sheet"` presents the suggestions as a sheet that rises from the bottom of the screen instead of under the field. While it's open, the field moves into a header at the top of the sheet, so the sheet never covers it; it keeps its text, and the keyboard if it had it. The sheet stays out of a `Modal`, so typing still filters it. With `presentation="sheet"`, style the field for the header through its state's `open`. `"auto"` picks the sheet on a phone, and the field's state doesn't say which one it picked; the content's `presentation` does. The header is the top of the content, so style what surrounds the field there from the content's style, and give the field a style that suits both. Both need your app to import `@ui-sdk/react-native/sheet` once; [Present as a Sheet](../sheet) covers it.
 
 <ComponentExample
   name="autocomplete/presentation"

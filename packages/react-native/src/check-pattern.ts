@@ -1620,10 +1620,7 @@ const menuItemRoles = ["menuitem", "checkbox", "radio"]
 
 const inMenu = (context: Context, node: HostNode) =>
   shownNodes(context.root).some(
-    (menu) =>
-      roleOf(menu) === "menu" &&
-      menu !== node &&
-      shownNodes(menu).includes(node)
+    (menu) => roleOf(menu) === "menu" && shownNodes(menu).includes(node)
   )
 
 // APG menu button: opening moves the screen reader in; a checkbox or radio
