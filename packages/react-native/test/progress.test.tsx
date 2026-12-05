@@ -30,12 +30,11 @@ describe("Progress", () => {
     const bar = screen.getByTestId("progress")
     expect(bar.props.accessibilityRole).toBe("progressbar")
     expect(bar.props.accessible).toBe(Platform.OS === "ios" || undefined)
-    expect(bar.props.accessibilityValue).toEqual({
-      min: 0,
-      max: 100,
-      now: 60,
-      text: "60%",
-    })
+    expect(bar.props.accessibilityValue).toEqual(
+      Platform.OS === "ios"
+        ? { min: 0, max: 100, now: 60, text: "60%" }
+        : { text: "60%" }
+    )
     expect(screen.getByText("Uploading photos")).toBeOnTheScreen()
   })
 
@@ -126,12 +125,11 @@ describe("Progress", () => {
         testID="progress"
       />
     )
-    expect(screen.getByTestId("progress").props.accessibilityValue).toEqual({
-      min: 0,
-      max: 60,
-      now: 45,
-      text: "15 min left, 45 of 60",
-    })
+    expect(screen.getByTestId("progress").props.accessibilityValue).toEqual(
+      Platform.OS === "ios"
+        ? { min: 0, max: 60, now: 45, text: "15 min left, 45 of 60" }
+        : { text: "15 min left, 45 of 60" }
+    )
   })
 
   test("formats in its locale", async () => {

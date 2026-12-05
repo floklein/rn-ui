@@ -1262,7 +1262,7 @@ async function barPattern(context: Context, pattern: "progressbar" | "meter") {
       text?: string
     }
     if (now === undefined) {
-      if (pattern === "meter") {
+      if (pattern === "meter" && !(context.os === "android" && text)) {
         context.problem(bar, "has no current value; a meter always has one.")
       }
       continue
@@ -1317,6 +1317,31 @@ async function checkAdjusts(
   )
 }
 
+// With a value text, Android sends no number: a step shows only in the text,
+// and a thumb at either end moves only the other way.
+async function checkTextAdjusts(
+  context: Context,
+  index: number,
+  widget: string
+) {
+  const thumb = () => context.withRole("adjustable")[index]
+  const { text } = valueOf(thumb())
+  for (const [action, back] of [
+    ["increment", "decrement"],
+    ["decrement", "increment"],
+  ] as const) {
+    await performWatched(thumb(), action, context.act)
+    if (valueOf(thumb()).text !== text) {
+      await performWatched(thumb(), back, context.act)
+      return
+    }
+  }
+  context.problem(
+    thumb(),
+    `reads "${text}" after both the increment and decrement actions; a screen reader's adjustment moves a ${widget} a step.`
+  )
+}
+
 // Each thumb, or a window splitter's handle, is one adjustable element:
 // VoiceOver's swipes and TalkBack's adjustments arrive as the increment and
 // decrement actions.
@@ -1332,34 +1357,47 @@ const adjustablePattern = (widget: string) => async (context: Context) => {
   for (const [index, thumb] of thumbs.entries()) {
     requireName(context, thumb, widget)
     const { min, max, now, text } = valueOf(thumb)
-    if (now === undefined || min === undefined || max === undefined) {
-      context.problem(
-        thumb,
-        `has no current value and range; a ${widget} always has them.`
-      )
-      continue
+    const textOnly =
+      context.os === "android" && Boolean(text) && now === undefined
+    if (!textOnly) {
+      if (now === undefined || min === undefined || max === undefined) {
+        context.problem(
+          thumb,
+          `has no current value and range; a ${widget} always has them.`
+        )
+        continue
+      }
+      if (now < min || now > max) {
+        context.problem(
+          thumb,
+          `is ${now}, outside its range of ${min} to ${max}.`
+        )
+      }
+      if (text === undefined) {
+        context.problem(
+          thumb,
+          "has no value text, so VoiceOver reads its value as a fraction of its range."
+        )
+      }
     }
-    if (now < min || now > max) {
-      context.problem(
-        thumb,
-        `is ${now}, outside its range of ${min} to ${max}.`
-      )
-    }
-    if (text === undefined) {
-      context.problem(
-        thumb,
-        "has no value text, so VoiceOver reads its value as a fraction of its range."
-      )
-    }
+    const actions = actionsOf(thumb)
     for (const action of ["increment", "decrement"] as const) {
-      if (!actionsOf(thumb).includes(action)) {
+      if (!actions.includes(action)) {
         context.problem(
           thumb,
           `doesn't declare the ${action} action, which a screen reader adjusts a ${widget} with.`
         )
-      } else if (!isDisabled(thumb)) {
+      } else if (!textOnly && !isDisabled(thumb)) {
         await checkAdjusts(context, index, action, widget)
       }
+    }
+    if (
+      textOnly &&
+      actions.includes("increment") &&
+      actions.includes("decrement") &&
+      !isDisabled(thumb)
+    ) {
+      await checkTextAdjusts(context, index, widget)
     }
   }
 }

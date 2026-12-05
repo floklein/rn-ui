@@ -324,14 +324,13 @@ describe("ImageCropper", () => {
       expect.objectContaining({ y: 22, height: 356 }),
       expect.objectContaining({ reason: "step-key" })
     )
-    expect(screen.getByTestId("n").props.accessibilityValue).toMatchObject({
-      now: 356,
-    })
+    expect(screen.getByTestId("n").props.accessibilityValue.text).toBe(
+      "512 by 356 pixels"
+    )
     await adjust("zoom", "increment")
-    expect(screen.getByTestId("zoom").props.accessibilityValue).toMatchObject({
-      min: 1,
-      max: 10,
-    })
+    expect(screen.getByTestId("zoom").props.accessibilityValue.text).toBe(
+      "208%"
+    )
     expect(onCropCommit).toHaveBeenLastCalledWith(
       expect.anything(),
       expect.objectContaining({ reason: "zoom-input" })
@@ -359,10 +358,9 @@ describe("ImageCropper", () => {
       expect.objectContaining({ width: 320, height: 210 }),
       expect.objectContaining({ reason: "zoom-input" })
     )
-    expect(screen.getByTestId("zoom").props.accessibilityValue).toMatchObject({
-      now: 2,
-      text: "200%",
-    })
+    expect(screen.getByTestId("zoom").props.accessibilityValue.text).toBe(
+      "200%"
+    )
   })
 
   test("the zoom's state says where its thumb sits along the track", async () => {

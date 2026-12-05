@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native"
-import { I18nManager, View } from "react-native"
+import { I18nManager, Platform, View } from "react-native"
 import { Field, FieldLabel } from "../src/field"
 import {
   Slider,
@@ -57,26 +57,25 @@ describe("Slider", () => {
     await render(<Volume defaultValue={40} />)
     expect(thumb().props.accessibilityRole).toBe("adjustable")
     expect(thumb().props.accessible).toBe(true)
-    expect(thumb().props.accessibilityValue).toEqual({
-      min: 0,
-      max: 100,
-      now: 40,
-      text: "40",
-    })
+    expect(thumb().props.accessibilityValue).toEqual(
+      Platform.OS === "ios"
+        ? { min: 0, max: 100, now: 40, text: "40" }
+        : { text: "40" }
+    )
   })
 
   test("a range's thumbs end at their neighbours", async () => {
     await render(<Volume defaultValue={[20, 80]} />)
-    expect(thumb("Minimum").props.accessibilityValue).toMatchObject({
-      min: 0,
-      max: 80,
-      now: 20,
-    })
-    expect(thumb("Maximum").props.accessibilityValue).toMatchObject({
-      min: 20,
-      max: 100,
-      now: 80,
-    })
+    expect(thumb("Minimum").props.accessibilityValue).toEqual(
+      Platform.OS === "ios"
+        ? { min: 0, max: 80, now: 20, text: "20" }
+        : { text: "20" }
+    )
+    expect(thumb("Maximum").props.accessibilityValue).toEqual(
+      Platform.OS === "ios"
+        ? { min: 20, max: 100, now: 80, text: "80" }
+        : { text: "80" }
+    )
   })
 
   test("a field's label names each thumb", async () => {
@@ -92,8 +91,9 @@ describe("Slider", () => {
       </Field>
     )
     const thumbs = screen.getAllByLabelText("Price")
-    expect(thumbs.map((thumb) => thumb.props.accessibilityValue.now)).toEqual([
-      20, 80,
+    expect(thumbs.map((thumb) => thumb.props.accessibilityValue.text)).toEqual([
+      "20",
+      "80",
     ])
   })
 
@@ -114,7 +114,7 @@ describe("Slider", () => {
       />
     )
     const control = await drag(30, 60)
-    expect(thumb().props.accessibilityValue.now).toBe(60)
+    expect(thumb().props.accessibilityValue.text).toBe("60")
     expect(onValueChange).toHaveBeenLastCalledWith(
       60,
       expect.objectContaining({ reason: "drag", source: "touch" })
@@ -133,7 +133,7 @@ describe("Slider", () => {
     await render(<Volume defaultValue={10} onValueCommit={onValueCommit} />)
     const control = await drag(30, 60)
     await fireEvent(control, "responderTerminate", at(60))
-    expect(thumb().props.accessibilityValue.now).toBe(10)
+    expect(thumb().props.accessibilityValue.text).toBe("10")
     expect(onValueCommit).not.toHaveBeenCalled()
   })
 
@@ -170,7 +170,7 @@ describe("Slider", () => {
       </Slider>
     )
     await fireEvent(screen.getByTestId("control"), "responderGrant", at(30))
-    expect(thumb().props.accessibilityValue.now).toBe(30)
+    expect(thumb().props.accessibilityValue.text).toBe("30")
   })
 
   test("a second finger doesn't take the thumb", async () => {
@@ -190,14 +190,14 @@ describe("Slider", () => {
         touches: [finger(1, 30), finger(2, 90)],
       },
     })
-    expect(thumb().props.accessibilityValue.now).toBe(30)
+    expect(thumb().props.accessibilityValue.text).toBe("30")
     await fireEvent(control, "responderMove", {
       nativeEvent: {
         ...finger(1, 50),
         touches: [finger(1, 50), finger(2, 90)],
       },
     })
-    expect(thumb().props.accessibilityValue.now).toBe(50)
+    expect(thumb().props.accessibilityValue.text).toBe("50")
   })
 
   test("unmounting mid-drag commits nothing", async () => {
@@ -214,7 +214,7 @@ describe("Slider", () => {
     jest.replaceProperty(I18nManager, "isRTL", true)
     await render(<Volume />)
     await drag(20)
-    expect(thumb().props.accessibilityValue.now).toBe(80)
+    expect(thumb().props.accessibilityValue.text).toBe("80")
   })
 
   test("a disabled or read-only slider takes no touch", async () => {
@@ -237,11 +237,11 @@ describe("Slider", () => {
     await fireEvent(thumb(), "accessibilityAction", {
       nativeEvent: { actionName: "increment" },
     })
-    expect(thumb().props.accessibilityValue.now).toBe(55)
+    expect(thumb().props.accessibilityValue.text).toBe("55")
     await fireEvent(thumb(), "accessibilityAction", {
       nativeEvent: { actionName: "decrement" },
     })
-    expect(thumb().props.accessibilityValue.now).toBe(50)
+    expect(thumb().props.accessibilityValue.text).toBe("50")
     expect(onValueCommit).toHaveBeenLastCalledWith(
       50,
       expect.objectContaining({

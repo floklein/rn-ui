@@ -73,10 +73,12 @@ describe("Label", () => {
       </>
     )
     await tick()
-    expect(screen.getByLabelText("Volume").props.accessibilityValue.now).toBe(
-      75
+    expect(screen.getByLabelText("Volume").props.accessibilityValue.text).toBe(
+      "75"
     )
-    expect(screen.getByLabelText("Price").props.accessibilityValue.now).toBe(20)
+    expect(screen.getByLabelText("Price").props.accessibilityValue.text).toBe(
+      "20"
+    )
     await fireEvent.press(screen.getByText("Volume"))
     expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledTimes(1)
     const [view, event] = jest.mocked(AccessibilityInfo.sendAccessibilityEvent)

@@ -270,6 +270,13 @@ function toNativeProps(
   if (role === "adjustable") {
     props.accessibilityActions = [{ name: "increment" }, { name: "decrement" }]
   }
+  // TalkBack reads the range's whole number before the description that holds
+  // the value text ("50. Price, $50"), and APG makes the text the value.
+  if (os === "android" && value.text) {
+    delete value.min
+    delete value.max
+    delete value.now
+  }
   if (Object.keys(state).length) {
     props.accessibilityState = state
   }
