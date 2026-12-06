@@ -18,10 +18,11 @@ async function closeKeyboard() {
 }
 
 // The iOS keyboard stays up over the focus button, where a press would type
-// a letter.
+// a letter. On Android, focus() skips a field still focused after its
+// keyboard was hidden, and only a tap on the field brings the keyboard back.
 async function startEditing() {
   if (!(await device.driver.isKeyboardShown())) {
-    await device.press("focus-to")
+    await device.press((await device.focused()) === "to" ? "to" : "focus-to")
     await device.driver.waitUntil(() => device.driver.isKeyboardShown())
   }
   await device.driver.waitUntil(async () => (await device.focused()) === "to", {
