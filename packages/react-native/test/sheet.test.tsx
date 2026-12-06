@@ -850,39 +850,47 @@ describe("with the sheet entry", () => {
   })
 
   test("a menu presented as a sheet shows its items in the sheet, unplaced, and slides out once one runs", async () => {
-    const onAction = jest.fn()
-    await render(
-      <OverlayHost>
-        <Menu presentation="sheet" onAction={onAction}>
-          <MenuTrigger testID="trigger">
-            <Text>Edit</Text>
-          </MenuTrigger>
-          <MenuContent testID="content">
-            <MenuItem value="cut">
-              <Text>Cut</Text>
-            </MenuItem>
-            <MenuItem value="paste">
-              <Text>Paste</Text>
-            </MenuItem>
-          </MenuContent>
-        </Menu>
-      </OverlayHost>
-    )
-    await fireEvent.press(screen.getByTestId("trigger"))
-    await layOut(200)
-    expect(inModal(content() as never)).toBe(true)
-    expect(detector().props.handlerTags).toBeDefined()
-    expect(StyleSheet.flatten(content()!.props.style)?.position).toBeUndefined()
-    await fireEvent.press(
-      screen.getByRole(Platform.OS === "ios" ? "button" : "menuitem", {
-        name: "Paste",
-        includeHiddenElements: true,
-      })
-    )
-    expect(onAction).toHaveBeenCalledWith("paste", expect.anything())
-    expect(content()).not.toBeNull()
-    await settled()
-    expect(content()).toBeNull()
+    jest.useFakeTimers()
+    try {
+      const onAction = jest.fn()
+      await render(
+        <OverlayHost>
+          <Menu presentation="sheet" onAction={onAction}>
+            <MenuTrigger testID="trigger">
+              <Text>Edit</Text>
+            </MenuTrigger>
+            <MenuContent testID="content">
+              <MenuItem value="cut">
+                <Text>Cut</Text>
+              </MenuItem>
+              <MenuItem value="paste">
+                <Text>Paste</Text>
+              </MenuItem>
+            </MenuContent>
+          </Menu>
+        </OverlayHost>
+      )
+      await fireEvent.press(screen.getByTestId("trigger"))
+      await layOut(200)
+      await advance(700)
+      expect(inModal(content() as never)).toBe(true)
+      expect(detector().props.handlerTags).toBeDefined()
+      expect(
+        StyleSheet.flatten(content()!.props.style)?.position
+      ).toBeUndefined()
+      await fireEvent.press(
+        screen.getByRole(Platform.OS === "ios" ? "button" : "menuitem", {
+          name: "Paste",
+          includeHiddenElements: true,
+        })
+      )
+      expect(onAction).toHaveBeenCalledWith("paste", expect.anything())
+      expect(content()).not.toBeNull()
+      await advance(700)
+      expect(content()).toBeNull()
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   test("a context menu stays a popover, placed at the press", async () => {
