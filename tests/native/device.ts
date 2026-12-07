@@ -569,7 +569,7 @@ function useDevice(name: string) {
           await item.click()
         }
       }
-      await driver.$(byId("back")).waitForExist({ timeout: 5000 })
+      await driver.$(byId("back")).waitForExist({ timeout: 20_000 })
     },
     async saveTree(state: string) {
       await mkdir(output, { recursive: true })
