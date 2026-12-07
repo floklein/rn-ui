@@ -3,14 +3,18 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { after, test } from "node:test"
-import { plan, specsOf } from "../../../scripts/device-specs.mjs"
+import { plan, shardOf, specsOf } from "../../../scripts/device-specs.mjs"
 
 const repo = mkdtempSync(path.join(tmpdir(), "device-plan-"))
-after(() => rmSync(repo, { recursive: true, force: true }))
+const shardRepo = mkdtempSync(path.join(tmpdir(), "device-shards-"))
+after(() => {
+  rmSync(repo, { recursive: true, force: true })
+  rmSync(shardRepo, { recursive: true, force: true })
+})
 
-function write(file, text = "") {
-  mkdirSync(path.dirname(path.join(repo, file)), { recursive: true })
-  writeFileSync(path.join(repo, file), text)
+function write(file, text = "", base = repo) {
+  mkdirSync(path.dirname(path.join(base, file)), { recursive: true })
+  writeFileSync(path.join(base, file), text)
 }
 
 write(
@@ -105,4 +109,44 @@ test("the harness, the playground's app and the lockfile plan every spec", () =>
       shared: [file],
     })
   }
+})
+
+const tests = (count) => 'test("a", () => {})\n'.repeat(count)
+write(
+  "tests/native/select.spec.ts",
+  `"../../examples/components/select/react-native"\n${tests(4)}`,
+  shardRepo
+)
+for (let example = 0; example < 8; example++) {
+  write(`examples/components/select/react-native/${example}.tsx`, "", shardRepo)
+}
+for (const name of ["button", "checkbox", "label", "meter", "switch"]) {
+  write(`tests/native/${name}.spec.ts`, tests(3), shardRepo)
+}
+const shardSpecs = specsOf(
+  ["button", "checkbox", "label", "meter", "select", "switch"],
+  shardRepo
+)
+const shards = (total) =>
+  Array.from({ length: total }, (_, i) =>
+    shardOf(shardSpecs, i + 1, total, shardRepo)
+  )
+
+test("shards run every spec once", () => {
+  for (const total of [1, 2, 3, 8]) {
+    assert.deepEqual(shards(total).flat().sort(), shardSpecs)
+  }
+})
+
+test("a spec that opens many examples gets a shard to itself", () => {
+  assert.deepEqual(shards(2), [
+    ["tests/native/select.spec.ts"],
+    [
+      "tests/native/button.spec.ts",
+      "tests/native/checkbox.spec.ts",
+      "tests/native/label.spec.ts",
+      "tests/native/meter.spec.ts",
+      "tests/native/switch.spec.ts",
+    ],
+  ])
 })

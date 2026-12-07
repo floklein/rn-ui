@@ -376,7 +376,8 @@ jobs:
           overwrite: true
 
   # The device specs a change can affect, from scripts/device-specs.mjs, or
-  # every one of them on a full or main run.
+  # every one of them on a full or main run, in shards of about 20 minutes:
+  # 12 on Android, and 8 on iOS, where an account runs 5 macOS jobs at once.
   device-plan:
     name: Plan device specs
     needs: plan
@@ -387,6 +388,8 @@ jobs:
       base: ${{ steps.plan.outputs.base }}
       specs: ${{ steps.plan.outputs.specs }}
       all: ${{ steps.plan.outputs.all }}
+      android-shards: ${{ steps.plan.outputs.android-shards }}
+      ios-shards: ${{ steps.plan.outputs.ios-shards }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -403,12 +406,25 @@ jobs:
           node scripts/device-specs.mjs --dry --base "$BASE" $ALL
           echo "base=$(git rev-parse "$BASE")" >> "$GITHUB_OUTPUT"
           echo "all=$ALL" >> "$GITHUB_OUTPUT"
+          shards() {
+            count=$([ -n "$ALL" ] && echo "$1" || echo 1)
+            list=$(for i in $(seq "$count"); do printf '"%s/%s",' "$i" "$count"; done)
+            echo "[${list%,}]"
+          }
+          {
+            echo "android-shards=$(shards 12)"
+            echo "ios-shards=$(shards 8)"
+          } >> "$GITHUB_OUTPUT"
 
   # Blocks a pull request: its result is one of the checks `passed` reads.
   device-android:
-    name: Device specs, Android
+    name: Device specs, Android${{ strategy.job-total > 1 && format(' {0}', matrix.shard) || '' }}
     needs: device-plan
     if: needs.device-plan.outputs.specs != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.device-plan.outputs.android-shards) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -430,7 +446,8 @@ jobs:
           platform: android
 
       # The AVD and its snapshot are kept between runs; booting from the
-      # snapshot takes about 20 seconds.
+      # snapshot takes about 20 seconds. It has a Pixel 6's screen: on the
+      # default 320x640 one, the keyboard leaves popups no room below a field.
       - name: Install the system image
         run: |
           sdkmanager=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)
@@ -442,7 +459,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-35-google_apis-x86_64
+          key: avd-35-google_apis-x86_64-pixel_6
       - name: Create the AVD and its snapshot
         if: steps.avd.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
@@ -450,6 +467,9 @@ jobs:
           api-level: 35
           target: google_apis
           arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          cores: 4
           force-avd-creation: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
@@ -468,19 +488,23 @@ jobs:
         env:
           BASE: ${{ needs.device-plan.outputs.base }}
           ALL: ${{ needs.device-plan.outputs.all }}
+          SHARD: ${{ matrix.shard }}
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          cores: 4
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: node scripts/device-specs.mjs --platform android --base "$BASE" $ALL
+          script: node scripts/device-specs.mjs --platform android --base "$BASE" --shard "$SHARD" $ALL
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: device-specs-android
+          name: device-specs-android-${{ strategy.job-index }}
           path: tests/test-results/native
           retention-days: 14
 
@@ -488,9 +512,13 @@ jobs:
   # runs failed with no real fault (issue #119). A red run is rerun once by
   # hand, and a failure that repeats holds the merge until it is diagnosed.
   device-ios:
-    name: Device specs, iOS
+    name: Device specs, iOS${{ strategy.job-total > 1 && format(' {0}', matrix.shard) || '' }}
     needs: device-plan
     if: needs.device-plan.outputs.specs != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.device-plan.outputs.ios-shards) }}
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -522,11 +550,12 @@ jobs:
         env:
           BASE: ${{ needs.device-plan.outputs.base }}
           ALL: ${{ needs.device-plan.outputs.all }}
-        run: node scripts/device-specs.mjs --platform ios --base "$BASE" $ALL
+          SHARD: ${{ matrix.shard }}
+        run: node scripts/device-specs.mjs --platform ios --base "$BASE" --shard "$SHARD" $ALL
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: device-specs-ios
+          name: device-specs-ios-${{ strategy.job-index }}
           path: tests/test-results/native
           retention-days: 14
 
