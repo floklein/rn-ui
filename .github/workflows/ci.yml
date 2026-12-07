@@ -517,6 +517,7 @@ jobs:
   # Reports without blocking: `passed` doesn't read it, since 3 of 20 measured
   # runs failed with no real fault (issue #119). A red run is rerun once by
   # hand, and a failure that repeats holds the merge until it is diagnosed.
+  # It doesn't fail a run either, so a release's full suite goes on past it.
   device-ios:
     name: Device specs, iOS${{ strategy.job-total > 1 && format(' {0}', matrix.shard) || '' }}
     needs: device-plan
@@ -526,6 +527,7 @@ jobs:
       matrix:
         shard: ${{ fromJSON(needs.device-plan.outputs.ios-shards) }}
     runs-on: macos-26
+    continue-on-error: true
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
