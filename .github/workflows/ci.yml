@@ -450,7 +450,12 @@ jobs:
       - name: Install the system image
         run: |
           sdkmanager=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)
-          (yes || true) | "$sdkmanager" --install "system-images;android-35;google_apis;x86_64" > /dev/null
+          # A download now and then comes back broken.
+          for attempt in 1 2 3; do
+            (yes || true) | "$sdkmanager" --install "system-images;android-35;google_apis;x86_64" > /dev/null && break
+            [ "$attempt" = 3 ] && exit 1
+            sleep 10
+          done
       - name: Restore the AVD
         id: avd
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

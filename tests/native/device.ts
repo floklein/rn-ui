@@ -558,18 +558,21 @@ function useDevice(name: string) {
         await scrollTo(screen)
       }
       await item.waitForExist({ timeout: 20_000 })
+      const back = driver.$(byId("back"))
       await item.click()
       // The first tap can land while the list still coasts, and only stop it.
-      if (
-        !(await driver.$(byId("back")).isExisting()) &&
-        platform === "android"
-      ) {
-        await driver.pause(1000)
-        if (await item.isExisting()) {
-          await item.click()
+      // CI's emulator now and then drops a later one too.
+      for (let tap = 0; platform === "android" && tap < 3; tap++) {
+        if (await back.isExisting()) {
+          break
         }
+        await driver.pause(1000 + tap * 4000)
+        if ((await back.isExisting()) || !(await item.isExisting())) {
+          break
+        }
+        await item.click()
       }
-      await driver.$(byId("back")).waitForExist({ timeout: 20_000 })
+      await back.waitForExist({ timeout: 20_000 })
     },
     async saveTree(state: string) {
       await mkdir(output, { recursive: true })
