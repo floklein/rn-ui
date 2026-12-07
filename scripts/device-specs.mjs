@@ -199,6 +199,41 @@ function specsOf(components, base = root) {
     .map((file) => `${specFolder}/${file}`)
 }
 
+// Seconds on CI's Android emulator, measured on a full run: a session takes
+// about 10, a test 6 and each example a spec opens 15.
+function weight(spec, base) {
+  const text = readFileSync(path.join(base, spec), "utf8")
+  const tests = text.match(/^\s*test\(/gm)?.length ?? 0
+  const component = text.match(
+    /examples\/components\/([\w-]+)\/react-native/
+  )?.[1]
+  const folder = path.join(
+    base,
+    "examples/components",
+    component ?? "",
+    "react-native"
+  )
+  const examples =
+    component && existsSync(folder)
+      ? readdirSync(folder).filter((file) => file.endsWith(".tsx")).length
+      : 0
+  return 10 + tests * 6 + examples * 15
+}
+
+/** Shard `index` of `total` (from 1), with the specs split so each shard takes about as long. */
+function shardOf(specs, index, total, base = root) {
+  const shards = Array.from({ length: total }, () => ({ time: 0, specs: [] }))
+  const weighed = specs
+    .map((spec) => ({ spec, time: weight(spec, base) }))
+    .sort((a, b) => b.time - a.time || a.spec.localeCompare(b.spec))
+  for (const { spec, time } of weighed) {
+    const lightest = shards.reduce((a, b) => (b.time < a.time ? b : a))
+    lightest.time += time
+    lightest.specs.push(spec)
+  }
+  return shards[index - 1].specs.sort()
+}
+
 function changedFiles(baseRef) {
   const git = (...args) =>
     execFileSync("git", args, { cwd: root, encoding: "utf8" })
@@ -288,6 +323,7 @@ async function main() {
       all: { type: "boolean", default: false },
       dry: { type: "boolean", default: false },
       platform: { type: "string", default: process.env.DEVICE_PLATFORM },
+      shard: { type: "string", default: "1/1" },
     },
   })
   let components = specComponents().sort()
@@ -300,7 +336,12 @@ async function main() {
       )
     }
   }
-  const specs = specsOf(components)
+  const [index, total] = flags.shard.split("/").map(Number)
+  if (!(index >= 1 && index <= total)) {
+    console.error(`--shard takes i/n with 1 ≤ i ≤ n, not ${flags.shard}.`)
+    process.exit(1)
+  }
+  const specs = shardOf(specsOf(components), index, total)
   console.log(`Device specs: ${specs.join(" ") || "none"}`)
   if (process.env.GITHUB_OUTPUT) {
     appendFileSync(process.env.GITHUB_OUTPUT, `specs=${specs.join(" ")}\n`)
@@ -346,4 +387,4 @@ if (import.meta.main) {
   await main()
 }
 
-export { plan, specsOf }
+export { plan, shardOf, specsOf }

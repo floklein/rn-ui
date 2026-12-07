@@ -26,7 +26,10 @@ test("the platform tree at first", async () => {
 
 test("the platform tree after a drag", async () => {
   const area = await device.rect("area")
-  const corner = { x: area.x + area.width - 2, y: area.y + 2 }
+  const corner = {
+    x: area.x + area.width * 0.995,
+    y: area.y + area.height * 0.005,
+  }
   await device.drag(corner, corner, 100)
   await device.expectTree((tree) =>
     assert.match(tree.get("readout")?.text ?? "", /by track-press$/)
