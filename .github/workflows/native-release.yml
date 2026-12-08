@@ -58,6 +58,7 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       suite: full
+      device-advisory: true
 
   pack:
     name: Pack
