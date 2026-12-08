@@ -345,6 +345,15 @@ function useDevice(name: string) {
       const shown = [...source.matchAll(/resource-id="([^"]+)"/g)]
         .map(([, id]) => screenOrder.indexOf(id))
         .filter((index) => index >= 0)
+      if (shown.length === 0 && platform === "android") {
+        // An "isn't responding" dialog after a cold boot covers the list and
+        // takes no swipe until it's answered (issue #164).
+        const wait = driver.$(byId("android:id/aerr_wait"))
+        if (await wait.isExisting()) {
+          await wait.click()
+          continue
+        }
+      }
       let rows = 0
       if (shown.includes(target)) {
         const { y, height: tall } = await device.rect(screen)
