@@ -377,7 +377,7 @@ jobs:
 
   # The device specs a change can affect, from scripts/device-specs.mjs, or
   # every one of them on a full or main run, in shards of about 20 minutes:
-  # 12 on Android, and 8 on iOS, where an account runs 5 macOS jobs at once.
+  # 16 on Android, and 8 on iOS, where an account runs 5 macOS jobs at once.
   device-plan:
     name: Plan device specs
     needs: plan
@@ -412,7 +412,7 @@ jobs:
             echo "[${list%,}]"
           }
           {
-            echo "android-shards=$(shards 12)"
+            echo "android-shards=$(shards 16)"
             echo "ios-shards=$(shards 8)"
           } >> "$GITHUB_OUTPUT"
 
@@ -426,7 +426,7 @@ jobs:
       matrix:
         shard: ${{ fromJSON(needs.device-plan.outputs.android-shards) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       ANDROID_ARCH: x86_64
     steps:
