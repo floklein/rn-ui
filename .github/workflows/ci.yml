@@ -28,6 +28,11 @@ on:
       device-advisory:
         type: boolean
         default: false
+    # The verdict of `passed`. A caller can't use the call's own result: an
+    # advisory job that timed out is cancelled, which marks the call cancelled.
+    outputs:
+      passed:
+        value: ${{ jobs.passed.outputs.passed }}
 
 # A newer push to a pull request cancels the run in progress. Each push to main
 # gets a group of its own, since its run tests only what changed since the
@@ -573,11 +578,15 @@ jobs:
       - device-android
     runs-on: ubuntu-24.04
     timeout-minutes: 2
+    outputs:
+      passed: ${{ steps.verdict.outputs.passed }}
     steps:
-      - env:
+      - id: verdict
+        env:
           NEEDS: ${{ toJSON(needs) }}
           ADVISORY: ${{ inputs.device-advisory == true }}
         run: |
           RESULTS=$(echo "$NEEDS" | jq -r 'to_entries[] | select(env.ADVISORY != "true" or .key != "device-android") | .value.result' | tr '\n' ' ')
           echo "$RESULTS"
           case " $RESULTS " in *" failure "* | *" cancelled "*) exit 1 ;; esac
+          echo "passed=true" >> "$GITHUB_OUTPUT"
