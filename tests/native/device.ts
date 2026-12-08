@@ -346,8 +346,15 @@ function useDevice(name: string) {
         .map(([, id]) => screenOrder.indexOf(id))
         .filter((index) => index >= 0)
       let rows = 0
-      if (shown.includes(target)) {
-        const { y, height: tall } = await device.rect(screen)
+      // The list can still move between the source and the lookup.
+      const box = shown.includes(target)
+        ? await device.rect(screen).catch(() => undefined)
+        : undefined
+      if (shown.includes(target) && !box) {
+        continue
+      }
+      if (box) {
+        const { y, height: tall } = box
         // The list runs under the status bar, which takes a tap on a row
         // clipped at the top.
         if (y < height * 0.05) {
@@ -558,21 +565,21 @@ function useDevice(name: string) {
         await scrollTo(screen)
       }
       await item.waitForExist({ timeout: 20_000 })
-      const back = driver.$(byId("back"))
+      const opened = () => driver.$(byId("back")).isExisting()
       await item.click()
       // The first tap can land while the list still coasts, and only stop it.
       // CI's emulator now and then drops a later one too.
       for (let tap = 0; platform === "android" && tap < 3; tap++) {
-        if (await back.isExisting()) {
+        if (await opened()) {
           break
         }
         await driver.pause(1000 + tap * 4000)
-        if ((await back.isExisting()) || !(await item.isExisting())) {
+        if ((await opened()) || !(await driver.$(byId(screen)).isExisting())) {
           break
         }
-        await item.click()
+        await driver.$(byId(screen)).click()
       }
-      await back.waitForExist({ timeout: 20_000 })
+      await driver.$(byId("back")).waitForExist({ timeout: 20_000 })
     },
     async saveTree(state: string) {
       await mkdir(output, { recursive: true })
