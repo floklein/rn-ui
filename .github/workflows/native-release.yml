@@ -58,12 +58,11 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       suite: full
-      device-advisory: true
+      devices: false
 
   pack:
     name: Pack
     needs: [check, suite]
-    if: ${{ !cancelled() && needs.check.result == 'success' && needs.suite.outputs.passed == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -91,7 +90,7 @@ jobs:
   publish:
     name: Publish
     needs: [check, pack]
-    if: ${{ !cancelled() && needs.check.result == 'success' && needs.pack.result == 'success' && inputs.publish && github.ref == 'refs/heads/main' }}
+    if: inputs.publish && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: npm

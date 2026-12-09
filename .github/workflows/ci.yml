@@ -23,16 +23,11 @@ on:
       suite:
         type: string
         default: full
-      # The native release passes true: its Android device specs report
-      # without blocking, and the specs run on real devices before publishing.
-      device-advisory:
+      # The native release passes false: it runs every device spec on real
+      # devices before publishing, since CI's emulators stall (issue #164).
+      devices:
         type: boolean
-        default: false
-    # The verdict of `passed`. A caller can't use the call's own result: an
-    # advisory job that timed out is cancelled, which marks the call cancelled.
-    outputs:
-      passed:
-        value: ${{ jobs.passed.outputs.passed }}
+        default: true
 
 # A newer push to a pull request cancels the run in progress. Each push to main
 # gets a group of its own, since its run tests only what changed since the
@@ -430,8 +425,7 @@ jobs:
   device-android:
     name: Device specs, Android${{ strategy.job-total > 1 && format(' {0}', matrix.shard) || '' }}
     needs: device-plan
-    if: needs.device-plan.outputs.specs != ''
-    continue-on-error: ${{ inputs.device-advisory == true }}
+    if: needs.device-plan.outputs.specs != '' && inputs.devices != false
     strategy:
       fail-fast: false
       matrix:
@@ -511,7 +505,7 @@ jobs:
   device-ios:
     name: Device specs, iOS${{ strategy.job-total > 1 && format(' {0}', matrix.shard) || '' }}
     needs: device-plan
-    if: needs.device-plan.outputs.specs != ''
+    if: needs.device-plan.outputs.specs != '' && inputs.devices != false
     strategy:
       fail-fast: false
       matrix:
@@ -578,15 +572,9 @@ jobs:
       - device-android
     runs-on: ubuntu-24.04
     timeout-minutes: 2
-    outputs:
-      passed: ${{ steps.verdict.outputs.passed }}
     steps:
-      - id: verdict
-        env:
-          NEEDS: ${{ toJSON(needs) }}
-          ADVISORY: ${{ inputs.device-advisory == true }}
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          RESULTS=$(echo "$NEEDS" | jq -r 'to_entries[] | select(env.ADVISORY != "true" or .key != "device-android") | .value.result' | tr '\n' ' ')
           echo "$RESULTS"
           case " $RESULTS " in *" failure "* | *" cancelled "*) exit 1 ;; esac
-          echo "passed=true" >> "$GITHUB_OUTPUT"
