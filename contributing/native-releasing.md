@@ -26,5 +26,5 @@ npm adds a trusted publisher only to a package that exists, so the first release
 1. On npmjs.com, create the `rn-ui-sdk` organization, or confirm you own it.
 2. Create a granular access token with read and write access to the `@rn-ui-sdk` scope, allowed to publish without two-factor authentication.
 3. Add it to the repository as the Actions secret `NPM_TOKEN`, then run the workflow with **publish** checked.
-4. Add a trusted publisher to each of the three packages: GitHub Actions, repository `floklein/rn-ui`, workflow `native-release.yml`, environment `npm`.
+4. Add a trusted publisher to each of the three packages: GitHub Actions, repository `floklein/rn-ui`, workflow `native-release.yml`, environment `npm`, with **Allow npm publish** checked, since the workflow runs `npm publish`. npm marks a new trusted publisher pending until a publish uses it, and gives it two days. One that lapses before the next release is added again first.
 5. Delete the `NPM_TOKEN` secret and revoke the token. From then on, npm trusts the workflow and no token is stored.
