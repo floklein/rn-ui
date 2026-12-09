@@ -119,7 +119,7 @@ jobs:
             if npm view "@rn-ui-sdk/$name@$VERSION" version > /dev/null 2>&1; then
               echo "@rn-ui-sdk/$name@$VERSION is already on npm."
             else
-              npm publish "packed/rn-ui-sdk-$name-$VERSION.tgz" --access public --provenance
+              npm publish "./packed/rn-ui-sdk-$name-$VERSION.tgz" --access public --provenance
             fi
           done
       - name: Create the GitHub release
