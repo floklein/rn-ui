@@ -471,6 +471,13 @@
     },
     {
       "kind": "edit",
+      "file": "apps/docs/package.json",
+      "mirrors": ["apps/docs/package.json"],
+      "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
+      "why": "The docs' Next.js is 16.4.6, past the security advisories that affect versions up to 16.4.4."
+    },
+    {
+      "kind": "edit",
       "file": "tests/package.json",
       "mirrors": ["tests/package.json"],
       "reviewed": "724a7d6c2d0ca1251a8eb6172462ae220c484714",
